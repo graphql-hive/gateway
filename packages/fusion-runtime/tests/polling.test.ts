@@ -1,5 +1,5 @@
 import { setTimeout } from 'timers/promises';
-import { LegacyLogger, Logger } from '@graphql-hive/logger';
+import { Logger } from '@graphql-hive/logger';
 import { getUnifiedGraphGracefully } from '@graphql-mesh/fusion-composition';
 import { getExecutorForUnifiedGraph } from '@graphql-mesh/fusion-runtime';
 import {
@@ -8,11 +8,7 @@ import {
 } from '@graphql-mesh/transport-common';
 import { makeDisposable } from '@graphql-mesh/utils';
 import { normalizedExecutor } from '@graphql-tools/executor';
-import {
-  createDeferred,
-  fakePromise,
-  isAsyncIterable,
-} from '@graphql-tools/utils';
+import { isAsyncIterable } from '@graphql-tools/utils';
 import {
   assertSingleExecutionValue,
   usingHiveRouterRuntime,
@@ -20,10 +16,12 @@ import {
 import { DisposableSymbols } from '@whatwg-node/disposablestack';
 import {
   DeferredPromise,
+  fakePromise,
   handleMaybePromise,
 } from '@whatwg-node/promise-helpers';
 import { ExecutionResult, GraphQLSchema, parse } from 'graphql';
 import { createSchema } from 'graphql-yoga';
+import LeakDetector from 'jest-leak-detector';
 import { describe, expect, it, vi } from 'vitest';
 import { useFakeTimers } from '../../../internal/testing/src/fake-timers';
 import { UnifiedGraphManager } from '../src/unifiedGraphManager';
@@ -195,7 +193,10 @@ describe('Polling', () => {
       createSchema({ typeDefs: 'type Query { value: String }' }),
       createSchema({ typeDefs: 'type Query { value: String, next: String }' }),
     ];
-    const cacheWrites = [createDeferred<void>(), createDeferred<void>()];
+    const cacheWrites = [
+      Promise.withResolvers<void>(),
+      Promise.withResolvers<void>(),
+    ];
     let schemaIndex = 0;
 
     const log = new Logger({ level: false });
@@ -203,7 +204,6 @@ describe('Polling', () => {
       getUnifiedGraph: () => schemas[schemaIndex]!,
       transportContext: {
         log,
-        logger: LegacyLogger.from(log),
         cache: {
           get: () => undefined,
           set: () => cacheWrites[schemaIndex]!.promise,
@@ -275,6 +275,46 @@ describe('Polling', () => {
 
     expect(disposedDuringPublish).toBe(true);
   });
+
+  it.skipIf(
+    // leak detector doesnt work with bun because setFlagsFromString is not yet implemented in Bun
+    globalThis.Bun,
+  )(
+    'does not retain superseded schemas with a sync unified graph getter',
+    async () => {
+      let version = 0;
+      await using manager = new UnifiedGraphManager({
+        getUnifiedGraph: () =>
+          getUnifiedGraphGracefully([
+            {
+              name: 'Test',
+              schema: createSchema({
+                typeDefs: `type Query { v${version}: String }`,
+              }),
+            },
+          ]),
+      });
+
+      const detectors: LeakDetector[] = [];
+      // an in-flight operation still holding onto a superseded schema
+      let heldSchema: GraphQLSchema | undefined;
+      for (; version < 4; version++) {
+        const schema = await (version === 0
+          ? manager.getUnifiedGraph()
+          : manager.invalidateUnifiedGraph());
+        detectors.push(new LeakDetector(schema));
+        if (version === 1) {
+          heldSchema = schema;
+        }
+      }
+
+      // the last schema is the current one
+      const [first, , third] = detectors;
+      await expect(first!.isLeaking()).resolves.toBeFalsy();
+      await expect(third!.isLeaking()).resolves.toBeFalsy();
+      expect(heldSchema).toBeDefined();
+    },
+  );
 
   it('continues polling after failing initial fetch', async () => {
     const advanceTimersByTimeAsync = useFakeTimers();
@@ -504,7 +544,7 @@ describe('Polling', () => {
     await using executor = getExecutorForUnifiedGraph({
       getUnifiedGraph: unifiedGraphFetcher,
       pollingInterval: 10_000,
-      transportContext: { log, logger: LegacyLogger.from(log) },
+      transportContext: { log },
       transports() {
         log.debug('transports');
         return {
@@ -531,7 +571,7 @@ describe('Polling', () => {
       },
     });
     expect(unifiedGraphFetcher).toHaveBeenCalledTimes(1);
-    graphDeferred = createDeferred();
+    graphDeferred = Promise.withResolvers<string>();
     await advanceTimersByTimeAsync(10_000);
     const secondRes = await executor({
       document: parse(/* GraphQL */ `

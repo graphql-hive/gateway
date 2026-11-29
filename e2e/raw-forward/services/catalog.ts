@@ -13,26 +13,28 @@ const opts = Opts(process.argv);
 
 // Only used to answer the federation SDL query of the composition.
 const yoga = createYoga({
-  schema: buildSubgraphSchema({
-    typeDefs: parse(/* GraphQL */ `
-      type Query {
-        catalog(first: Int, mode: String): Catalog!
-        count: Int
-      }
+  schema: buildSubgraphSchema([
+    {
+      typeDefs: parse(/* GraphQL */ `
+        type Query {
+          catalog(first: Int, mode: String): Catalog!
+          count: Int
+        }
 
-      type Catalog {
-        id: ID!
-        total: Int!
-        products: [Product!]!
-      }
+        type Catalog {
+          id: ID!
+          total: Int!
+          products: [Product!]!
+        }
 
-      type Product {
-        id: ID!
-        name: String!
-        price: Float!
-      }
-    `),
-  }),
+        type Product {
+          id: ID!
+          name: String!
+          price: Float!
+        }
+      `),
+    },
+  ]),
 });
 
 // Deterministic data for the root fields of a request, keyed by their response

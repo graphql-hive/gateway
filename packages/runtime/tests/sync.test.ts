@@ -16,22 +16,27 @@ import { expect, it } from 'vitest';
 it.skipIf(globalThis.Bun)(
   'should be sync if there is no async operations',
   async () => {
-    const upstreamSchema = buildSubgraphSchema({
-      typeDefs: parse(/* GraphQL */ `
-        type Query {
-          hello: String!
-        }
-      `),
-      resolvers: {
-        Query: {
-          hello() {
-            return 'Hello world!';
+    const upstreamSchema = buildSubgraphSchema([
+      {
+        typeDefs: parse(/* GraphQL */ `
+          type Query {
+            hello: String!
+          }
+        `),
+        resolvers: {
+          Query: {
+            hello() {
+              return 'Hello world!';
+            },
           },
         },
       },
-    });
+    ]);
     await using upstreamYoga = createYoga({
+      logging: false,
       schema: upstreamSchema,
+      // the body size limit streams the request body which is always async
+      maxRequestBodySize: false,
     });
     const supergraph = await composeLocalSchemasWithApollo([
       {
@@ -41,7 +46,9 @@ it.skipIf(globalThis.Bun)(
       },
     ]);
     await using gw = createGatewayRuntime({
+      logging: false,
       supergraph,
+      maxRequestBodySize: false, // needs to be disabled to get sync response
       transports(kind) {
         if (kind !== 'http') {
           throw new Error(`Unsupported transport ${kind}`);
@@ -74,15 +81,10 @@ it.skipIf(globalThis.Bun)(
       });
       await res.text();
     }
-    const res = gw.fetch('http://localhost:4000/graphql', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        query,
-      }),
-    });
+    // the gateway streams request bodies through the body size limit too
+    const res = gw.fetch(
+      `http://localhost:4000/graphql?query=${encodeURIComponent(query)}`,
+    );
     assertSyncValue(res);
     const resJson = handleMaybePromise(
       () => res.json(),

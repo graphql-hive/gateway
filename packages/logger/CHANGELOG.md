@@ -1,5 +1,32 @@
 # @graphql-hive/logger
 
+## 2.0.0
+### Major Changes
+
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop Node.js 20 support. The minimum supported Node.js version is now 22.15.0.
+  
+  Upgrade to Node.js 22.15.0 or later.
+
+## 1.2.0
+### Minor Changes
+
+
+
+- [#2743](https://github.com/graphql-hive/gateway/pull/2743) [`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Support `false` and `silent` values for the `LOG_LEVEL` environment variable which disable all logging
+
+
+### Patch Changes
+
+
+
+- [#2743](https://github.com/graphql-hive/gateway/pull/2743) [`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Ignore the `LOG_LEVEL` environment variable when an explicit `level` is provided, and fall back to the default level instead of throwing when `LOG_LEVEL` is not a valid log level
+  
+  This allows using the logger in environments where `LOG_LEVEL` belongs to another logger (like pino with `LOG_LEVEL=fatal`).
+  
+  Closes [#2742](https://github.com/graphql-hive/gateway/issues/2742)
+
 ## 1.1.1
 ### Patch Changes
 

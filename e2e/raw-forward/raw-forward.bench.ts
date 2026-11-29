@@ -1,6 +1,6 @@
 import { createTenv } from '@internal/e2e';
 import { benchConfig } from '@internal/testing';
-import { bench, describe, expect } from 'vitest';
+import { expect, test } from 'vitest';
 
 const { service, gateway } = createTenv(__dirname);
 
@@ -30,7 +30,7 @@ const sizes = [
 // between clients.
 let counter = 0;
 
-describe('Raw forward', async () => {
+test('Raw forward', async ({ bench }) => {
   // Compact subgraph bytes equal what the gateway serializer writes, so both
   // modes send the same body to the client.
   const catalog = await service('catalog', { env: { COMPACT: 1 } });
@@ -47,31 +47,29 @@ describe('Raw forward', async () => {
   });
 
   for (const { name, first, minBytes } of sizes) {
-    describe(name, () => {
-      for (const [label, gw] of [
-        ['regular', regular],
-        ['raw forward', rawForward],
-      ] as const) {
-        bench(
-          label,
-          async () => {
-            const body = JSON.stringify({
-              query,
-              variables: { first, mode: `r${counter++}` },
-            });
-            const res = await fetch(`http://localhost:${gw.port}/graphql`, {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body,
-            });
-            // Read the bytes only: parsing on the client would dominate.
-            const bytes = await res.arrayBuffer();
-            expect(res.ok).toBe(true);
-            expect(bytes.byteLength).toBeGreaterThan(minBytes);
-          },
-          benchConfig,
-        );
-      }
-    });
+    const benches = [];
+    for (const [label, gw] of [
+      ['regular', regular],
+      ['raw forward', rawForward],
+    ] as const) {
+      benches.push(
+        bench(`${name} / ${label}`, async () => {
+          const body = JSON.stringify({
+            query,
+            variables: { first, mode: `r${counter++}` },
+          });
+          const res = await fetch(`http://localhost:${gw.port}/graphql`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body,
+          });
+          // Read the bytes only: parsing on the client would dominate.
+          const bytes = await res.arrayBuffer();
+          expect(res.ok).toBe(true);
+          expect(bytes.byteLength).toBeGreaterThan(minBytes);
+        }),
+      );
+    }
+    await bench.compare(...benches, benchConfig);
   }
 });
