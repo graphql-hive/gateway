@@ -385,7 +385,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@apollo/subgraph@npm:^2.17.0":
+"@apollo/subgraph@npm:^2.13.3, @apollo/subgraph@npm:^2.17.0":
   version: 2.17.0
   resolution: "@apollo/subgraph@npm:2.17.0"
   dependencies:
@@ -3661,6 +3661,18 @@ __metadata:
     graphql: "npm:17.1.0"
     graphql-tag: "npm:2.12.7"
     tslib: "npm:^2.9.1"
+  languageName: unknown
+  linkType: soft
+
+"@e2e/raw-forward@workspace:e2e/raw-forward":
+  version: 0.0.0-use.local
+  resolution: "@e2e/raw-forward@workspace:e2e/raw-forward"
+  dependencies:
+    "@apollo/subgraph": "npm:^2.13.3"
+    "@graphql-hive/gateway": "workspace:*"
+    graphql: "npm:16.14.0"
+    graphql-yoga: "npm:^5.21.1"
+    tslib: "npm:^2.8.1"
   languageName: unknown
   linkType: soft
 
