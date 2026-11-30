@@ -24,6 +24,17 @@ RUN apt-get update && \
 RUN apt-get update && \
   DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y libpcre2-8-0
 
+# fix linux-pam directory traversal (CVE-2025-6020); bookworm needs 1.5.2-6+deb12u3
+RUN apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y \
+  libpam0g libpam-modules libpam-modules-bin libpam-runtime
+
+# fix zstd uninitialized memory disclosure (CVE-2026-124851); bookworm needs 1.5.4+dfsg2-5+deb12u1
+# fix zlib heap overflow / CRC DoS (CVE-2026-85091, CVE-2026-27171); bookworm needs 1:1.2.13.dfsg-1+deb12u1
+RUN apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y \
+  libzstd1 zlib1g
+
 # cleanup
 RUN apt-get autoremove -y && \
   apt-get clean && \
