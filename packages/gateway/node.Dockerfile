@@ -24,6 +24,11 @@ RUN apt-get update && \
 RUN apt-get update && \
   DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y libpcre2-8-0
 
+# fix linux-pam directory traversal (CVE-2025-6020); bookworm needs 1.5.2-6+deb12u3
+RUN apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y \
+  libpam0g libpam-modules libpam-modules-bin libpam-runtime
+
 # cleanup
 RUN apt-get autoremove -y && \
   apt-get clean && \
