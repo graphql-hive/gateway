@@ -3,8 +3,5 @@ main = "src/index.ts"
 compatibility_date = "2026-01-22"
 
 [alias]
-"@graphql-tools/wrap" = "../../packages/wrap/src/index.ts"
-"@graphql-tools/batch-delegate" = "../../packages/batch-delegate/src/index.ts"
-"@graphql-tools/delegate" = "../../packages/delegate/src/index.ts"
 "@graphql-hive/signal" = "../../packages/signal/src/index.ts"
 "@graphql-hive/logger" = "../../packages/logger/src/index.ts"
