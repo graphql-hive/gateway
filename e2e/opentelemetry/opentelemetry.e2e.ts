@@ -155,7 +155,9 @@ describe('OpenTelemetry', () => {
           expect(relevantTraces.length).toBe(1);
           const relevantTrace = relevantTraces[0];
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace!.spans.length).toBe(20);
+          expect(relevantTrace!.spans.length).toBe(
+            usingHiveRouterRuntime() ? 18 : 20,
+          );
 
           const resource = relevantTrace!.processes['p1'];
           expect(resource).toBeDefined();
@@ -225,7 +227,7 @@ describe('OpenTelemetry', () => {
           const expectedExecuteChildren = [
             ['subgraph.execute (accounts)', 2],
             ['subgraph.execute (products)', 2],
-            ['subgraph.execute (inventory)', usingHiveRouterRuntime() ? 2 : 1],
+            ['subgraph.execute (inventory)', 1],
             ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 2],
           ] as const;
 
@@ -277,7 +279,9 @@ describe('OpenTelemetry', () => {
           expect(relevantTraces.length).toBe(1);
           const relevantTrace = relevantTraces[0];
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace!.spans.length).toBe(20);
+          expect(relevantTrace!.spans.length).toBe(
+            usingHiveRouterRuntime() ? 18 : 20,
+          );
 
           const resource = relevantTrace!.processes['p1'];
           expect(resource).toBeDefined();
@@ -338,7 +342,7 @@ describe('OpenTelemetry', () => {
           const expectedExecuteChildren = [
             ['subgraph.execute (accounts)', 2],
             ['subgraph.execute (products)', 2],
-            ['subgraph.execute (inventory)', usingHiveRouterRuntime() ? 2 : 1],
+            ['subgraph.execute (inventory)', 1],
             ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 2],
           ] as const;
 
@@ -603,7 +607,9 @@ describe('OpenTelemetry', () => {
             expect(span.traceID).toBe(traceId);
           }
 
-          expect(upstreamHttpCalls.length).toBe(7);
+          expect(upstreamHttpCalls.length).toBe(
+            usingHiveRouterRuntime() ? 6 : 7,
+          );
 
           for (const call of upstreamHttpCalls) {
             const transparentHeader = (call.headers || {})['traceparent'];
