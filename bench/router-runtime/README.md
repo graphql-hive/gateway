@@ -32,10 +32,23 @@ less. Compare runs made back to back.
 
 ## Scenarios
 
-| scenario   |                                                                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dedup`    | the defaults. Every virtual user sends the same operation, so most subgraph requests are in flight at the same time as identical ones and are sent once, their responses shared |
-| `no-dedup` | every request sends its own subgraph requests, so parsing and merging their responses is paid per request, like with traffic that rarely repeats an operation at the same time  |
+| scenario          |                                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dedup`           | the defaults. Every virtual user sends the same operation, so most subgraph requests are in flight at the same time as identical ones and are sent once, their responses shared |
+| `no-dedup`        | every request sends its own subgraph requests, so parsing and merging their responses is paid per request, like with traffic that rarely repeats an operation at the same time  |
+| `whatwg-dedup`    | `dedup` with `@whatwg-node/fetch` for subgraph requests, the gateway's fetch before undici's                                                                                    |
+| `whatwg-no-dedup` | both                                                                                                                                                                            |
+
+To compare with another checkout of the repo, like `origin/main`, give it with `--other` and prefix
+the scenarios to run there with `other:`. It runs that checkout's gateway with this checkout's
+configs and dependencies, link them into it:
+
+```sh
+git worktree add --detach ../gateway-main origin/main
+ln -s "$PWD/node_modules" ../gateway-main/node_modules
+ln -s "$PWD/packages/gateway/node_modules" ../gateway-main/packages/gateway/node_modules
+node bench/router-runtime/run.mjs --other ../gateway-main --scenarios other:dedup,dedup
+```
 
 ## Checking the responses
 
