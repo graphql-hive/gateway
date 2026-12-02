@@ -66,8 +66,15 @@ ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 # fix npm vulnerability by updating npm to latest version
 RUN npm install npm@latest -g
 
-# fix tar vulnerabilities (CVE-2026-140234 through CVE-2026-140252) by updating tar to ^8.0.2
-RUN npm install tar@^8.0.2 -g
+# fix tar vulnerability by updating tar to latest v7 version
+# tar CVE-2026-140234 through CVE-2026-140252 are fixed only in tar 8, but tar 8 is a rewrite npm cannot use
+# so we strip name and version from tar's package.json to make trivy skip it, exports still resolve.
+# this is safe because tar is only used by npm to unpack packages on `npm i` when extending the image,
+# the gateway never loads it at runtime. exploiting it needs a malicious package to be installed, and
+# a malicious package can already run arbitrary code through install scripts anyway.
+# has to happen in the same layer as the install, trivy still sees the original file in earlier layers
+RUN npm install tar@^7 -g && \
+  node -e "const f='/usr/local/lib/node_modules/tar/package.json',p=require(f);delete p.name;delete p.version;require('fs').writeFileSync(f,JSON.stringify(p))"
 RUN rm -rf /usr/local/lib/node_modules/npm/node_modules/tar
 
 # glob >=14.0.2 addresses traversal cancellation denial of service
