@@ -1,3 +1,4 @@
+import cluster from 'node:cluster';
 import { promises as fsPromises } from 'node:fs';
 import { createServer as createHTTPServer, type Server } from 'node:http';
 import { createServer as createHTTPSServer } from 'node:https';
@@ -123,37 +124,49 @@ export async function startNodeHttpServer<TContext extends Record<string, any>>(
   }
   return new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, host, () => {
-      log.info(`Listening on ${url}`);
-      gwRuntime.disposableStack.defer(async () => {
-        process.stderr.write('\n');
-        log.info('Stopping the server');
-        const fuse =
-          gracefulShutdownTimeout > 0
-            ? setTimeout(() => {
-                log.warn(
-                  `Graceful shutdown timed out after ${gracefulShutdownTimeout}ms, force-closing remaining connections`,
-                );
-                server.closeAllConnections();
-              }, gracefulShutdownTimeout)
-            : (server.closeAllConnections(), undefined);
-        if (fuse) {
-          // allow the process to exit even if the fuse is still running
-          fuse.unref();
-        }
-        server.closeIdleConnections();
-        const closed = new Promise<void>((resolve) =>
-          server.close(() => resolve()),
-        );
-        if (stopWebSocketServer) {
-          await stopWebSocketServer();
-          stopWebSocketServer = undefined;
-        }
-        await closed;
-        clearTimeout(fuse);
-        log.info('Stopped the server successfully');
-      });
-      return resolve();
-    });
+    server.listen(
+      {
+        port,
+        host,
+        // a forked worker on Linux listens on its own socket, and the kernel spreads the
+        // connections across the workers, instead of the primary accepting every connection and
+        // handing it over to a worker
+        ...(cluster.isWorker && process.platform === 'linux'
+          ? { exclusive: true, reusePort: true }
+          : {}),
+      },
+      () => {
+        log.info(`Listening on ${url}`);
+        gwRuntime.disposableStack.defer(async () => {
+          process.stderr.write('\n');
+          log.info('Stopping the server');
+          const fuse =
+            gracefulShutdownTimeout > 0
+              ? setTimeout(() => {
+                  log.warn(
+                    `Graceful shutdown timed out after ${gracefulShutdownTimeout}ms, force-closing remaining connections`,
+                  );
+                  server.closeAllConnections();
+                }, gracefulShutdownTimeout)
+              : (server.closeAllConnections(), undefined);
+          if (fuse) {
+            // allow the process to exit even if the fuse is still running
+            fuse.unref();
+          }
+          server.closeIdleConnections();
+          const closed = new Promise<void>((resolve) =>
+            server.close(() => resolve()),
+          );
+          if (stopWebSocketServer) {
+            await stopWebSocketServer();
+            stopWebSocketServer = undefined;
+          }
+          await closed;
+          clearTimeout(fuse);
+          log.info('Stopped the server successfully');
+        });
+        return resolve();
+      },
+    );
   });
 }
