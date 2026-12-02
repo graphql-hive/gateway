@@ -1,5 +1,16 @@
 # @graphql-mesh/hmac-upstream-signature
 
+## 3.1.0
+### Minor Changes
+
+
+
+- [`ce2bcbf`](https://github.com/graphql-hive/gateway/commit/ce2bcbfd99c9799db36d266dd3e3b7dc368d46fb) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Include request extensions and the operation name in the signed payload
+  
+  The signature now covers the request `extensions` and the `operationName` in addition to the query and variables, and is created right before the subgraph request is sent, so extensions added by other plugins are included. The default serializers `defaultExecutionRequestSerializer` and `defaultParamsSerializer` accept the extension name as an optional second argument.
+  
+  Signatures are not compatible across versions for requests that carry extensions or an operation name, so the gateway and the subgraphs using this plugin have to be upgraded together.
+
 ## 3.0.0
 ### Major Changes
 

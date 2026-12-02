@@ -1,5 +1,11 @@
 # @graphql-hive/gateway-testing
 
+## 14.0.1
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@3.0.1
+
 ## 14.0.0
 ### Major Changes
 
