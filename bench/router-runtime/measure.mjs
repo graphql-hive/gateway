@@ -1,6 +1,6 @@
 // Preloaded into the gateway process by `run.mjs`: appends its CPU time, GC time and memory to
 // the file in `ROUTER_RUNTIME_BENCH_STATS` every 250ms, so the runner can tell how much of each a
-// request took.
+// request took. Forked workers load it too, every line has the pid of its process.
 import fs from 'node:fs';
 import { PerformanceObserver } from 'node:perf_hooks';
 
@@ -20,6 +20,7 @@ if (file) {
     fs.appendFileSync(
       file,
       JSON.stringify({
+        pid: process.pid,
         time: Date.now(),
         cpuUs: cpu.user + cpu.system,
         gcMs,

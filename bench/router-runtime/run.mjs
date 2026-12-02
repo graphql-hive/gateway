@@ -1,7 +1,7 @@
 // Load tests the gateway on the Hive Router runtime and reports, per scenario and run: requests
 // per second, latency, and the gateway's CPU time, GC time and memory per request.
 //
-//   node bench/router-runtime/run.mjs [--scenarios dedup,no-dedup] [--runs 2] [--duration 30s] [--vus 50] [--cpu-prof] [--heap-prof]
+//   node bench/router-runtime/run.mjs [--scenarios dedup,no-dedup] [--runs 2] [--duration 30s] [--vus 50] [--cpu-prof] [--heap-prof] [--fork 2] [--new-connections]
 //
 // With `--other <dir>`, a scenario named `other:<scenario>` runs the gateway of another checkout
 // of the repo, like one of `origin/main`, with the scenario's config. See README.md.
@@ -31,6 +31,8 @@ const { values: args } = parseArgs({
     other: { type: 'string' },
     'cpu-prof': { type: 'boolean', default: false },
     'heap-prof': { type: 'boolean', default: false },
+    fork: { type: 'string' },
+    'new-connections': { type: 'boolean', default: false },
   },
 });
 const subgraphsBin = path.resolve(
@@ -60,19 +62,32 @@ const start = (command, argv, env = {}, log, cwd = root) => {
     cwd,
     env: { ...process.env, ...env },
     stdio: ['ignore', log, log],
+    // its own process group, with a forked gateway's workers, see `stop`
+    detached: true,
   });
   children.add(child);
   child.on('exit', () => children.delete(child));
   return child;
 };
+const killGroup = (child, signal) => {
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    // already gone
+  }
+};
 const stop = async (child) => {
   if (child.exitCode != null) return;
   const exited = new Promise((resolve) => child.once('exit', resolve));
   child.kill('SIGINT');
+  // a forked gateway doesn't exit on SIGINT, its workers stop serving but stay
+  const timeout = setTimeout(() => killGroup(child, 'SIGKILL'), 10_000);
   await exited;
+  clearTimeout(timeout);
+  killGroup(child, 'SIGKILL');
 };
 process.on('exit', () => {
-  for (const child of children) child.kill('SIGKILL');
+  for (const child of children) killGroup(child, 'SIGKILL');
 });
 const ready = async (check) => {
   for (let i = 0; i < 120; i++) {
@@ -85,9 +100,21 @@ const ready = async (check) => {
   }
   throw new Error('timed out waiting for it to start');
 };
+// the last stats of every process, a forked gateway's primary and workers, summed
 const lastStats = (file) => {
-  const lines = fs.readFileSync(file, 'utf8').trim().split('\n');
-  return JSON.parse(lines[lines.length - 1]);
+  const last = new Map();
+  for (const line of fs.readFileSync(file, 'utf8').trim().split('\n')) {
+    const s = JSON.parse(line);
+    last.set(s.pid, s);
+  }
+  const all = [...last.values()];
+  const sum = (key) => all.reduce((total, s) => total + s[key], 0);
+  return {
+    time: Math.max(...all.map((s) => s.time)),
+    cpuUs: sum('cpuUs'),
+    gcMs: sum('gcMs'),
+    gcCount: sum('gcCount'),
+  };
 };
 const statsBetween = (file, from, to) =>
   fs
@@ -96,6 +123,14 @@ const statsBetween = (file, from, to) =>
     .split('\n')
     .map((line) => JSON.parse(line))
     .filter((s) => s.time >= from && s.time <= to);
+
+/** `of` the samples of every process, summed. */
+const perProcess = (samples, of) => {
+  const byPid = Map.groupBy(samples, (s) => s.pid);
+  let total = 0;
+  for (const own of byPid.values()) total += of(own);
+  return total;
+};
 
 const subgraphsLog = fs.openSync(path.join(tmp, 'subgraphs.log'), 'w');
 const subgraphs = start(subgraphsBin, [], {}, subgraphsLog);
@@ -112,6 +147,11 @@ for (const scenario of args.scenarios.split(',')) {
     `configs/${other ? scenario.slice('other:'.length) : scenario}.config.ts`,
   );
   if (!fs.existsSync(config)) throw new Error(`no scenario ${scenario}`);
+  // Node's own flags for the scenario, a config can't set them for the process it runs in
+  const nodeArgsFile = config.replace(/\.config\.ts$/, '.node-args');
+  const nodeArgs = fs.existsSync(nodeArgsFile)
+    ? fs.readFileSync(nodeArgsFile, 'utf8').trim().split(/\s+/)
+    : [];
   for (let run = 1; run <= Number(args.runs); run++) {
     const stats = path.join(tmp, `${scenario}-${run}.stats.jsonl`);
     const gatewayLog = fs.openSync(
@@ -121,6 +161,7 @@ for (const scenario of args.scenarios.split(',')) {
     const gateway = start(
       process.execPath,
       [
+        ...nodeArgs,
         ...(args['cpu-prof']
           ? [
               '--cpu-prof',
@@ -142,6 +183,7 @@ for (const scenario of args.scenarios.split(',')) {
         args.port,
         '--config-path',
         config,
+        ...(args.fork ? ['--fork', args.fork] : []),
       ],
       {
         NODE_ENV: 'production',
@@ -168,7 +210,12 @@ for (const scenario of args.scenarios.split(',')) {
         `${scenario}: responses differ from the recorded ones:\n${diffs.join('\n')}`,
       );
     }
-    const k6Env = { URL: url, OPERATION: operation, VUS: args.vus };
+    const k6Env = {
+      URL: url,
+      OPERATION: operation,
+      VUS: args.vus,
+      ...(args['new-connections'] && { NEW_CONNECTIONS: '1' }),
+    };
     spawnSync(k6, ['run', '-q', path.join(here, 'k6.js')], {
       env: { ...process.env, ...k6Env, DURATION: args.warmup },
       stdio: 'ignore',
@@ -207,14 +254,19 @@ for (const scenario of args.scenarios.split(',')) {
         ((after.gcCount - before.gcCount) * 1000) /
         requests
       ).toFixed(1),
+      // of every process, summed
       'heap MB (avg)': (
-        window.reduce((sum, s) => sum + s.heapUsed, 0) /
-        window.length /
-        1048576
+        perProcess(
+          window,
+          (samples) =>
+            samples.reduce((sum, s) => sum + s.heapUsed, 0) / samples.length,
+        ) / 1048576
       ).toFixed(1),
-      'RSS MB (max)': (Math.max(...window.map((s) => s.rss)) / 1048576).toFixed(
-        0,
-      ),
+      'RSS MB (max)': (
+        perProcess(window, (samples) =>
+          Math.max(...samples.map((s) => s.rss)),
+        ) / 1048576
+      ).toFixed(0),
     });
   }
 }

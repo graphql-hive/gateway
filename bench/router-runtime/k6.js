@@ -8,6 +8,8 @@ export const options = {
   vus: Number(__ENV.VUS || 50),
   duration: __ENV.DURATION || '30s',
   summaryTrendStats: ['avg', 'med', 'p(90)', 'p(99)', 'max'],
+  // a new connection for every request, `run.mjs --new-connections`
+  noConnectionReuse: !!__ENV.NEW_CONNECTIONS,
 };
 
 export default function () {
