@@ -66,8 +66,8 @@ ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 # fix npm vulnerability by updating npm to latest version
 RUN npm install npm@latest -g
 
-# fix tar vulnerability by updating tar to latest v7 version
-RUN npm install tar@^7 -g
+# fix tar vulnerabilities (CVE-2026-140234 through CVE-2026-140252) by updating tar to ^8.0.2
+RUN npm install tar@^8.0.2 -g
 RUN rm -rf /usr/local/lib/node_modules/npm/node_modules/tar
 
 # glob >=14.0.2 addresses traversal cancellation denial of service
