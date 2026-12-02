@@ -5196,6 +5196,7 @@ __metadata:
   dependencies:
     "@graphql-hive/gateway": "workspace:^"
     "@graphql-hive/logger": "workspace:^"
+    "@graphql-mesh/plugin-jwt-auth": "workspace:^"
     "@graphql-mesh/types": "npm:^0.107.3"
     "@graphql-tools/utils": "npm:^13.2.2"
     "@nestjs/common": "npm:^12.6.0"
@@ -5209,6 +5210,7 @@ __metadata:
     fastify: "npm:^5.12.8"
     file-type: "npm:^22.3.0"
     graphql: "npm:^17.1.0"
+    jsonwebtoken: "npm:9.0.3"
     pkgroll: "npm:2.29.1"
     reflect-metadata: "npm:^0.2.2"
     rxjs: "npm:^7.8.2"
