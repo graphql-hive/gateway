@@ -124,46 +124,42 @@ export class HiveGatewayDriver<
         options.introspection === false
           ? { disableIf: () => options.introspection || false }
           : undefined,
-      ...(options.context || options.transformSchema || options.sortSchema
-        ? {
-            plugins: (ctx) => {
-              const existingPlugins = options.plugins?.(ctx) || [];
-              if (options.context) {
-                const contextPlugin: GatewayPlugin = {
-                  onContextBuilding: ({ context, extendContext }) =>
-                    handleMaybePromise(
-                      () =>
-                        typeof options.context === 'function'
-                          ? options.context(context)
-                          : options.context,
-                      extendContext,
-                    ),
-                };
-                existingPlugins.push(contextPlugin);
-              }
-              if (options.transformSchema) {
-                const schemaTransformPlugin: GatewayPlugin = {
-                  onSchemaChange({ schema, replaceSchema }) {
-                    return handleMaybePromise(
-                      () => options.transformSchema!(schema),
-                      replaceSchema,
-                    );
-                  },
-                };
-                existingPlugins.push(schemaTransformPlugin);
-              }
-              if (options.sortSchema) {
-                const schemaSortPlugin: GatewayPlugin = {
-                  onSchemaChange({ schema, replaceSchema }) {
-                    replaceSchema(lexicographicSortSchema(schema));
-                  },
-                };
-                existingPlugins.push(schemaSortPlugin);
-              }
-              return [...builtinPlugins, ...existingPlugins];
+      plugins: (ctx) => {
+        const plugins = [...builtinPlugins, ...(options.plugins?.(ctx) || [])];
+        if (options.context) {
+          const contextPlugin: GatewayPlugin = {
+            onContextBuilding: ({ context, extendContext }) =>
+              handleMaybePromise(
+                () =>
+                  typeof options.context === 'function'
+                    ? options.context(context)
+                    : options.context,
+                extendContext,
+              ),
+          };
+          plugins.push(contextPlugin);
+        }
+        if (options.transformSchema) {
+          const schemaTransformPlugin: GatewayPlugin = {
+            onSchemaChange({ schema, replaceSchema }) {
+              return handleMaybePromise(
+                () => options.transformSchema!(schema),
+                replaceSchema,
+              );
             },
-          }
-        : {}),
+          };
+          plugins.push(schemaTransformPlugin);
+        }
+        if (options.sortSchema) {
+          const schemaSortPlugin: GatewayPlugin = {
+            onSchemaChange({ schema, replaceSchema }) {
+              replaceSchema(lexicographicSortSchema(schema));
+            },
+          };
+          plugins.push(schemaSortPlugin);
+        }
+        return plugins;
+      },
     });
 
     return this._gatewayRuntime;

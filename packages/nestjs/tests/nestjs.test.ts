@@ -1,4 +1,5 @@
 import { buildSubgraphSchema } from '@apollo/subgraph';
+import { createInlineSigningKeyProvider } from '@graphql-mesh/plugin-jwt-auth';
 import {
   composeLocalSchemasWithApollo,
   createDisposableServer,
@@ -19,6 +20,7 @@ import { fetch } from '@whatwg-node/fetch';
 import { parse, printSchema, stripIgnoredCharacters } from 'graphql';
 import { createClient } from 'graphql-ws';
 import { createYoga } from 'graphql-yoga';
+import jwt from 'jsonwebtoken';
 import { describe, expect, it, vi } from 'vitest';
 import { HiveGatewayDriver, HiveGatewayDriverConfig } from '../src';
 
@@ -38,12 +40,13 @@ async function createNestApp(
   httpAdapter?: NodeAdapter,
 ) {
   const disposableStack = new AsyncDisposableStack();
+  const hello = vi.fn(() => 'world');
   const upstreamSchema = buildSubgraphSchema([
     {
       typeDefs: parse(schemaSDL),
       resolvers: {
         Query: {
-          hello: () => 'world',
+          hello,
         },
         Subscription: {
           countdown: {
@@ -90,27 +93,26 @@ async function createNestApp(
   return {
     app,
     port,
+    hello,
     [DisposableSymbols.asyncDispose]() {
       return disposableStack.disposeAsync();
     },
   };
 }
 
-async function runQuery(port: number) {
+async function sendQuery(port: number, query: string) {
   const res = await fetch(`http://localhost:${port}/graphql`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      query: /* GraphQL */ `
-        query {
-          hello
-        }
-      `,
-    }),
+    body: JSON.stringify({ query }),
   });
-  expect(await res.json()).toEqual({
+  return res.json();
+}
+
+async function runQuery(port: number) {
+  expect(await sendQuery(port, '{ hello }')).toEqual({
     data: {
       hello: 'world',
     },
@@ -148,6 +150,65 @@ describe('NestJS', () => {
     });
     await runQuery(nestApp.port);
     expect(schemaChangeFn).toHaveBeenCalledTimes(2); // 1st time for the lazy Hive Gateway schema, 2nd time for the sorted  schema
+  });
+
+  it.each(['alone', 'with user plugins', 'with context'] as const)(
+    'applies builtin plugins from config %s',
+    async (mode) => {
+      const onContextBuilding = vi.fn();
+      const context = vi.fn(() => ({}));
+      await using nestApp = await createNestApp({
+        maxTokens: 5,
+        ...(mode === 'with user plugins' && {
+          plugins: () => [{ onContextBuilding }],
+        }),
+        ...(mode === 'with context' && { context }),
+      });
+
+      await expect(
+        sendQuery(nestApp.port, '{ alias: hello hello }'),
+      ).resolves.toMatchObject({
+        errors: [{ message: 'Syntax Error: Token limit of 5 exceeded.' }],
+      });
+      expect(nestApp.hello).not.toHaveBeenCalled();
+      await runQuery(nestApp.port);
+      expect(nestApp.hello).toHaveBeenCalledTimes(1);
+      if (mode === 'with user plugins') {
+        expect(onContextBuilding).toHaveBeenCalledTimes(1);
+      }
+      if (mode === 'with context') {
+        expect(context).toHaveBeenCalledTimes(1);
+      }
+    },
+  );
+
+  it('applies jwt from config', async () => {
+    const secret = 'topsecret';
+    await using nestApp = await createNestApp({
+      jwt: {
+        signingKeyProviders: [createInlineSigningKeyProvider(secret)],
+        reject: { missingToken: true },
+      },
+    });
+    const query = (headers: Record<string, string> = {}) =>
+      fetch(`http://localhost:${nestApp.port}/graphql`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify({ query: '{ hello }' }),
+      });
+
+    const unauthed = await query();
+    expect(unauthed.status).toBe(401);
+    await expect(unauthed.json()).resolves.toMatchObject({
+      errors: [{ message: 'Unauthenticated' }],
+    });
+    expect(nestApp.hello).not.toHaveBeenCalled();
+
+    const authed = await query({
+      authorization: `Bearer ${jwt.sign({ sub: '123' }, secret)}`,
+    });
+    await expect(authed.json()).resolves.toEqual({ data: { hello: 'world' } });
+    expect(nestApp.hello).toHaveBeenCalledTimes(1);
   });
 
   it('should use cache', async () => {
