@@ -1,5 +1,15 @@
 # @graphql-hive/nestjs
 
+## 3.0.1
+### Patch Changes
+
+
+
+- [`ba33691`](https://github.com/graphql-hive/gateway/commit/ba33691e1b9c31b13532a9f5c41e0711e40ed3a2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Apply plugins configured through gateway options consistently regardless of other driver options.
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@3.0.1
+
 ## 3.0.0
 ### Major Changes
 

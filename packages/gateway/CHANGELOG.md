@@ -1,5 +1,14 @@
 # @graphql-hive/gateway
 
+## 3.0.1
+### Patch Changes
+
+- Updated dependencies [[`ce2bcbf`](https://github.com/graphql-hive/gateway/commit/ce2bcbfd99c9799db36d266dd3e3b7dc368d46fb)]:
+  - @graphql-mesh/hmac-upstream-signature@3.1.0
+  - @graphql-hive/gateway-runtime@3.0.1
+  - @graphql-hive/plugin-opentelemetry@2.0.1
+  - @graphql-mesh/plugin-prometheus@3.0.1
+
 ## 3.0.0
 ### Major Changes
 
