@@ -5207,6 +5207,7 @@ __metadata:
     "@nestjs/testing": "npm:^12.6.0"
     "@types/supertest": "npm:^7.2.1"
     "@whatwg-node/promise-helpers": "npm:^2.0.2"
+    "@whatwg-node/server": "npm:^0.13.3"
     fastify: "npm:^5.12.8"
     file-type: "npm:^22.3.0"
     graphql: "npm:^17.1.0"

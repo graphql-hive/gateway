@@ -27,6 +27,7 @@ import {
   type SubscriptionConfig,
 } from '@nestjs/graphql';
 import { handleMaybePromise } from '@whatwg-node/promise-helpers';
+import { normalizeNodeRequest } from '@whatwg-node/server';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { lexicographicSortSchema } from 'graphql';
 import { __decorate } from 'tslib';
@@ -187,6 +188,12 @@ export class HiveGatewayDriver<
           (ctx) => ({
             req: ctx.extra?.request,
             socket: ctx.extra?.socket,
+            // the gateway and Yoga read `request` (its url, headers and signal) for every
+            // operation, so give WebSocket operations one like HTTP operations get
+            request: normalizeNodeRequest(
+              ctx.extra?.request,
+              gatewayRuntime.fetchAPI,
+            ),
           }),
         );
         subscriptionsOptions['graphql-ws'] = {
