@@ -5,7 +5,8 @@ import {
   usingHiveRouterRuntime,
 } from '@internal/testing';
 import { createSchema, createYoga } from 'graphql-yoga';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { useUpstreamTimeout } from '../src/plugins/useUpstreamTimeout';
 
 describe('Upstream Timeout', () => {
   it('times out based on factory function', async () => {
@@ -62,6 +63,31 @@ describe('Upstream Timeout', () => {
       }),
     );
     greetingsDeferred.resolve('Hello, World!');
+  });
+  it('settles the timeout when the executor returns synchronously', async () => {
+    const plugin = useUpstreamTimeout(10);
+    let timeoutExecutor: ((req: any) => any) | undefined;
+    plugin.onSubgraphExecute!({
+      subgraphName: 'upstream',
+      executionRequest: { document: {} as any },
+      // like executor-http answering a request whose signal is already aborted
+      executor: () => ({ errors: [{ message: 'aborted' }] }),
+      setExecutor(executor: (req: any) => any) {
+        timeoutExecutor = executor;
+      },
+    } as any);
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      expect(timeoutExecutor!({ document: {} })).toEqual({
+        errors: [{ message: 'aborted' }],
+      });
+      // past the timeout, so a timer left running would have fired
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
   });
   it('issue #303 - does not leak when it does not time out', async () => {
     const upstreamSchema = createSchema({
