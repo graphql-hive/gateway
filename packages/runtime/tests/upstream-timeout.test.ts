@@ -4,8 +4,10 @@ import {
   createDisposableServer,
   usingHiveRouterRuntime,
 } from '@internal/testing';
+import { createServerAdapter, Response } from '@whatwg-node/server';
 import { createSchema, createYoga } from 'graphql-yoga';
 import { describe, expect, it, vi } from 'vitest';
+import { createGatewayRuntime } from '../src/createGatewayRuntime';
 import { useUpstreamTimeout } from '../src/plugins/useUpstreamTimeout';
 
 describe('Upstream Timeout', () => {
@@ -64,6 +66,90 @@ describe('Upstream Timeout', () => {
     );
     greetingsDeferred.resolve('Hello, World!');
   });
+  it.each([
+    { sendHeaders: false, maskedErrors: true },
+    { sendHeaders: true, maskedErrors: true },
+    { sendHeaders: true, maskedErrors: false },
+  ])(
+    'masks timeout errors (upstream sent headers: $sendHeaders, masked errors: $maskedErrors)',
+    async ({ sendHeaders, maskedErrors }) => {
+      let upstreamBody: string | undefined;
+      let upstreamHeader: string | null | undefined;
+      await using adapter = createServerAdapter(async (request) => {
+        upstreamBody = await request.text();
+        if (!sendHeaders) {
+          return new Promise<Response>(() => {});
+        }
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('{'));
+            },
+          }),
+          {
+            headers: {
+              'content-type': 'application/json',
+              'x-test-header': 'test-value',
+            },
+          },
+        );
+      });
+      await using upstream = await createDisposableServer(adapter);
+      await using gateway = createGatewayRuntime({
+        proxy: { endpoint: `${upstream.url}/graphql?key=test-value-123` },
+        schema: createSchema({ typeDefs: 'type Query { hello: String }' }),
+        logging: false,
+        maskedErrors,
+        upstreamTimeout: 1000,
+        plugins: () => [
+          {
+            onFetch() {
+              return ({ response }) => {
+                upstreamHeader = response.headers.get('x-test-header');
+              };
+            },
+          },
+        ],
+      });
+      const response = await gateway.fetch('http://gateway/graphql', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query: 'query TestOperation { hello }' }),
+      });
+      expect(upstreamBody).toContain('TestOperation');
+      expect(upstreamHeader).toBe(sendHeaders ? 'test-value' : undefined);
+      expect(response.status).toBe(504);
+      const result = await response.json();
+      if (maskedErrors) {
+        expect(result).toEqual({
+          errors: [
+            {
+              message: 'Unexpected error.',
+              extensions: { code: 'INTERNAL_SERVER_ERROR' },
+            },
+          ],
+        });
+      } else {
+        expect(result).toMatchObject({
+          errors: [
+            {
+              message: 'The operation was aborted due to timeout',
+              extensions: {
+                code: 'GATEWAY_TIMEOUT',
+                request: {
+                  url: `${upstream.url}/graphql?key=test-value-123`,
+                },
+                response: {
+                  headers: { 'x-test-header': 'test-value' },
+                },
+              },
+            },
+          ],
+        });
+      }
+    },
+  );
+
   it('settles the timeout when the executor returns synchronously', async () => {
     const plugin = useUpstreamTimeout(10);
     let timeoutExecutor: ((req: any) => any) | undefined;

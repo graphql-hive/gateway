@@ -133,6 +133,8 @@ export function useUpstreamTimeout<TContext extends Record<string, any>>(
                 const upstreamErrorExtensions =
                   errorExtensionsByExecRequest.get(executionRequest);
                 throw new GraphQLError(e.message, {
+                  // the original error makes the default error masking hide upstream details from clients
+                  originalError: e,
                   extensions: {
                     ...upstreamErrorExtensions,
                     code: 'GATEWAY_TIMEOUT',
