@@ -68,8 +68,7 @@ it('resolves @fromContext arguments from the ancestor setting the context', asyn
   );
   const yoga = createYoga({ schema, maskedErrors: false });
 
-  // Use Apollo composition so join contextArguments are stamped; Mesh stitching
-  // covers the same behavior in packages/runtime/tests/fromContext.spec.ts.
+  // the composition the tester uses for subgraphs does not support @fromContext yet
   await using gw = createGatewayTester({
     unifiedGraphHandler,
     supergraph: await composeLocalSchemasWithApollo([

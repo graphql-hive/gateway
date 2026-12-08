@@ -12,8 +12,6 @@ Hive Gateway now depends on `@graphql-mesh/fusion-runtime@^3.0.1`, `@graphql-mes
 
 Subgraph mode (`serveSubgraph`) builds the executable schema via Mesh `@graphql-mesh/subgraph` `buildSubgraphSchema` (Connect `processDirectives`, Mesh `@source` transforms, Federation `_entities` / `_service`, `@lookup`, pubsub) instead of hand-rolling Connect transport-entry seeding.
 
-The Mesh / stitching runtime now exercises Federation `@context` / `@fromContext` the same way the Hive Router runtime already did (see `packages/runtime/tests/fromContext.spec.ts`). `maxAliasesPerRequest` remains Router-runtime only.
-
 Migration notes for operators:
 
 - Raise Node to `>=22.18.0`.
