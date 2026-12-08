@@ -115,7 +115,7 @@
     "@graphql-mesh/plugin-prometheus": "workspace:^",
     "@graphql-mesh/plugin-snapshot": "^0.108.0",
     "@graphql-mesh/string-interpolation": "^0.6.1",
-    "@graphql-mesh/transport-http": "^2.0.2",
+    "@graphql-mesh/transport-http": "^2.0.3",
     "@graphql-mesh/transport-http-callback": "^2.0.2",
     "@graphql-mesh/transport-ws": "^3.0.2",
     "@graphql-mesh/types": "^0.108.0",

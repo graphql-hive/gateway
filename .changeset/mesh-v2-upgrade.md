@@ -8,7 +8,7 @@
 
 Upgrade Mesh runtime dependencies to Mesh v2.
 
-Hive Gateway now depends on `@graphql-mesh/fusion-runtime@^3.0.1`, `@graphql-mesh/subgraph@^0.1.1`, the matching `@graphql-tools/{federation,stitch,delegate}` majors (and their patch republishes), and `@graphql-mesh/transport-connect` instead of `@graphql-mesh/transport-rest`. Node engines are aligned to `>=22.18.0`.
+Hive Gateway now depends on `@graphql-mesh/fusion-runtime@^3.0.2`, `@graphql-mesh/subgraph@^0.1.2`, the matching `@graphql-tools/{federation,stitch,delegate}` majors (and their patch republishes), and `@graphql-mesh/transport-connect` instead of `@graphql-mesh/transport-rest`. Node engines are aligned to `>=22.18.0`.
 
 Subgraph mode (`serveSubgraph`) builds the executable schema via Mesh `@graphql-mesh/subgraph` `buildSubgraphSchema` (Connect `processDirectives`, Mesh `@source` transforms, Federation `_entities` / `_service`, `@lookup`, pubsub) instead of hand-rolling Connect transport-entry seeding.
 
