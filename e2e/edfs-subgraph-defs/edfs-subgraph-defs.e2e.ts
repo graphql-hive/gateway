@@ -1,5 +1,6 @@
 import { setTimeout } from 'node:timers/promises';
 import { createTenv, dockerHostName } from '@internal/e2e';
+import { usingHiveRouterRuntime } from '~internal/env';
 import { connect as natsConnect } from '@nats-io/transport-node';
 import { fetch } from '@whatwg-node/fetch';
 import { createClient } from 'graphql-sse';
@@ -167,10 +168,14 @@ it('should send a payload from a mutation to another gateway using NATS', async 
   ]);
 
   expect(createdId).toEqual(expect.any(String));
+  // Mesh runtime hydrates the pubsub key stub via __resolveReference
+  // (`Roomba X${id}`). Router runtime forwards the published mutation payload.
   expect(msg).toMatchObject({
     data: {
       newProduct: {
-        name: `Roomba X${createdId}`,
+        name: usingHiveRouterRuntime()
+          ? 'Roomba X60'
+          : `Roomba X${createdId}`,
         price: 100,
       },
     },

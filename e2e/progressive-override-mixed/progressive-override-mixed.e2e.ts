@@ -1,4 +1,5 @@
 import { createTenv } from '@internal/e2e';
+import { usingHiveRouterRuntime } from '~internal/env';
 import { describe, expect, it } from 'vitest';
 
 describe('Progressive Override', () => {
@@ -143,11 +144,11 @@ describe('Progressive Override', () => {
       const AReceivedQueries = ALogs.split('\n').filter((line) =>
         line.includes('received query'),
       );
-      expect(AReceivedQueries).toMatchInlineSnapshot(`
-              [
-                "[service-a] received query: {aFeed{id __typename}}",
-              ]
-            `);
+      expect(AReceivedQueries).toHaveLength(1);
+      expect(AReceivedQueries[0]).toMatch(
+        // Mesh stitch: id __typename; Router runtime: __typename id
+        /\[service-a\] received query: \{aFeed\{(id __typename|__typename id)\}\}/,
+      );
       const BLogs = serviceB.getStd('out');
       const BReceivedQueries = BLogs.split('\n').filter((line) =>
         line.includes('received query'),
@@ -235,11 +236,11 @@ describe('Progressive Override', () => {
       const BReceivedQueries = BLogs.split('\n').filter((line) =>
         line.includes('received query'),
       );
-      expect(BReceivedQueries).toMatchInlineSnapshot(`
-              [
-                "[service-b] received query: {bFeed{id __typename}}",
-              ]
-            `);
+      expect(BReceivedQueries).toHaveLength(1);
+      expect(BReceivedQueries[0]).toMatch(
+        // Mesh stitch: id __typename; Router runtime: __typename id
+        /\[service-b\] received query: \{bFeed\{(id __typename|__typename id)\}\}/,
+      );
     }
   });
 });
