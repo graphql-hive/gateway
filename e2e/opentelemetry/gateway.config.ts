@@ -1,3 +1,6 @@
+import { defineConfig, GatewayPlugin } from '@graphql-hive/gateway';
+import { trace } from '@graphql-hive/gateway/opentelemetry/api';
+import { openTelemetrySetup } from '@graphql-hive/gateway/opentelemetry/setup';
 import type { MeshFetchRequestInit } from '@graphql-mesh/types';
 import {
   getNodeAutoInstrumentations,
@@ -11,13 +14,26 @@ import {
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace';
 
-/**
- * Start NodeSDK / openTelemetrySetup BEFORE importing `@graphql-hive/gateway`.
- * Static imports of the gateway package pull `@graphql-tools/executor-graphql-ws`
- * (and the rest of the transport graph) first; with gqlws 4.0.1+ that no longer
- * preloads `ws`/`http`, so instrumentation-http must be registered first for
- * correct client span parenting (see Mesh #9941).
- */
+// The following plugin is used to trace the fetch calls made by Mesh.
+const useOnFetchTracer = (): GatewayPlugin => {
+  const upstreamCallHeaders: Array<{
+    url: string;
+    headers: MeshFetchRequestInit['headers'];
+  }> = [];
+
+  return {
+    onFetch({ url, options }) {
+      upstreamCallHeaders.push({ url, headers: options.headers });
+    },
+    onRequest({ request, url, endResponse, fetchAPI }) {
+      if (url.pathname === '/upstream-fetch' && request.method === 'GET') {
+        endResponse(fetchAPI.Response.json(upstreamCallHeaders));
+        return;
+      }
+    },
+  };
+};
+
 if (process.env['DISABLE_OPENTELEMETRY_SETUP'] !== '1') {
   const { OTLPTraceExporter } =
     process.env['OTLP_EXPORTER_TYPE'] === 'http'
@@ -69,8 +85,6 @@ if (process.env['DISABLE_OPENTELEMETRY_SETUP'] !== '1') {
       process.on(sig, () => sdk.shutdown()),
     );
   } else {
-    const { openTelemetrySetup } =
-      await import('@graphql-hive/gateway/opentelemetry/setup');
     openTelemetrySetup({
       contextManager: new AsyncLocalStorageContextManager(),
       resource,
@@ -82,30 +96,6 @@ if (process.env['DISABLE_OPENTELEMETRY_SETUP'] !== '1') {
     });
   }
 }
-
-const { defineConfig } = await import('@graphql-hive/gateway');
-const { trace } = await import('@graphql-hive/gateway/opentelemetry/api');
-type GatewayPlugin = import('@graphql-hive/gateway').GatewayPlugin;
-
-// The following plugin is used to trace the fetch calls made by Mesh.
-const useOnFetchTracer = (): GatewayPlugin => {
-  const upstreamCallHeaders: Array<{
-    url: string;
-    headers: MeshFetchRequestInit['headers'];
-  }> = [];
-
-  return {
-    onFetch({ url, options }) {
-      upstreamCallHeaders.push({ url, headers: options.headers });
-    },
-    onRequest({ request, url, endResponse, fetchAPI }) {
-      if (url.pathname === '/upstream-fetch' && request.method === 'GET') {
-        endResponse(fetchAPI.Response.json(upstreamCallHeaders));
-        return;
-      }
-    },
-  };
-};
 
 export const gatewayConfig = defineConfig({
   openTelemetry: {
