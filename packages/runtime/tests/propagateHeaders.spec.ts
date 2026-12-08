@@ -1,9 +1,11 @@
+import { getGraphQLWSOptions } from '@graphql-hive/gateway-runtime';
 import {
   createGatewayTester,
   GatewayTesterRemoteSchemaConfig,
 } from '@graphql-hive/gateway-testing';
 import InMemoryLRUCache from '@graphql-mesh/cache-inmemory-lru';
 import useHttpCache from '@graphql-mesh/plugin-http-cache';
+import type { ExecutionArgs } from 'graphql';
 import { createSchema, type Plugin } from 'graphql-yoga';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -86,6 +88,93 @@ describe('usePropagateHeaders', () => {
       expect(headersObj['x-my-other']).toBe('other-value');
       expect(headersObj['x-extra-header']).toBeUndefined();
     });
+    it.each(['x-test', 'X-Test'])(
+      'keeps WebSocket connection params separate from request headers (%s)',
+      async (key) => {
+        const { requestTrackerPlugin, ...config } = prepare();
+        const captureContext = vi.fn();
+        await using gateway = createGatewayTester({
+          proxy: config,
+          propagateHeaders: {
+            fromClientToSubgraphs({ context }) {
+              captureContext({
+                headers: { ...context.headers },
+                connectionParams: context.connectionParams,
+              });
+              return { ...context.headers };
+            },
+          },
+        });
+        await gateway.runtime.getSchema();
+
+        const headers = { 'x-test': 'a' };
+        const connectionParams = { [key]: 'b', 'x-init-only': 'c' };
+        const wsOptions = getGraphQLWSOptions(gateway.runtime, () => ({
+          req: { headers },
+          request: new Request('http://localhost:4000/graphql', { headers }),
+        }));
+        const args = await wsOptions.onSubscribe!(
+          {
+            connectionInitReceived: true,
+            acknowledged: true,
+            subscriptions: {},
+            extra: undefined,
+            connectionParams,
+          },
+          '1',
+          { query: '{ hello }' },
+        );
+        await expect(
+          wsOptions.execute!(args as ExecutionArgs),
+        ).resolves.toEqual({ data: { hello: 'world' } });
+        expect(captureContext).toHaveBeenCalledWith({
+          headers,
+          connectionParams,
+        });
+        const upstream = requestTrackerPlugin.onParams.mock.calls.at(-1)?.[0];
+        expect(upstream?.request.headers.get('x-test')).toBe('a');
+        expect(upstream?.request.headers.has('x-init-only')).toBe(false);
+      },
+    );
+
+    it('resolves user only from WebSocket upgrade request headers', async () => {
+      const { requestTrackerPlugin: _, ...config } = prepare();
+      await using gateway = createGatewayTester({
+        proxy: config,
+        genericAuth: {
+          mode: 'protect-all',
+          resolveUserFn: ({ headers }: { headers: Record<string, string> }) =>
+            headers['x-user-id'] ? { id: headers['x-user-id'] } : null,
+        },
+      });
+      await gateway.runtime.getSchema();
+
+      const headers = {};
+      const wsOptions = getGraphQLWSOptions(gateway.runtime, () => ({
+        req: { headers },
+        request: new Request('http://localhost:4000/graphql', { headers }),
+      }));
+      const args = await wsOptions.onSubscribe!(
+        {
+          connectionInitReceived: true,
+          acknowledged: true,
+          subscriptions: {},
+          extra: undefined,
+          connectionParams: { 'x-user-id': '1', 'X-User-Id': '1' },
+        },
+        '1',
+        { query: '{ hello }' },
+      );
+      const result = Array.isArray(args)
+        ? { errors: args }
+        : await wsOptions.execute!(args as ExecutionArgs);
+      expect(result).toMatchObject({
+        errors: [
+          expect.objectContaining({ message: 'Unauthorized field or type' }),
+        ],
+      });
+    });
+
     it("won't forward empty headers", async () => {
       const { requestTrackerPlugin, ...config } = prepare();
       await using gateway = createGatewayTester({

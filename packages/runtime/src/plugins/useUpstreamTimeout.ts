@@ -73,6 +73,18 @@ export function useUpstreamTimeout<TContext extends Record<string, any>>(
           timeoutSignal.addEventListener('abort', rejectDeferred, {
             once: true,
           });
+          function settle() {
+            // streams keep the timer so the timeout can still cut them off, everything
+            // else is settled here and the timer would only hold on to the request
+            if (!streaming) {
+              clearTimeout(timer);
+            }
+            timeoutDeferred.resolve(undefined as any);
+            timeoutSignal!.removeEventListener('abort', rejectDeferred);
+            // Remove from the map after used so we don't see it again
+            errorExtensionsByExecRequest.delete(executionRequest);
+            timeoutSignalsByExecutionRequest.delete(executionRequest);
+          }
           const signals: AbortSignal[] = [];
           signals.push(timeoutSignal);
           if (executionRequest.signal) {
@@ -86,6 +98,10 @@ export function useUpstreamTimeout<TContext extends Record<string, any>>(
             signal: abortSignalAny(signals),
           });
           if (!isPromise(res$)) {
+            // a synchronous result (like the one an already aborted request gets) never races the
+            // timeout, so settle now; otherwise the timer later rejects a deferred nobody handles
+            streaming = isAsyncIterable(res$);
+            settle();
             return res$;
           }
           return Promise.race([timeoutDeferred.promise, res$])
@@ -130,18 +146,7 @@ export function useUpstreamTimeout<TContext extends Record<string, any>>(
               }
               throw e;
             })
-            .finally(() => {
-              // streams keep the timer so the timeout can still cut them off, everything
-              // else is settled here and the timer would only hold on to the request
-              if (!streaming) {
-                clearTimeout(timer);
-              }
-              timeoutDeferred.resolve(undefined as any);
-              timeoutSignal.removeEventListener('abort', rejectDeferred);
-              // Remove from the map after used so we don't see it again
-              errorExtensionsByExecRequest.delete(executionRequest);
-              timeoutSignalsByExecutionRequest.delete(executionRequest);
-            });
+            .finally(settle);
         });
       }
       return undefined;

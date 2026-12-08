@@ -2,8 +2,8 @@
   "name": "@e2e/operation-field-permissions",
   "private": true,
   "dependencies": {
-    "@envelop/core": "^6.0.1",
-    "@envelop/operation-field-permissions": "^10.0.2",
+    "@envelop/core": "^6.0.2",
+    "@envelop/operation-field-permissions": "^10.0.3",
     "@graphql-mesh/compose-cli": "^1.8.4",
     "graphql": "^17.1.0"
   }
