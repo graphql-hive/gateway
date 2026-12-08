@@ -4,7 +4,7 @@ import { getGraphQLWSOptions } from '@graphql-hive/gateway-runtime';
 import { createGatewayTester } from '@graphql-hive/gateway-testing';
 import aws4, { type Request as AWS4Request } from 'aws4';
 import { GraphQLError, parse } from 'graphql';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useAWSSigv4 } from '../src';
 
 describe('AWS Sigv4 Incoming requests', () => {
@@ -184,7 +184,13 @@ describe('AWS Sigv4 Incoming requests', () => {
       error: expiredError,
     },
   ])('rejects expired requests with $name', async ({ callback, error }) => {
-    const onExpired = callback && vi.fn(callback);
+    let callbackCalls = 0;
+    const onExpired =
+      callback &&
+      (() => {
+        callbackCalls++;
+        return callback();
+      });
     await using gw = createGatewayTester({
       subgraphs: [{ name: 'subgraph', schema: subgraphSchema }],
       landingPage: false,
@@ -224,9 +230,7 @@ describe('AWS Sigv4 Incoming requests', () => {
       ],
     });
     expect(mutationCalls).toBe(0);
-    if (onExpired) {
-      expect(onExpired).toHaveBeenCalledOnce();
-    }
+    expect(callbackCalls).toBe(callback ? 1 : 0);
   });
   it.each([
     {
@@ -253,7 +257,7 @@ describe('AWS Sigv4 Incoming requests', () => {
   ] as const)(
     'rejects requests when $name callback returns',
     async ({ option, message, secret, signedBody }) => {
-      const callback = vi.fn(async () => {});
+      let callbackCalls = 0;
       await using gw = createGatewayTester({
         subgraphs: [{ name: 'subgraph', schema: subgraphSchema }],
         landingPage: false,
@@ -262,7 +266,9 @@ describe('AWS Sigv4 Incoming requests', () => {
           useAWSSigv4({
             incoming: {
               secretAccessKey: () => secret,
-              [option]: callback,
+              [option]: async () => {
+                callbackCalls++;
+              },
             },
           }),
         ],
@@ -300,7 +306,7 @@ describe('AWS Sigv4 Incoming requests', () => {
         errors: [{ message, extensions: { code: 'UNAUTHORIZED' } }],
       });
       expect(mutationCalls).toBe(0);
-      expect(callback).toHaveBeenCalledOnce();
+      expect(callbackCalls).toBe(1);
     },
   );
   it('validates operations over websockets', async () => {
