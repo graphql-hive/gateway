@@ -4960,7 +4960,6 @@ __metadata:
     "@graphql-mesh/plugin-snapshot": "npm:^0.108.0"
     "@graphql-mesh/string-interpolation": "npm:^0.6.1"
     "@graphql-mesh/transport-common": "npm:^2.0.2"
-    "@graphql-mesh/transport-connect": "npm:^0.13.1"
     "@graphql-mesh/transport-http": "npm:^2.0.2"
     "@graphql-mesh/transport-http-callback": "npm:^2.0.2"
     "@graphql-mesh/transport-soap": "npm:^0.13.3"
