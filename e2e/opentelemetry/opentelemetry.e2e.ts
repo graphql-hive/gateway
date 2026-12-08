@@ -149,33 +149,21 @@ describe('OpenTelemetry', () => {
           exampleSetup.result,
         );
         await expectJaegerTraces(serviceName, (traces) => {
-          // Mesh keeps Hive `POST /graphql` + `graphql.operation` roots.
-          // Router + NodeSDK auto-instrumentation (gqlws 4.0.1+) still emits
-          // graphql.* / subgraph / http.fetch, but drops those Hive HTTP roots
-          // from the exported trace; locate via `graphql.execute` instead.
-          const rootName = usingHiveRouterRuntime()
-            ? 'graphql.execute'
-            : 'POST /graphql';
           const relevantTraces = traces.data.filter((trace) =>
-            trace.spans.some((span) => span.operationName === rootName),
+            trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTraces.length).toBe(1);
           const relevantTrace = relevantTraces[0];
           expect(relevantTrace).toBeDefined();
-          // Mesh: 23 = gateway + 4 hops with instrumentation-http POST/tcp.
-          // Router: 26 = graphql.* + 6 hops with the same client children, no
-          // Hive POST /graphql / graphql.operation roots.
+          // Mesh: 23 with Hive roots + client POST/tcp from instrumentation-http.
+          // Router: 29 = former 26 (no roots) + POST /graphql + graphql.operation
+          // + inbound auto-instr SERVER POST (also previously dropped by the
+          // OTLP concurrent export limit under SimpleSpanProcessor).
           expect(relevantTrace!.spans.length).toBe(
-            usingHiveRouterRuntime() ? 26 : 23,
+            usingHiveRouterRuntime() ? 29 : 23,
           );
 
-          // Jaeger maps each OTEL instrumentation scope to a process; "p1" is not
-          // always the gateway tracer when net/http auto-instrumentation is present.
-          const resource = Object.values(relevantTrace!.processes).find((p) =>
-            p.tags.some(
-              (t) => t.key === 'otel.library.name' && t.value === 'gateway',
-            ),
-          );
+          const resource = relevantTrace!.processes['p1'];
           expect(resource).toBeDefined();
 
           const tags = resource!.tags.map(({ key, value }) => ({ key, value }));
@@ -209,6 +197,37 @@ describe('OpenTelemetry', () => {
             });
           }
 
+          const spanTree = buildSpanTree(relevantTrace!.spans, 'POST /graphql');
+          expect(spanTree).toBeDefined();
+
+          expect(spanTree!.children).toHaveLength(1);
+
+          const operationSpan = spanTree!.children[0];
+          const expectedOperationChildren = [
+            'graphql.parse',
+            'graphql.validate',
+            'graphql.context',
+            'graphql.execute',
+          ];
+          expect(operationSpan!.children).toHaveLength(4);
+          for (const operationName of expectedOperationChildren) {
+            expect(operationSpan?.children).toContainEqual(
+              expect.objectContaining({
+                span: expect.objectContaining({ operationName }),
+              }),
+            );
+          }
+
+          expect(
+            operationSpan!.children
+              .find(({ span }) => span.operationName === 'graphql.execute')
+              ?.span.tags.find(({ key }) => key === 'custom.attribute'),
+          ).toMatchObject({ value: 'custom value' });
+
+          const executeSpan = operationSpan!.children.find(
+            ({ span }) => span.operationName === 'graphql.execute',
+          );
+
           const expectedExecuteChildren = [
             ['subgraph.execute (accounts)', usingHiveRouterRuntime() ? 2 : 1],
             ['subgraph.execute (products)', usingHiveRouterRuntime() ? 2 : 1],
@@ -216,94 +235,20 @@ describe('OpenTelemetry', () => {
             ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 1],
           ] as const;
 
-          if (usingHiveRouterRuntime()) {
-            for (const operationName of [
-              'graphql.parse',
-              'graphql.validate',
-              'graphql.context',
-              'graphql.execute',
-            ]) {
-              expect(relevantTrace!.spans).toContainEqual(
-                expect.objectContaining({ operationName }),
-              );
-            }
-            expect(
-              relevantTrace!.spans
-                .find((span) => span.operationName === 'graphql.execute')
-                ?.tags.find(({ key }) => key === 'custom.attribute'),
-            ).toMatchObject({ value: 'custom value' });
-
-            const executeSpan = buildSpanTree(
-              relevantTrace!.spans,
-              'graphql.execute',
+          for (const [operationName, count] of expectedExecuteChildren) {
+            const matchingChildren = executeSpan!.children.filter(
+              ({ span }) => span.operationName === operationName,
             );
-            expect(executeSpan).toBeDefined();
-            for (const [operationName, count] of expectedExecuteChildren) {
-              const matchingChildren = executeSpan!.children.filter(
-                ({ span }) => span.operationName === operationName,
-              );
-              expect(matchingChildren).toHaveLength(count);
-              for (const child of matchingChildren) {
-                expect(child.children).toHaveLength(1);
-                expect(child.children).toContainEqual(
-                  expect.objectContaining({
-                    span: expect.objectContaining({
-                      operationName: 'http.fetch',
-                    }),
-                  }),
-                );
-              }
-            }
-          } else {
-            const spanTree = buildSpanTree(
-              relevantTrace!.spans,
-              'POST /graphql',
-            );
-            expect(spanTree).toBeDefined();
-
-            expect(spanTree!.children).toHaveLength(1);
-
-            const operationSpan = spanTree!.children[0];
-            const expectedOperationChildren = [
-              'graphql.parse',
-              'graphql.validate',
-              'graphql.context',
-              'graphql.execute',
-            ];
-            expect(operationSpan!.children).toHaveLength(4);
-            for (const operationName of expectedOperationChildren) {
-              expect(operationSpan?.children).toContainEqual(
+            expect(matchingChildren).toHaveLength(count);
+            for (const child of matchingChildren) {
+              expect(child.children).toHaveLength(1);
+              expect(child.children).toContainEqual(
                 expect.objectContaining({
-                  span: expect.objectContaining({ operationName }),
+                  span: expect.objectContaining({
+                    operationName: 'http.fetch',
+                  }),
                 }),
               );
-            }
-
-            expect(
-              operationSpan!.children
-                .find(({ span }) => span.operationName === 'graphql.execute')
-                ?.span.tags.find(({ key }) => key === 'custom.attribute'),
-            ).toMatchObject({ value: 'custom value' });
-
-            const executeSpan = operationSpan!.children.find(
-              ({ span }) => span.operationName === 'graphql.execute',
-            );
-
-            for (const [operationName, count] of expectedExecuteChildren) {
-              const matchingChildren = executeSpan!.children.filter(
-                ({ span }) => span.operationName === operationName,
-              );
-              expect(matchingChildren).toHaveLength(count);
-              for (const child of matchingChildren) {
-                expect(child.children).toHaveLength(1);
-                expect(child.children).toContainEqual(
-                  expect.objectContaining({
-                    span: expect.objectContaining({
-                      operationName: 'http.fetch',
-                    }),
-                  }),
-                );
-              }
             }
           }
         });
@@ -342,11 +287,7 @@ describe('OpenTelemetry', () => {
             usingHiveRouterRuntime() ? 18 : 14,
           );
 
-          const resource = Object.values(relevantTrace!.processes).find((p) =>
-            p.tags.some(
-              (t) => t.key === 'otel.library.name' && t.value === 'gateway',
-            ),
-          );
+          const resource = relevantTrace!.processes['p1'];
           expect(resource).toBeDefined();
 
           const tags = resource!.tags.map(({ key, value }) => ({ key, value }));
@@ -464,7 +405,6 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTrace).toBeDefined();
-          // Both runtimes include an instrumentation-http sibling under NodeSDK.
           expect(relevantTrace?.spans.length).toBe(4);
 
           expect(relevantTrace?.spans).toContainEqual(
@@ -540,7 +480,6 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTrace).toBeDefined();
-          // Both runtimes include an instrumentation-http sibling under NodeSDK.
           expect(relevantTrace?.spans.length).toBe(5);
 
           expect(relevantTrace?.spans).toContainEqual(
@@ -602,7 +541,6 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'GET ' + path),
           );
           expect(relevantTrace).toBeDefined();
-          // Both runtimes include an instrumentation-http sibling under NodeSDK.
           expect(relevantTrace?.spans.length).toBe(2);
 
           expect(relevantTrace?.spans).toContainEqual(
@@ -660,11 +598,8 @@ describe('OpenTelemetry', () => {
         );
 
         await expectJaegerTraces(serviceName, (traces) => {
-          const rootName = usingHiveRouterRuntime()
-            ? 'graphql.execute'
-            : 'POST /graphql';
           const relevantTraces = traces.data.filter((trace) =>
-            trace.spans.some((span) => span.operationName === rootName),
+            trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTraces.length).toBe(1);
           const relevantTrace = relevantTraces[0]!;
