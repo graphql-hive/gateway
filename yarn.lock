@@ -6172,17 +6172,17 @@ __metadata:
   linkType: hard
 
 "@graphql-tools/batch-delegate@npm:^11.0.0":
-  version: 11.0.2
-  resolution: "@graphql-tools/batch-delegate@npm:11.0.2"
+  version: 11.0.0
+  resolution: "@graphql-tools/batch-delegate@npm:11.0.0"
   dependencies:
-    "@graphql-tools/delegate": "npm:^14.0.1"
-    "@graphql-tools/utils": "npm:^13.2.3"
+    "@graphql-tools/delegate": "npm:^13.0.0"
+    "@graphql-tools/utils": "npm:^13.2.2"
     "@whatwg-node/promise-helpers": "npm:^2.0.2"
     dataloader: "npm:^2.2.3"
     tslib: "npm:^2.9.1"
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/99709a3b0e1d9dc47f21b3d5e4a34be703bde0c058a37816246e294a5d0a12e9932cb8a03b0ce09032e870713706fcb60b075a646577ccd73d99f2574f50bff5
+  checksum: 10c0/3205c7d3d53f5655a86f35734fc03fc817dc884a988aef46b1017a18ebb7c09ba46ff759224d5a7d473813d82df76d62dc80f294e9db03c5542a01627f8a6b2d
   languageName: node
   linkType: hard
 
@@ -6876,17 +6876,17 @@ __metadata:
   linkType: hard
 
 "@graphql-tools/wrap@npm:^12.0.0":
-  version: 12.0.2
-  resolution: "@graphql-tools/wrap@npm:12.0.2"
+  version: 12.0.0
+  resolution: "@graphql-tools/wrap@npm:12.0.0"
   dependencies:
-    "@graphql-tools/delegate": "npm:^14.0.1"
-    "@graphql-tools/schema": "npm:^11.0.10"
-    "@graphql-tools/utils": "npm:^13.2.3"
+    "@graphql-tools/delegate": "npm:^13.0.0"
+    "@graphql-tools/schema": "npm:^11.0.9"
+    "@graphql-tools/utils": "npm:^13.2.2"
     "@whatwg-node/promise-helpers": "npm:^2.0.2"
     tslib: "npm:^2.9.1"
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/5872de666588cd7042cc558068213fe2d13911962823f8eaa4912c4657692ecca220c8f761029baac9eec2e0fc4d07f8ed825f1db029da81e06595934f151a56
+  checksum: 10c0/a49ed5e244fa090b667ba7991aa164399ba68e24936645bef8f50c2e104a62907ca487d2435af337404cb6d77f586970c01972ca8c7e065e3662f84294ecf3e6
   languageName: node
   linkType: hard
 
