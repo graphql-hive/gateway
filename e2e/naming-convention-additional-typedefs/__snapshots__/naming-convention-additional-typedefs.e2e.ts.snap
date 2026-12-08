@@ -46,8 +46,8 @@ enum join__Graph {
 type Query @join__type(graph: AUTHORS) @join__type(graph: BOOKS) {
   getAuthors: [Author] @join__field(graph: AUTHORS) @join__directive(graphs: [AUTHORS], name: "connect", args: {source: "authors", http: {GET: "/authors"}, selection: "id\\nname"})
   getAuthor(authorId: String!): Author @join__field(graph: AUTHORS) @join__directive(graphs: [AUTHORS], name: "connect", args: {source: "authors", http: {GET: "/authors/{$args.authorId}"}, selection: "id\\nname"})
-  getBooks: [Book] @join__field(graph: BOOKS) @join__directive(graphs: [BOOKS], name: "connect", args: {source: "books", http: {GET: "/books"}, selection: "id\\ntitle\\nauthorId"})
-  getBook(bookId: String!): Book @join__field(graph: BOOKS) @join__directive(graphs: [BOOKS], name: "connect", args: {source: "books", http: {GET: "/books/{$args.bookId}"}, selection: "id\\ntitle\\nauthorId"})
+  getBooks: [Book] @join__field(graph: BOOKS) @join__directive(graphs: [BOOKS], name: "connect", args: {source: "books", http: {GET: "/books"}, selection: "id\\ntitle\\nauthorId: author_id"})
+  getBook(bookId: String!): Book @join__field(graph: BOOKS) @join__directive(graphs: [BOOKS], name: "connect", args: {source: "books", http: {GET: "/books/{$args.bookId}"}, selection: "id\\ntitle\\nauthorId: author_id"})
 }
 
 type Author @join__type(graph: AUTHORS, key: "id") @join__directive(graphs: [AUTHORS], name: "connect", args: {source: "authors", selection: "id\\nname", http: {GET: "/authors/{$this.id}"}}) {
@@ -55,7 +55,7 @@ type Author @join__type(graph: AUTHORS, key: "id") @join__directive(graphs: [AUT
   name: String!
 }
 
-type Book @join__type(graph: BOOKS, key: "id") @join__directive(graphs: [BOOKS], name: "connect", args: {source: "books", selection: "id\\ntitle\\nauthorId", http: {GET: "/books/{$this.id}"}}) {
+type Book @join__type(graph: BOOKS, key: "id") @join__directive(graphs: [BOOKS], name: "connect", args: {source: "books", selection: "id\\ntitle\\nauthorId: author_id", http: {GET: "/books/{$this.id}"}}) {
   id: String!
   title: String!
   authorId: String!

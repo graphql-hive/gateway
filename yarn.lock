@@ -5465,29 +5465,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-mesh/fusion-composition@npm:^0.12.0":
-  version: 0.12.1
-  resolution: "@graphql-mesh/fusion-composition@npm:0.12.1"
-  dependencies:
-    "@graphql-mesh/json-selection": "npm:^0.1.0"
-    "@graphql-mesh/string-interpolation": "npm:^0.6.1"
-    "@graphql-mesh/utils": "npm:^0.108.1"
-    "@graphql-tools/schema": "npm:^11.0.10"
-    "@graphql-tools/stitching-directives": "npm:^5.0.2"
-    "@graphql-tools/utils": "npm:^13.2.3"
-    "@theguild/federation-composition": "npm:^0.27.0"
-    change-case: "npm:^4.1.2"
-    graphql-scalars: "npm:^2.0.1"
-    minimatch: "npm:^11.0.10"
-    pluralize: "npm:^8.0.0"
-    snake-case: "npm:^3.0.0"
-    tslib: "npm:^2.4.0"
-  peerDependencies:
-    graphql: ^16.12.0 || ^17.0.0
-  checksum: 10c0/03177c1f00fb56bd0e71abe283b8e41fcd625c3b1c3cdc8709eec94062b897b0c24d679b0d7c21fc23b431f42367807b7efc363fc6e8e9e84fc1076c79c3234e
-  languageName: node
-  linkType: hard
-
 "@graphql-mesh/fusion-composition@npm:^0.12.2":
   version: 0.12.2
   resolution: "@graphql-mesh/fusion-composition@npm:0.12.2"

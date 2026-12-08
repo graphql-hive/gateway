@@ -76,6 +76,7 @@
     "@babel/template@npm:^8.0.0": "patch:@babel/template@npm%3A8.0.0#~/.yarn/patches/@babel-template-npm-8.0.0-61679d7ac9.patch",
     "@graphql-hive/federation-gateway-audit/@apollo/subgraph": "2.14.4",
     "@graphql-hive/federation-gateway-audit/graphql-yoga": "^6.2.0",
+    "@graphql-mesh/fusion-composition": "^0.12.2",
     "@graphql-mesh/fusion-runtime": "^3.0.2",
     "@graphql-mesh/subgraph": "^0.1.2",
     "@graphql-mesh/transport-common": "^2.0.2",
