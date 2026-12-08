@@ -10,7 +10,7 @@ const Book = Type.Object(
   {
     id: Type.String(),
     title: Type.String(),
-    authorId: Type.String(),
+    author_id: Type.String(),
   },
   { title: 'Book' },
 );
