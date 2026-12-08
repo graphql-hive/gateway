@@ -57,7 +57,7 @@ function sha256(str: string) {
  * The version of `@graphql-hive/router-query-planner` the executor runs the plans of. It is part
  * of the key of the plans in the shared cache. The executor can't run plans of another version.
  */
-const QUERY_PLANNER_VERSION = '0.0.58';
+const QUERY_PLANNER_VERSION = '0.0.63';
 
 /** Query plans only depend on the supergraph and the operation, so they're safe to keep for a while. */
 const QUERY_PLAN_CACHE_TTL_SECONDS = 60 * 60 * 24;

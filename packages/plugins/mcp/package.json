@@ -59,7 +59,7 @@
     }
   },
   "dependencies": {
-    "@graphql-hive/core": "0.25.0",
+    "@graphql-hive/core": "0.25.1",
     "@graphql-hive/logger": "workspace:^",
     "@graphql-tools/graphql-file-loader": "^9.1.2",
     "@graphql-tools/load": "^9.1.3",
