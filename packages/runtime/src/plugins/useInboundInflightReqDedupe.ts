@@ -75,15 +75,12 @@ export function useInboundInflightReqDedupeEnvelop<
       }
       // Check if defer/stream
       setExecuteFn((args: ExecutionArgs<TContext>) => {
-        const deduplicationKeys = [...opts.getDeduplicationKeys(args)];
-        deduplicationKeys.push(defaultPrintFn(args.document));
-        if (args.operationName) {
-          deduplicationKeys.push(args.operationName);
-        }
-        if (args.variableValues) {
-          deduplicationKeys.push(JSON.stringify(args.variableValues));
-        }
-        const deduplicationKey = deduplicationKeys.join('|');
+        const deduplicationKey = JSON.stringify([
+          opts.getDeduplicationKeys(args),
+          defaultPrintFn(args.document),
+          args.operationName || null,
+          args.variableValues ?? null,
+        ]);
         const existingExecution = inflightExecutions.get(deduplicationKey);
         if (existingExecution) {
           return existingExecution;
@@ -155,19 +152,14 @@ export function useInboundInflightReqDedupeForYoga<
         ? [...opts.getDeduplicationKeys(args, request!)]
         : [];
       if (request) {
-        keys.push(request.method);
-        keys.push(request.url);
-        const sortedHeaders = Array.from(request.headers.entries()).sort(
-          ([a], [b]) => a.localeCompare(b),
-        );
-        for (const [headerName, headerValue] of sortedHeaders) {
-          if (
-            !opts?.shouldIncludeHeader ||
-            opts.shouldIncludeHeader(headerName, headerValue)
-          ) {
-            keys.push(`${headerName}:${headerValue}`);
-          }
-        }
+        const sortedHeaders = Array.from(request.headers.entries())
+          .sort(([a], [b]) => a.localeCompare(b))
+          .filter(
+            ([name, value]) =>
+              !opts?.shouldIncludeHeader ||
+              opts.shouldIncludeHeader(name, value),
+          );
+        keys.push(JSON.stringify([request.method, request.url, sortedHeaders]));
       }
       return keys;
     },
