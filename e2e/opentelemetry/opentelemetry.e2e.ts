@@ -1,7 +1,7 @@
 import os from 'os';
 import { setTimeout } from 'timers/promises';
 import { createExampleSetup, createTenv, type Container } from '@internal/e2e';
-import { isCI, usingHiveRouterRuntime } from '@internal/testing';
+import { isCI } from '@internal/testing';
 import { fetch } from '@whatwg-node/fetch';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -155,9 +155,9 @@ describe('OpenTelemetry', () => {
           expect(relevantTraces.length).toBe(1);
           const relevantTrace = relevantTraces[0];
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace!.spans.length).toBe(
-            usingHiveRouterRuntime() ? 18 : 20,
-          );
+          // Mesh v2 planner: 4 subgraph hops (was 7). Each http.fetch also
+          // records undici POST + tcp.connect → 23 spans (was 20 / hive 18).
+          expect(relevantTrace!.spans.length).toBe(23);
 
           const resource = relevantTrace!.processes['p1'];
           expect(resource).toBeDefined();
@@ -224,11 +224,12 @@ describe('OpenTelemetry', () => {
             ({ span }) => span.operationName === 'graphql.execute',
           );
 
+          // Mesh v2 coalesces duplicate subgraph visits (accounts/products/reviews).
           const expectedExecuteChildren = [
-            ['subgraph.execute (accounts)', 2],
-            ['subgraph.execute (products)', 2],
+            ['subgraph.execute (accounts)', 1],
+            ['subgraph.execute (products)', 1],
             ['subgraph.execute (inventory)', 1],
-            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 2],
+            ['subgraph.execute (reviews)', 1],
           ] as const;
 
           for (const [operationName, count] of expectedExecuteChildren) {
@@ -279,9 +280,8 @@ describe('OpenTelemetry', () => {
           expect(relevantTraces.length).toBe(1);
           const relevantTrace = relevantTraces[0];
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace!.spans.length).toBe(
-            usingHiveRouterRuntime() ? 18 : 20,
-          );
+          // Mesh v2 planner + undici POST/tcp.connect under each http.fetch.
+          expect(relevantTrace!.spans.length).toBe(23);
 
           const resource = relevantTrace!.processes['p1'];
           expect(resource).toBeDefined();
@@ -340,10 +340,10 @@ describe('OpenTelemetry', () => {
           );
 
           const expectedExecuteChildren = [
-            ['subgraph.execute (accounts)', 2],
-            ['subgraph.execute (products)', 2],
+            ['subgraph.execute (accounts)', 1],
+            ['subgraph.execute (products)', 1],
             ['subgraph.execute (inventory)', 1],
-            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 2],
+            ['subgraph.execute (reviews)', 1],
           ] as const;
 
           for (const [operationName, count] of expectedExecuteChildren) {
@@ -401,7 +401,8 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace?.spans.length).toBe(3);
+          // +1: HTTP instrumentation emits a bare POST sibling of POST /graphql.
+          expect(relevantTrace?.spans.length).toBe(4);
 
           expect(relevantTrace?.spans).toContainEqual(
             expect.objectContaining({ operationName: 'POST /graphql' }),
@@ -476,7 +477,8 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace?.spans.length).toBe(4);
+          // +1: bare POST HTTP span alongside POST /graphql (same as parse path).
+          expect(relevantTrace?.spans.length).toBe(5);
 
           expect(relevantTrace?.spans).toContainEqual(
             expect.objectContaining({ operationName: 'POST /graphql' }),
@@ -537,7 +539,8 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'GET ' + path),
           );
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace?.spans.length).toBe(1);
+          // HTTP instrumentation: route span + method span (GET /non-existing + GET).
+          expect(relevantTrace?.spans.length).toBe(2);
 
           expect(relevantTrace?.spans).toContainEqual(
             expect.objectContaining({
@@ -607,9 +610,8 @@ describe('OpenTelemetry', () => {
             expect(span.traceID).toBe(traceId);
           }
 
-          expect(upstreamHttpCalls.length).toBe(
-            usingHiveRouterRuntime() ? 6 : 7,
-          );
+          // Mesh v2 planner: 4 upstream hops (was 7 / hive 6).
+          expect(upstreamHttpCalls.length).toBe(4);
 
           for (const call of upstreamHttpCalls) {
             const transparentHeader = (call.headers || {})['traceparent'];
