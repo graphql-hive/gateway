@@ -260,6 +260,39 @@ describe('NestJS', () => {
       ]);
     });
 
+    it('should put a fetch request in the context of graphql-ws operations', async () => {
+      const onContextBuildingFn = vi.fn();
+      await using nestApp = await createNestApp(
+        {
+          subscriptions: { 'graphql-ws': true },
+          plugins: () => [{ onContextBuilding: onContextBuildingFn }],
+        },
+        new NodeAdapter(),
+      );
+      const client = createClient({
+        url: `ws://localhost:${nestApp.port}/graphql`,
+        retryAttempts: 0,
+      });
+      const values: unknown[] = [];
+      try {
+        for await (const result of client.iterate({ query: '{ hello }' })) {
+          values.push(result);
+        }
+      } finally {
+        await client.dispose();
+      }
+      expect(values).toEqual([{ data: { hello: 'world' } }]);
+      expect(onContextBuildingFn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          context: expect.objectContaining({
+            request: expect.objectContaining({
+              url: `http://localhost:${nestApp.port}/graphql`,
+            }),
+          }),
+        }),
+      );
+    });
+
     it('should execute queries and have the correct schema', async () => {
       await using nestApp = await createNestApp({}, new NodeAdapter());
       await runQuery(nestApp.port);
