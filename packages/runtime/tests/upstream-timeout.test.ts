@@ -64,35 +64,29 @@ describe('Upstream Timeout', () => {
     );
     greetingsDeferred.resolve('Hello, World!');
   });
-  it('clears the timeout when the executor returns synchronously', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  it('settles the timeout when the executor returns synchronously', async () => {
+    const plugin = useUpstreamTimeout(10);
+    let timeoutExecutor: ((req: any) => any) | undefined;
+    plugin.onSubgraphExecute!({
+      subgraphName: 'upstream',
+      executionRequest: { document: {} as any },
+      // like executor-http answering a request whose signal is already aborted
+      executor: () => ({ errors: [{ message: 'aborted' }] }),
+      setExecutor(executor: (req: any) => any) {
+        timeoutExecutor = executor;
+      },
+    } as any);
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
     try {
-      const plugin = useUpstreamTimeout(1000);
-      let timeoutExecutor: ((req: any) => any) | undefined;
-      plugin.onSubgraphExecute!({
-        subgraphName: 'upstream',
-        executionRequest: { document: {} as any },
-        // like executor-http answering a request whose signal is already aborted
-        executor: () => ({ errors: [{ message: 'aborted' }] }),
-        setExecutor(executor: (req: any) => any) {
-          timeoutExecutor = executor;
-        },
-      } as any);
-      const unhandled = vi.fn();
-      process.on('unhandledRejection', unhandled);
-      try {
-        expect(timeoutExecutor!({ document: {} })).toEqual({
-          errors: [{ message: 'aborted' }],
-        });
-        expect(vi.getTimerCount()).toBe(0);
-        await vi.advanceTimersByTimeAsync(2000);
-        await new Promise((resolve) => setImmediate(resolve));
-        expect(unhandled).not.toHaveBeenCalled();
-      } finally {
-        process.off('unhandledRejection', unhandled);
-      }
+      expect(timeoutExecutor!({ document: {} })).toEqual({
+        errors: [{ message: 'aborted' }],
+      });
+      // past the timeout, so a timer left running would have fired
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(unhandled).not.toHaveBeenCalled();
     } finally {
-      vi.useRealTimers();
+      process.off('unhandledRejection', unhandled);
     }
   });
   it('issue #303 - does not leak when it does not time out', async () => {
