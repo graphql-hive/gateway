@@ -6,4 +6,10 @@
 '@graphql-hive/gateway-testing': patch
 ---
 
-Update Mesh dependencies to the latest Mesh v2 releases, including `@graphql-mesh/fusion-runtime@^3.0.4`, `@graphql-tools/stitch@^12.0.3`, `@graphql-tools/federation@^6.0.4`, `@graphql-mesh/fusion-composition@^0.12.3`, and the related `@graphql-mesh/*` and `@graphql-tools/*` packages.
+Upgrade Hive Gateway to Mesh v2.
+
+Hive Gateway now runs on Mesh runtime 3.x with Connect transports (`@graphql-mesh/transport-connect` instead of REST), Mesh subgraph schema building via `@graphql-mesh/subgraph`, and the matching `@graphql-tools/{federation,stitch,delegate}` majors. Node engines move to `>=22.18.0`.
+
+Subgraph mode (`serveSubgraph`) builds the executable schema with Mesh `buildSubgraphSchema` (Connect directives, Mesh `@source` transforms, Federation `_entities` / `_service`, `@lookup`, pubsub) instead of hand-seeding Connect transport entries. Mesh APIs take `log` instead of the legacy `logger` wrapper.
+
+The Mesh / stitching runtime resolves Federation `@fromContext` the same way the Hive Router runtime already did. `maxAliasesPerRequest` remains Router-runtime only.
