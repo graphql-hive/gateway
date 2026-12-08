@@ -178,7 +178,8 @@ export interface AWSSignv4PluginIncomingOptions {
     serverContext: ServerAdapterInitialContext,
   ) => MaybePromise<boolean>;
   /**
-       * Callback on header missing. Validation stops here. Default value `onMissingHeaders: () => {
+       * Handles a request with missing headers. The request is always rejected after this callback runs.
+       * If the callback throws or rejects, its error is used. Default value `onMissingHeaders: () => {
               throw new GraphQLError('Headers are missing for auth', {
                 extensions: {
                   http: {
@@ -193,7 +194,8 @@ export interface AWSSignv4PluginIncomingOptions {
     serverContext: ServerAdapterInitialContext,
   ) => MaybePromise<void>;
   /**
-       * Custom response on signature mismatch. Validation stops here. Default value `onSignatureMismatch: () => {
+       * Handles a signature mismatch. The request is always rejected after this callback runs.
+       * If the callback throws or rejects, its error is used. Default value `onSignatureMismatch: () => {
               throw new GraphQLError('The signature does not match', {
                 extensions: {
                   http: {
@@ -208,7 +210,8 @@ export interface AWSSignv4PluginIncomingOptions {
     serverContext: ServerAdapterInitialContext,
   ) => MaybePromise<void>;
   /**
-       * Custom response on exired time signature. Validation stops here. Default value `onExpired: () => {
+       * Handles an expired signature. The request is always rejected after this callback runs.
+       * If the callback throws or rejects, its error is used. Default value `onExpired: () => {
               throw new GraphQLError('Request is expired', {
                 extensions: {
                   http: {
