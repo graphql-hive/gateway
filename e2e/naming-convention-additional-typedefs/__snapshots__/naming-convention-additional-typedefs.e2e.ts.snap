@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`Additional Type Definitions with Naming Convention composes the schema correctly 1`] = `
-"schema @link(url: "https://specs.apollo.dev/link/v1.0") @link(url: "https://specs.apollo.dev/join/v0.5", for: EXECUTION) @link(url: "https://specs.apollo.dev/connect/v0.4", for: EXECUTION) @join__directive(graphs: [BOOKS], name: "link", args: {url: "https://specs.apollo.dev/connect/v0.4", import: ["@connect", "@source"]}) @join__directive(graphs: [AUTHORS], name: "link", args: {url: "https://specs.apollo.dev/connect/v0.4", import: ["@connect", "@source"]}) @join__directive(graphs: [AUTHORS], name: "source", args: {name: "authors", http: {baseURL: "http://localhost:<authors_port>"}}) @join__directive(graphs: [BOOKS], name: "source", args: {name: "books", http: {baseURL: "http://localhost:<books_port>"}}) {
+"schema @link(url: "https://specs.apollo.dev/link/v1.0") @link(url: "https://specs.apollo.dev/join/v0.5", for: EXECUTION) @link(url: "https://specs.apollo.dev/connect/v0.4", for: EXECUTION) @join__directive(graphs: [BOOKS], name: "link", args: {url: "https://specs.apollo.dev/connect/v0.4", import: ["@connect", "@source"]}) @join__directive(graphs: [AUTHORS], name: "link", args: {url: "https://specs.apollo.dev/connect/v0.4", import: ["@connect", "@source"]}) @join__directive(graphs: [AUTHORS], name: "source", args: {name: "authors", http: {baseURL: "http://localhost:<authors_port>"}}) @join__directive(graphs: [BOOKS], name: "source", args: {name: "books", http: {baseURL: "http://localhost:<books_port>"}}) @link(url: "https://specs.graphql-mesh.dev/core/v0.1", import: ["@resolveTo"]) {
   query: Query
 }
 
@@ -59,7 +59,7 @@ type Book @join__type(graph: BOOKS, key: "id") @join__directive(graphs: [BOOKS],
   id: String!
   title: String!
   authorId: String!
-  author: Author @resolveTo(sourceName: "authors", sourceTypeName: "Query", sourceFieldName: "getAuthor", requiredSelectionSet: "{ authorId }", sourceArgs: {authorId: "{root.authorId}"}) @additionalField
+  author: Author @resolveTo(subgraph: "authors", coordinate: "Query.getAuthor", args: "authorId: $this.authorId") @additionalField
 }
 
 scalar join__DirectiveArguments"

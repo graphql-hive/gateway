@@ -39,14 +39,18 @@ export const composeConfig = defineConfig({
     },
   ],
   additionalTypeDefs: /* GraphQL */ `
+    extend schema
+      @link(
+        url: "https://specs.graphql-mesh.dev/core/v0.1"
+        import: ["@resolveTo"]
+      )
+
     extend type Book {
       author: Author
         @resolveTo(
-          sourceName: "authors"
-          sourceTypeName: "Query"
-          sourceFieldName: "getAuthor"
-          requiredSelectionSet: "{ authorId }"
-          sourceArgs: { authorId: "{root.authorId}" }
+          subgraph: "authors"
+          coordinate: "Query.getAuthor"
+          args: "authorId: $this.authorId"
         )
     }
   `,

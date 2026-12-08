@@ -29,15 +29,21 @@ export const composeConfig = defineConfig({
     },
   ],
   additionalTypeDefs: /* GraphQL */ `
+    extend schema
+      @link(
+        url: "https://specs.graphql-mesh.dev/core/v0.1"
+        import: ["@resolveTo"]
+      )
+
     extend type Book {
       author: Author
         @resolveTo(
-          sourceName: "authors"
-          sourceTypeName: "Query"
-          sourceFieldName: "authors"
-          keyField: "authorId"
-          keysArg: "ids"
+          subgraph: "authors"
+          coordinate: "Query.authors"
+          args: "ids: $batch.authorId"
+          valueKeyField: "id"
         )
     }
   `,
 });
+

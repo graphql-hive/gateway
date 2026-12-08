@@ -1,10 +1,10 @@
+extend schema
+  @link(
+    url: "https://specs.graphql-mesh.dev/core/v0.1"
+    import: ["@resolveTo"]
+  )
+
 extend interface Node {
   self: Node!
-    @resolveTo(
-      sourceName: "Test"
-      sourceTypeName: "Query"
-      sourceFieldName: "node"
-      sourceArgs: { id: "{root.id}" }
-      requiredSelectionSet: "{ id }"
-    )
+    @resolveTo(subgraph: "Test", coordinate: "Query.node", args: "id: $this.id")
 }
