@@ -35,6 +35,9 @@ const ESM_PACKAGES = [
   '@commander-js',
   // nestjs 12 is esm only
   '@nestjs',
+  // url-join v6 is esm only; pulled in via json-machete -> @graphql-mesh/transport-connect
+  // (Mesh v2 / serveSubgraph path)
+  'url-join',
 ];
 
 export default {
