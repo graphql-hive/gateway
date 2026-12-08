@@ -2,9 +2,9 @@
   "name": "@e2e/naming-convention-additional-typedefs",
   "private": true,
   "dependencies": {
-    "@graphql-mesh/compose-cli": "^1.8.4",
+    "@graphql-mesh/compose-cli": "^2.0.0",
     "@graphql-tools/utils": "^13.2.2",
-    "@omnigraph/openapi": "^0.112.7",
+    "@omnigraph/openapi": "^0.113.0",
     "fets": "^0.8.14",
     "graphql": "17.1.0"
   }

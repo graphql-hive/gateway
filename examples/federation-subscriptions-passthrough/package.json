@@ -2,7 +2,7 @@
   "name": "@example/federation-subscriptions-passthrough",
   "private": true,
   "dependencies": {
-    "@graphql-mesh/transport-ws": "^3.0.0",
+    "@graphql-mesh/transport-ws": "^3.0.2",
     "@whatwg-node/fetch": "^0.12.1",
     "graphql": "^16.15.0",
     "tslib": "^2.9.1",

@@ -2,7 +2,7 @@
   "name": "@example/subscriptions-with-transforms",
   "private": true,
   "dependencies": {
-    "@graphql-mesh/compose-cli": "^1.8.4",
+    "@graphql-mesh/compose-cli": "^2.0.0",
     "graphql": "^16.15.0",
     "graphql-sse": "^2.6.4",
     "graphql-yoga": "^6.2.0",

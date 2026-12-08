@@ -1,7 +1,8 @@
 import { setTimeout } from 'timers/promises';
 import { getUnifiedGraphGracefully } from '@graphql-mesh/fusion-composition';
-import restTransport from '@graphql-mesh/transport-rest';
-import { KeyValueCache, Logger } from '@graphql-mesh/types';
+import { Logger } from '@graphql-hive/logger';
+import connectTransport from '@graphql-mesh/transport-connect';
+import { KeyValueCache } from '@graphql-mesh/types';
 import { printSchemaWithDirectives } from '@graphql-tools/utils';
 import { fakeRejectPromise, isDebug } from '@internal/testing';
 import { loadOpenAPISubgraph } from '@omnigraph/openapi';
@@ -206,7 +207,7 @@ describe('Gateway Runtime', () => {
   it('should invoke onSchemaChange hooks as soon as schema changes', async () => {
     let onSchemaChangeCalls = 0;
 
-    await new Promise<void>((done) => {
+    await new Promise<void>((done, reject) => {
       const serve = createGatewayRuntime({
         logging: isDebug(),
         pollingInterval: 500,
@@ -229,23 +230,27 @@ describe('Gateway Runtime', () => {
         plugins: () => [
           {
             onSchemaChange() {
-              if (onSchemaChangeCalls === 1) {
+              onSchemaChangeCalls++;
+              if (onSchemaChangeCalls === 2) {
                 // schema changed for the second time
                 done();
+                void serve[DisposableSymbols.asyncDispose]();
               }
-              onSchemaChangeCalls++;
-              serve[DisposableSymbols.asyncDispose]();
             },
           },
         ],
       });
 
       // trigger mesh
-      serve.fetch('http://mesh/graphql?query={__typename}');
+      Promise.resolve(serve.fetch('http://mesh/graphql?query={__typename}')).catch(
+        reject,
+      );
 
       globalThis.setTimeout(() => {
-        // trigger mesh again
-        serve.fetch('http://mesh/graphql?query={__typename}');
+        // trigger mesh again after polling interval so the new SDL is loaded
+        Promise.resolve(
+          serve.fetch('http://mesh/graphql?query={__typename}'),
+        ).catch(reject);
       }, 1000);
     });
   });
@@ -439,25 +444,25 @@ describe('Gateway Runtime', () => {
         return subgraphDeferred.promise;
       },
       transports: {
-        rest: restTransport,
+        connect: connectTransport,
       },
       plugins() {
         return [useCustomFetch(openapiRouter.fetch)];
       },
     });
-    const dummyLogger: Logger = {
+    const dummyLogger = {
       log: vi.fn(),
       error: vi.fn(),
       warn: vi.fn(),
       info: vi.fn(),
       debug: vi.fn(),
       child: vi.fn(() => dummyLogger),
-    };
+    } as unknown as Logger;
     const { schema$ } = loadOpenAPISubgraph('my-subgraph', {
       source: 'http://localhost:4001/openapi.json',
       endpoint: 'http://localhost:4001',
       fetch: openapiRouter.fetch,
-    })({ fetch: openapiRouter.fetch, cwd: process.cwd(), logger: dummyLogger });
+    })({ fetch: openapiRouter.fetch, cwd: process.cwd(), log: dummyLogger });
     const subgraphSchema = await schema$;
 
     const resp1$ = subgraphRuntime.fetch('http://localhost:4000/graphql', {

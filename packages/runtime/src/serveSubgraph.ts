@@ -50,6 +50,51 @@ import {
 } from './types';
 import { checkIfDataSatisfiesSelectionSet } from './utils';
 
+/**
+ * Mesh's transport-entry helper only reads join-ified Connect directives from
+ * composed supergraphs. Subgraph mode can load raw Connectors SDL (`@source` /
+ * `@connect` via `specs.apollo.dev/connect`), so seed `kind: "connect"` entries
+ * from those native schema directives when missing.
+ */
+function seedConnectTransportEntriesFromNativeDirectives(
+  schema: GraphQLSchema,
+  transportEntryMap: Record<string, TransportEntry>,
+) {
+  const schemaDirectives = getDirectiveExtensions(schema);
+  const hasConnectLink = (schemaDirectives?.['link'] || []).some(
+    (link: { url?: string }) =>
+      typeof link?.url === 'string' &&
+      link.url.includes('specs.apollo.dev/connect'),
+  );
+  if (!hasConnectLink) {
+    return;
+  }
+  for (const source of schemaDirectives?.['source'] || []) {
+    const name = source?.['name'];
+    if (typeof name !== 'string' || !name) {
+      continue;
+    }
+    const existing = transportEntryMap[name];
+    const http = source?.['http'];
+    const baseURL =
+      typeof http?.baseURL === 'string' ? http.baseURL : existing?.location;
+    transportEntryMap[name] = {
+      ...existing,
+      subgraph: name,
+      kind: 'connect',
+      location: baseURL,
+    };
+  }
+}
+
+function getSubgraphNameFromSchemaDirectives(schema: GraphQLSchema) {
+  const schemaDirectives = getDirectiveExtensions(schema);
+  return (
+    schemaDirectives?.['transport']?.[0]?.['subgraph'] ||
+    schemaDirectives?.['source']?.[0]?.['name']
+  );
+}
+
 export function serveSubgraph<TContext extends Record<string, any>>(
   config: GatewayConfigSubgraph<TContext>,
   configContext: GatewayConfigContext,
@@ -102,17 +147,44 @@ export function serveSubgraph<TContext extends Record<string, any>>(
                 );
               }
               setUnifiedGraph(restoreExtraDirectives(getUnifiedGraph()));
-              subschemaConfig = {
-                name: getDirectiveExtensions(getUnifiedGraph())?.[
-                  'transport'
-                ]?.[0]?.['subgraph'],
-                schema: getUnifiedGraph(),
-              };
+              const unifiedGraph = getUnifiedGraph();
               const transportEntryMap: Record<string, TransportEntry> =
                 getTransportEntryMapUsingFusionAndFederationDirectives(
-                  getUnifiedGraph(),
+                  unifiedGraph,
                   config.transportEntries,
                 );
+              seedConnectTransportEntriesFromNativeDirectives(
+                unifiedGraph,
+                transportEntryMap,
+              );
+              // Re-apply transportEntries for connect keys seeded after Mesh's helper ran.
+              if (config.transportEntries) {
+                const wildcard = config.transportEntries['*'];
+                for (const subgraphName of Object.keys(transportEntryMap)) {
+                  const entry = transportEntryMap[subgraphName];
+                  if (!entry) continue;
+                  const bySubgraph = config.transportEntries[subgraphName];
+                  const byKind =
+                    config.transportEntries[`*.${entry.kind}` as const];
+                  const toMerge = [
+                    entry,
+                    bySubgraph,
+                    byKind,
+                    wildcard,
+                  ].filter(Boolean);
+                  if (toMerge.length > 1) {
+                    transportEntryMap[subgraphName] = mergeDeep(
+                      toMerge,
+                    ) as TransportEntry;
+                  }
+                }
+              }
+              subschemaConfig = {
+                name:
+                  getSubgraphNameFromSchemaDirectives(unifiedGraph) ||
+                  Object.keys(transportEntryMap)[0],
+                schema: unifiedGraph,
+              };
               const additionalTypeDefs: TypeSource[] = [];
 
               const stitchingDirectivesTransformer =
@@ -146,6 +218,9 @@ export function serveSubgraph<TContext extends Record<string, any>>(
               ).filter((r) => r != null);
               const queryTypeName =
                 getUnifiedGraph().getQueryType()?.name || 'Query';
+              // Mesh v2: @resolveTo hops are planned by the stitch backbone;
+              // handleResolveToDirectives only merges typeDefs / injects the
+              // directive definition (additionalResolvers arg removed).
               const finalTypeDefs = handleResolveToDirectives(
                 parse(/* GraphQL */ `
                 type ${queryTypeName} {
@@ -160,7 +235,6 @@ export function serveSubgraph<TContext extends Record<string, any>>(
                 }
               `),
                 additionalTypeDefs,
-                additionalResolvers,
               );
               additionalResolvers.push({
                 [queryTypeName]: {

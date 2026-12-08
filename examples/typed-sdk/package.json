@@ -12,7 +12,7 @@
     "@graphql-codegen/typescript": "^7.0.1",
     "@graphql-codegen/typescript-generic-sdk": "^6.0.1",
     "@graphql-codegen/typescript-operations": "^7.0.1",
-    "@graphql-mesh/compose-cli": "^1.8.4",
+    "@graphql-mesh/compose-cli": "^2.0.0",
     "graphql": "^16.15.0",
     "graphql-tag": "^2.12.7",
     "graphql-yoga": "^6.2.0",

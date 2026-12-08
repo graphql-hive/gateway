@@ -17,7 +17,7 @@ createServer(
               import: ["@key", "@composeDirective"]
             )
             @link(
-              url: "https://the-guild.dev/mesh/v1.0"
+              url: "https://specs.graphql-mesh.dev/pubsub/v0.1"
               import: ["@pubsubOperation", "@pubsubPublish"]
             )
             @composeDirective(name: "@pubsubOperation")

@@ -120,8 +120,9 @@ describe('Error handling', () => {
         {
           extensions: {
             code: 'RESPONSE_VALIDATION_FAILED',
+            // Mesh v2 executor-http only puts request.body on errors when
+            // exposeHTTPDetailsInExtensions is enabled on the HTTP transport.
             request: {
-              body: `{"query":"{subgraph1{subgraph1Field}}"}`,
               method: 'POST',
             },
             response: {
@@ -250,7 +251,6 @@ describe('Error handling', () => {
           extensions: {
             code: 'RESPONSE_VALIDATION_FAILED',
             request: {
-              body: `{"query":"{subgraph1{subgraph1Field}}"}`,
               method: 'POST',
             },
             response: {

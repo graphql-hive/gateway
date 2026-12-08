@@ -11,9 +11,6 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  ObjMap: { input: unknown; output: unknown; }
-  _DirectiveExtensions: { input: unknown; output: unknown; }
-  link__Import: { input: unknown; output: unknown; }
   /** The `BigInt` scalar type represents non-fractional signed whole numeric values. */
   BigInt: { input: bigint; output: bigint; }
   /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
@@ -22,23 +19,6 @@ export type Scalars = {
   NonEmptyString: { input: string; output: string; }
   _Any: { input: unknown; output: unknown; }
 };
-
-export type HTTPMethod =
-  | 'CONNECT'
-  | 'DELETE'
-  | 'GET'
-  | 'HEAD'
-  | 'OPTIONS'
-  | 'PATCH'
-  | 'POST'
-  | 'PUT'
-  | 'TRACE';
-
-export type link__Purpose =
-  /** `EXECUTION` features provide metadata necessary for operation execution. */
-  | 'EXECUTION'
-  /** `SECURITY` features provide metadata necessary to securely resolve fields. */
-  | 'SECURITY';
 
 export type Mutation = {
   __typename: 'Mutation';

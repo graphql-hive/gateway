@@ -5,7 +5,7 @@ import type {
   GatewayConfig,
   GatewayPlugin,
 } from '@graphql-hive/gateway-runtime';
-import { LegacyLogger, type Logger } from '@graphql-hive/logger';
+import type { Logger } from '@graphql-hive/logger';
 import { PubSub } from '@graphql-hive/pubsub';
 import type {
   KeyValueCache,
@@ -246,10 +246,8 @@ export async function getCacheInstanceFromConfig(
           await import('@graphql-mesh/cache-redis');
         return wrapCacheWithKeyPrefix(
           new RedisCache({
-            ...ctx,
             ...config.cache,
-            // TODO: use new logger
-            logger: LegacyLogger.from(ctx.log),
+            log: ctx.log,
           }) as KeyValueCache,
           keyPrefix,
         );
@@ -285,11 +283,10 @@ export async function getCacheInstanceFromConfig(
     }
     const { default: LocalforageCache } =
       await import('@graphql-mesh/cache-localforage');
+    const { type: _type, keyPrefix: _keyPrefix, ...localforageConfig } =
+      config.cache;
     return wrapCacheWithKeyPrefix(
-      new LocalforageCache({
-        ...ctx,
-        ...config.cache,
-      }),
+      new LocalforageCache(localforageConfig),
       keyPrefix,
     );
   }
@@ -298,5 +295,5 @@ export async function getCacheInstanceFromConfig(
   }
   const { default: LocalforageCache } =
     await import('@graphql-mesh/cache-localforage');
-  return new LocalforageCache(ctx);
+  return new LocalforageCache();
 }
