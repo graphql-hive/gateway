@@ -44,14 +44,14 @@
   "dependencies": {
     "@graphql-mesh/types": "^0.107.3",
     "@graphql-mesh/utils": "^0.107.3",
-    "@graphql-yoga/plugin-jwt": "^4.1.1",
+    "@graphql-yoga/plugin-jwt": "^4.2.0",
     "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@envelop/core": "^6.0.1",
-    "@envelop/generic-auth": "^12.0.2",
+    "@envelop/core": "^6.0.2",
+    "@envelop/generic-auth": "^12.0.3",
     "graphql": "^17.1.0",
-    "graphql-yoga": "^6.1.1",
+    "graphql-yoga": "^6.2.0",
     "jsonwebtoken": "9.0.3",
     "pkgroll": "2.29.1"
   },
