@@ -6,19 +6,6 @@ import { createYoga } from 'graphql-yoga';
 
 const port = Opts(process.argv).getServicePort('products');
 
-type Product = {
-  id: string;
-  name: string;
-  price: number;
-};
-
-// Mesh v2 EDFS entity-resolves subscription payloads via `__resolveReference`.
-// Keep created products in memory so NATS events that only carry `{ id }` still
-// resolve to the mutation's name/price (and seed id "60" for the direct publish test).
-const products = new Map<string, Product>([
-  ['60', { id: '60', name: 'Roomba X60', price: 100 }],
-]);
-
 createServer(
   createYoga({
     schema: buildSubgraphSchema([
@@ -67,22 +54,23 @@ createServer(
             hello: () => 'world',
           },
           Product: {
-            __resolveReference: (ref: { id: string }) =>
-              products.get(String(ref.id)) ?? null,
+            // Mesh v2 EDFS hydrates subscription payloads via entity resolve;
+            // publish is a key stub, so invent fields from the id (same as Mesh e2e).
+            __resolveReference: (ref: { id: string }) => ({
+              id: ref.id,
+              name: `Roomba X${ref.id}`,
+              price: 100,
+            }),
           },
           Mutation: {
             createProduct: (
               _parent: unknown,
               { name, price }: { name: string; price: number },
-            ) => {
-              const product: Product = {
-                id: String(Math.floor(Math.random() * 1000)),
-                name,
-                price,
-              };
-              products.set(product.id, product);
-              return product;
-            },
+            ) => ({
+              id: String(Math.floor(Math.random() * 1000)),
+              name,
+              price,
+            }),
           },
         },
       },
