@@ -8,7 +8,9 @@
 
 Upgrade Mesh runtime dependencies to Mesh v2.
 
-Hive Gateway now depends on `@graphql-mesh/fusion-runtime@^3.0.1`, the matching `@graphql-tools/{federation,stitch,delegate}` majors (and their patch republishes), and `@graphql-mesh/transport-connect` instead of `@graphql-mesh/transport-rest`. Node engines are aligned to `>=22.18.0`.
+Hive Gateway now depends on `@graphql-mesh/fusion-runtime@^3.0.1`, `@graphql-mesh/subgraph@^0.1.1`, the matching `@graphql-tools/{federation,stitch,delegate}` majors (and their patch republishes), and `@graphql-mesh/transport-connect` instead of `@graphql-mesh/transport-rest`. Node engines are aligned to `>=22.18.0`.
+
+Subgraph mode (`serveSubgraph`) builds the executable schema via Mesh `@graphql-mesh/subgraph` `buildSubgraphSchema` (Connect `processDirectives`, Mesh `@source` transforms, Federation `_entities` / `_service`, `@lookup`, pubsub) instead of hand-rolling Connect transport-entry seeding.
 
 The Mesh / stitching runtime now exercises Federation `@context` / `@fromContext` the same way the Hive Router runtime already did (see `packages/runtime/tests/fromContext.spec.ts`). `maxAliasesPerRequest` remains Router-runtime only.
 
@@ -18,6 +20,6 @@ Migration notes for operators:
 - Replace any explicit `@graphql-mesh/transport-rest` / `kind: "rest"` wiring with `@graphql-mesh/transport-connect` / `kind: "connect"` and recompose Mesh OpenAPI / REST-family subgraphs with Mesh compose-cli 2.x so SDL uses Apollo Connectors `@connect` / `@source`.
 - Pubsub directives must be imported from `https://specs.graphql-mesh.dev/pubsub/v0.1` (not `core/v0.1`). Recompose Mesh SDL that still stamps core/v0.1 pubsub imports.
 - `@extraSchemaDefinitionDirective` packing is no longer emitted by Mesh composition; regenerate composed SDL. `restoreExtraDirectives` remains a no-op for compatibility.
-- `@resolveTo` hops are planned by the stitch backbone; gateway `serveSubgraph` no longer passes synthesized additionalResolvers into `handleResolveToDirectives`.
+- `@resolveTo` hops are planned by the stitch backbone; gateway `serveSubgraph` only merges additional typeDefs through `handleResolveToDirectives` and relies on Mesh `buildSubgraphSchema` for transport / Federation wiring.
 - Upstream HTTP error extensions no longer include `request.body` unless the HTTP transport sets `exposeHTTPDetailsInExtensions: true`.
 - Upstream inflight HTTP dedupe is scoped per abort signal; concurrent client requests are not coalesced.

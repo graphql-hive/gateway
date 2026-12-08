@@ -77,6 +77,7 @@
     "@graphql-hive/federation-gateway-audit/@apollo/subgraph": "2.14.4",
     "@graphql-hive/federation-gateway-audit/graphql-yoga": "^6.2.0",
     "@graphql-mesh/fusion-runtime": "^3.0.1",
+    "@graphql-mesh/subgraph": "^0.1.1",
     "@graphql-mesh/transport-common": "^2.0.2",
     "@graphql-mesh/transport-connect": "^0.13.1",
     "@graphql-mesh/transport-http": "^2.0.2",

@@ -4864,6 +4864,7 @@ __metadata:
     "@graphql-mesh/fusion-runtime": "npm:^3.0.1"
     "@graphql-mesh/hmac-upstream-signature": "workspace:^"
     "@graphql-mesh/plugin-response-cache": "npm:^0.108.0"
+    "@graphql-mesh/subgraph": "npm:^0.1.1"
     "@graphql-mesh/transport-common": "npm:^2.0.2"
     "@graphql-mesh/transport-connect": "npm:^0.13.1"
     "@graphql-mesh/types": "npm:^0.108.0"
@@ -5048,7 +5049,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-hive/logger@npm:^1.1.1":
+"@graphql-hive/logger@npm:^1.1.1, @graphql-hive/logger@npm:^1.2.0":
   version: 1.2.0
   resolution: "@graphql-hive/logger@npm:1.2.0"
   peerDependencies:
@@ -5737,6 +5738,31 @@ __metadata:
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
   checksum: 10c0/87cbc94c194a0759f4e7733530756ced654483a50e036f612356c217a89ccc65b09125282a785b466e5b3c2e466ebd0e49e4696686f498f4a5472bd405f5ca1e
+  languageName: node
+  linkType: hard
+
+"@graphql-mesh/subgraph@npm:^0.1.1":
+  version: 0.1.1
+  resolution: "@graphql-mesh/subgraph@npm:0.1.1"
+  dependencies:
+    "@apollo/subgraph": "npm:^2.17.0"
+    "@graphql-hive/logger": "npm:^1.2.0"
+    "@graphql-hive/pubsub": "npm:^3.0.0"
+    "@graphql-mesh/json-selection": "npm:^0.1.0"
+    "@graphql-mesh/string-interpolation": "npm:^0.6.1"
+    "@graphql-mesh/transport-common": "npm:^2.0.2"
+    "@graphql-mesh/transport-connect": "npm:^0.13.1"
+    "@graphql-mesh/types": "npm:^0.108.0"
+    "@graphql-mesh/utils": "npm:^0.108.1"
+    "@graphql-tools/delegate": "npm:^14.0.1"
+    "@graphql-tools/schema": "npm:^11.0.10"
+    "@graphql-tools/utils": "npm:^13.2.3"
+    "@graphql-tools/wrap": "npm:^12.0.2"
+    "@whatwg-node/promise-helpers": "npm:^2.0.2"
+    tslib: "npm:^2.4.0"
+  peerDependencies:
+    graphql: ^16.0.0 || ^17.0.0
+  checksum: 10c0/aee23240876731fd23c0c4a68f09ed68d19a8ef9ba481886baae8032c63444891e326749ad34952a1e90fb0a899b0f7d00f2d7ca309dbdfa36e562c3e22059cf
   languageName: node
   linkType: hard
 
