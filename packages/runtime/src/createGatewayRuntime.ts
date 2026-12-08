@@ -1248,12 +1248,6 @@ export function createGatewayRuntime<
           mutable.req?.headers || mutable.request?.headers,
         );
       }
-      if (mutable.connectionParams) {
-        mutable.headers = {
-          ...mutable.headers,
-          ...mutable.connectionParams,
-        };
-      }
       return contextBuilder?.(ctx) ?? ctx;
     },
     cors: config.cors,
