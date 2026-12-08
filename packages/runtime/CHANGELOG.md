@@ -1,5 +1,25 @@
 # @graphql-hive/gateway-runtime
 
+## 3.0.2
+### Patch Changes
+
+
+
+- [#2798](https://github.com/graphql-hive/gateway/pull/2798) [`dfcb38d`](https://github.com/graphql-hive/gateway/commit/dfcb38df99f13ad5d10c4d2e44a3a3f09c907bbb) Thanks [@jfairley](https://github.com/jfairley)! - Clear the upstream timeout when a subgraph executor returns synchronously
+  
+  With `upstreamCancellation` enabled, a subgraph call made after the client has disconnected gets a synchronous result from the HTTP executor. `useUpstreamTimeout` returned that result without clearing its timer, so when the timeout elapsed it rejected a promise nothing handled, and Node exited with an unhandled rejection.
+
+
+- [#2803](https://github.com/graphql-hive/gateway/pull/2803) [`8dfe410`](https://github.com/graphql-hive/gateway/commit/8dfe410f6afd82d3cfda077de4a4735dec33cde5) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Upstream timeout errors are now masked like other unexpected errors when error masking is enabled. With masking disabled they still include the `GATEWAY_TIMEOUT` code and the upstream request and response details.
+
+
+
+- [#2802](https://github.com/graphql-hive/gateway/pull/2802) [`55a9a00`](https://github.com/graphql-hive/gateway/commit/55a9a001448cdea5ee3c0da90a5495d6e4fa8175) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Keep WebSocket upgrade request headers separate from the client initialization payload. `context.headers` now only contains the upgrade request headers; read `connection_init` payload values from `context.connectionParams`. For example, transport interpolations like `{context.headers.authorization}` that relied on the init payload should use `{context.connectionParams.authorization}` instead. Values such as the client name and version for usage reporting, or rate limiting identifiers, are no longer picked up from the init payload.
+
+
+
+- [#2801](https://github.com/graphql-hive/gateway/pull/2801) [`edbbf24`](https://github.com/graphql-hive/gateway/commit/edbbf24196b0a2619d57e9e039ae4b95bbed7a1a) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Improve key generation for inbound in-flight request deduplication.
+
 ## 3.0.1
 ### Patch Changes
 
