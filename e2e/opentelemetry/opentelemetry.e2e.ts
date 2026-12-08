@@ -156,7 +156,7 @@ describe('OpenTelemetry', () => {
           const relevantTrace = relevantTraces[0];
           expect(relevantTrace).toBeDefined();
           expect(relevantTrace!.spans.length).toBe(
-            usingHiveRouterRuntime() ? 18 : 20,
+            usingHiveRouterRuntime() ? 26 : 23,
           );
 
           const resource = relevantTrace!.processes['p1'];
@@ -225,10 +225,10 @@ describe('OpenTelemetry', () => {
           );
 
           const expectedExecuteChildren = [
-            ['subgraph.execute (accounts)', 2],
-            ['subgraph.execute (products)', 2],
+            ['subgraph.execute (accounts)', usingHiveRouterRuntime() ? 2 : 1],
+            ['subgraph.execute (products)', usingHiveRouterRuntime() ? 2 : 1],
             ['subgraph.execute (inventory)', 1],
-            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 2],
+            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 1],
           ] as const;
 
           for (const [operationName, count] of expectedExecuteChildren) {
@@ -280,7 +280,7 @@ describe('OpenTelemetry', () => {
           const relevantTrace = relevantTraces[0];
           expect(relevantTrace).toBeDefined();
           expect(relevantTrace!.spans.length).toBe(
-            usingHiveRouterRuntime() ? 18 : 20,
+            usingHiveRouterRuntime() ? 18 : 14,
           );
 
           const resource = relevantTrace!.processes['p1'];
@@ -340,10 +340,10 @@ describe('OpenTelemetry', () => {
           );
 
           const expectedExecuteChildren = [
-            ['subgraph.execute (accounts)', 2],
-            ['subgraph.execute (products)', 2],
+            ['subgraph.execute (accounts)', usingHiveRouterRuntime() ? 2 : 1],
+            ['subgraph.execute (products)', usingHiveRouterRuntime() ? 2 : 1],
             ['subgraph.execute (inventory)', 1],
-            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 2],
+            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 1],
           ] as const;
 
           for (const [operationName, count] of expectedExecuteChildren) {
@@ -401,7 +401,7 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace?.spans.length).toBe(3);
+          expect(relevantTrace?.spans.length).toBe(4);
 
           expect(relevantTrace?.spans).toContainEqual(
             expect.objectContaining({ operationName: 'POST /graphql' }),
@@ -476,7 +476,7 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace?.spans.length).toBe(4);
+          expect(relevantTrace?.spans.length).toBe(5);
 
           expect(relevantTrace?.spans).toContainEqual(
             expect.objectContaining({ operationName: 'POST /graphql' }),
@@ -537,7 +537,7 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'GET ' + path),
           );
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace?.spans.length).toBe(1);
+          expect(relevantTrace?.spans.length).toBe(2);
 
           expect(relevantTrace?.spans).toContainEqual(
             expect.objectContaining({
@@ -608,7 +608,7 @@ describe('OpenTelemetry', () => {
           }
 
           expect(upstreamHttpCalls.length).toBe(
-            usingHiveRouterRuntime() ? 6 : 7,
+            usingHiveRouterRuntime() ? 6 : 4,
           );
 
           for (const call of upstreamHttpCalls) {
