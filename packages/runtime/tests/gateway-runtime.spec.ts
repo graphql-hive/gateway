@@ -1,6 +1,6 @@
 import { setTimeout } from 'timers/promises';
-import { getUnifiedGraphGracefully } from '@graphql-mesh/fusion-composition';
 import { Logger } from '@graphql-hive/logger';
+import { getUnifiedGraphGracefully } from '@graphql-mesh/fusion-composition';
 import connectTransport from '@graphql-mesh/transport-connect';
 import { KeyValueCache } from '@graphql-mesh/types';
 import { printSchemaWithDirectives } from '@graphql-tools/utils';
@@ -242,9 +242,9 @@ describe('Gateway Runtime', () => {
       });
 
       // trigger mesh
-      Promise.resolve(serve.fetch('http://mesh/graphql?query={__typename}')).catch(
-        reject,
-      );
+      Promise.resolve(
+        serve.fetch('http://mesh/graphql?query={__typename}'),
+      ).catch(reject);
 
       globalThis.setTimeout(() => {
         // trigger mesh again after polling interval so the new SDL is loaded

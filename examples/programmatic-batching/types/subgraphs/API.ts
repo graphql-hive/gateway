@@ -1,67 +1,68 @@
-
 import type { InContextSdkMethod } from '@graphql-mesh/types';
 
 export namespace ApiTypes {
   export type Maybe<T> = T | undefined;
-export type InputMaybe<T> = T | undefined;
-/** All built-in and custom scalars, mapped to their actual values */
-export type Scalars = {
-  ID: { input: string; output: string; }
-  String: { input: string; output: string; }
-  Boolean: { input: boolean; output: boolean; }
-  Int: { input: number; output: number; }
-  Float: { input: number; output: number; }
-  _Any: { input: unknown; output: unknown; }
-};
+  export type InputMaybe<T> = T | undefined;
+  /** All built-in and custom scalars, mapped to their actual values */
+  export type Scalars = {
+    ID: { input: string; output: string };
+    String: { input: string; output: string };
+    Boolean: { input: boolean; output: boolean };
+    Int: { input: number; output: number };
+    Float: { input: number; output: number };
+    _Any: { input: unknown; output: unknown };
+  };
 
-export type Mutation = {
-  __typename: 'Mutation';
-  usersByIds?: Maybe<UsersByIdResponse>;
-};
+  export type Mutation = {
+    __typename: 'Mutation';
+    usersByIds?: Maybe<UsersByIdResponse>;
+  };
 
+  export type MutationusersByIdsArgs = {
+    input?: InputMaybe<UsersByIdRequest_Input>;
+  };
 
-export type MutationusersByIdsArgs = {
-  input?: InputMaybe<UsersByIdRequest_Input>;
-};
+  export type Query = {
+    __typename: 'Query';
+    dummy?: Maybe<Scalars['String']['output']>;
+  };
 
-export type Query = {
-  __typename: 'Query';
-  dummy?: Maybe<Scalars['String']['output']>;
-};
+  export type User = {
+    __typename: 'User';
+    id: Scalars['Float']['output'];
+    name: Scalars['String']['output'];
+  };
 
-export type User = {
-  __typename: 'User';
-  id: Scalars['Float']['output'];
-  name: Scalars['String']['output'];
-};
+  export type UsersByIdRequest_Input = {
+    ids: Array<InputMaybe<Scalars['Float']['input']>>;
+  };
 
-export type UsersByIdRequest_Input = {
-  ids: Array<InputMaybe<Scalars['Float']['input']>>;
-};
+  export type UsersByIdResponse = {
+    __typename: 'UsersByIdResponse';
+    results: Array<Maybe<User>>;
+  };
 
-export type UsersByIdResponse = {
-  __typename: 'UsersByIdResponse';
-  results: Array<Maybe<User>>;
-};
-
-export type _Entity = {};
+  export type _Entity = {};
 
   export type QuerySdk = {
-      
-  dummy: InContextSdkMethod<Query['dummy'], {}, {}>
+    dummy: InContextSdkMethod<Query['dummy'], {}, {}>;
   };
 
   export type MutationSdk = {
-      
-  usersByIds: InContextSdkMethod<Mutation['usersByIds'], MutationusersByIdsArgs, {}>
+    usersByIds: InContextSdkMethod<
+      Mutation['usersByIds'],
+      MutationusersByIdsArgs,
+      {}
+    >;
   };
 
-  export type SubscriptionSdk = {
-    
-  };
+  export type SubscriptionSdk = {};
 
   export type Context = {
-      ["API"]: { Query: QuerySdk, Mutation: MutationSdk, Subscription: SubscriptionSdk },
-      
+    ['API']: {
+      Query: QuerySdk;
+      Mutation: MutationSdk;
+      Subscription: SubscriptionSdk;
     };
+  };
 }

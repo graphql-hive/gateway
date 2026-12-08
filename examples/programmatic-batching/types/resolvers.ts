@@ -1,25 +1,33 @@
-import { GraphQLResolveInfo, SelectionSetNode, FieldNode, GraphQLScalarType, GraphQLScalarTypeConfig } from 'graphql';
+import {
+  FieldNode,
+  GraphQLResolveInfo,
+  GraphQLScalarType,
+  GraphQLScalarTypeConfig,
+  SelectionSetNode,
+} from 'graphql';
 import { MeshInContextSDK } from './incontext-sdk';
+
 export type Maybe<T> = T | undefined;
 export type InputMaybe<T> = T | undefined;
-export type RequireFields<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
+export type RequireFields<T, K extends keyof T> = Omit<T, K> & {
+  [P in K]-?: NonNullable<T[P]>;
+};
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
-  ID: { input: string; output: string; }
-  String: { input: string; output: string; }
-  Boolean: { input: boolean; output: boolean; }
-  Int: { input: number; output: number; }
-  Float: { input: number; output: number; }
-  join__DirectiveArguments: { input: unknown; output: unknown; }
-  join__FieldSet: { input: unknown; output: unknown; }
-  link__Import: { input: unknown; output: unknown; }
+  ID: { input: string; output: string };
+  String: { input: string; output: string };
+  Boolean: { input: boolean; output: boolean };
+  Int: { input: number; output: number };
+  Float: { input: number; output: number };
+  join__DirectiveArguments: { input: unknown; output: unknown };
+  join__FieldSet: { input: unknown; output: unknown };
+  link__Import: { input: unknown; output: unknown };
 };
 
 export type Mutation = {
   __typename?: 'Mutation';
   usersByIds?: Maybe<UsersByIdResponse>;
 };
-
 
 export type MutationUsersByIdsArgs = {
   input?: InputMaybe<UsersByIdRequest_Input>;
@@ -30,7 +38,6 @@ export type Query = {
   dummy?: Maybe<Scalars['String']['output']>;
   user?: Maybe<User>;
 };
-
 
 export type QueryUserArgs = {
   id: Scalars['Float']['input'];
@@ -52,20 +59,17 @@ export type UsersByIdResponse = {
 };
 
 export enum Join__Graph {
-  Api = 'API'
+  Api = 'API',
 }
 
 export enum Link__Purpose {
   /** `EXECUTION` features provide metadata necessary for operation execution. */
   Execution = 'EXECUTION',
   /** `SECURITY` features provide metadata necessary to securely resolve fields. */
-  Security = 'SECURITY'
+  Security = 'SECURITY',
 }
 
-
-
 export type ResolverTypeWrapper<T> = Promise<T> | T;
-
 
 export type ResolverWithResolve<TResult, TParent, TContext, TArgs> = {
   resolve: ResolverFn<TResult, TParent, TContext, TArgs>;
@@ -80,8 +84,15 @@ export type NewStitchingResolver<TResult, TParent, TContext, TArgs> = {
   selectionSet: string | ((fieldNode: FieldNode) => SelectionSetNode);
   resolve: ResolverFn<TResult, TParent, TContext, TArgs>;
 };
-export type StitchingResolver<TResult, TParent, TContext, TArgs> = LegacyStitchingResolver<TResult, TParent, TContext, TArgs> | NewStitchingResolver<TResult, TParent, TContext, TArgs>;
-export type Resolver<TResult, TParent = Record<PropertyKey, never>, TContext = Record<PropertyKey, never>, TArgs = Record<PropertyKey, never>> =
+export type StitchingResolver<TResult, TParent, TContext, TArgs> =
+  | LegacyStitchingResolver<TResult, TParent, TContext, TArgs>
+  | NewStitchingResolver<TResult, TParent, TContext, TArgs>;
+export type Resolver<
+  TResult,
+  TParent = Record<PropertyKey, never>,
+  TContext = Record<PropertyKey, never>,
+  TArgs = Record<PropertyKey, never>,
+> =
   | ResolverFn<TResult, TParent, TContext, TArgs>
   | ResolverWithResolve<TResult, TParent, TContext, TArgs>
   | StitchingResolver<TResult, TParent, TContext, TArgs>;
@@ -90,26 +101,42 @@ export type ResolverFn<TResult, TParent, TContext, TArgs> = (
   parent: TParent,
   args: TArgs,
   context: TContext,
-  info: GraphQLResolveInfo
+  info: GraphQLResolveInfo,
 ) => Promise<TResult> | TResult;
 
 export type SubscriptionSubscribeFn<TResult, TParent, TContext, TArgs> = (
   parent: TParent,
   args: TArgs,
   context: TContext,
-  info: GraphQLResolveInfo
+  info: GraphQLResolveInfo,
 ) => AsyncIterable<TResult> | Promise<AsyncIterable<TResult>>;
 
 export type SubscriptionResolveFn<TResult, TParent, TContext, TArgs> = (
   parent: TParent,
   args: TArgs,
   context: TContext,
-  info: GraphQLResolveInfo
+  info: GraphQLResolveInfo,
 ) => TResult | Promise<TResult>;
 
-export interface SubscriptionSubscriberObject<TResult, TKey extends string, TParent, TContext, TArgs> {
-  subscribe: SubscriptionSubscribeFn<{ [key in TKey]: TResult }, TParent, TContext, TArgs>;
-  resolve?: SubscriptionResolveFn<TResult, { [key in TKey]: TResult }, TContext, TArgs>;
+export interface SubscriptionSubscriberObject<
+  TResult,
+  TKey extends string,
+  TParent,
+  TContext,
+  TArgs,
+> {
+  subscribe: SubscriptionSubscribeFn<
+    { [key in TKey]: TResult },
+    TParent,
+    TContext,
+    TArgs
+  >;
+  resolve?: SubscriptionResolveFn<
+    TResult,
+    { [key in TKey]: TResult },
+    TContext,
+    TArgs
+  >;
 }
 
 export interface SubscriptionResolverObject<TResult, TParent, TContext, TArgs> {
@@ -117,35 +144,61 @@ export interface SubscriptionResolverObject<TResult, TParent, TContext, TArgs> {
   resolve: SubscriptionResolveFn<TResult, any, TContext, TArgs>;
 }
 
-export type SubscriptionObject<TResult, TKey extends string, TParent, TContext, TArgs> =
+export type SubscriptionObject<
+  TResult,
+  TKey extends string,
+  TParent,
+  TContext,
+  TArgs,
+> =
   | SubscriptionSubscriberObject<TResult, TKey, TParent, TContext, TArgs>
   | SubscriptionResolverObject<TResult, TParent, TContext, TArgs>;
 
-export type SubscriptionResolver<TResult, TKey extends string, TParent = Record<PropertyKey, never>, TContext = Record<PropertyKey, never>, TArgs = Record<PropertyKey, never>> =
-  | ((...args: any[]) => SubscriptionObject<TResult, TKey, TParent, TContext, TArgs>)
+export type SubscriptionResolver<
+  TResult,
+  TKey extends string,
+  TParent = Record<PropertyKey, never>,
+  TContext = Record<PropertyKey, never>,
+  TArgs = Record<PropertyKey, never>,
+> =
+  | ((
+      ...args: any[]
+    ) => SubscriptionObject<TResult, TKey, TParent, TContext, TArgs>)
   | SubscriptionObject<TResult, TKey, TParent, TContext, TArgs>;
 
-export type TypeResolveFn<TTypes, TParent = Record<PropertyKey, never>, TContext = Record<PropertyKey, never>> = (
+export type TypeResolveFn<
+  TTypes,
+  TParent = Record<PropertyKey, never>,
+  TContext = Record<PropertyKey, never>,
+> = (
   parent: TParent,
   context: TContext,
-  info: GraphQLResolveInfo
+  info: GraphQLResolveInfo,
 ) => Maybe<TTypes> | Promise<Maybe<TTypes>>;
 
-export type IsTypeOfResolverFn<T = Record<PropertyKey, never>, TContext = Record<PropertyKey, never>> = (obj: T, context: TContext, info: GraphQLResolveInfo) => boolean | Promise<boolean>;
+export type IsTypeOfResolverFn<
+  T = Record<PropertyKey, never>,
+  TContext = Record<PropertyKey, never>,
+> = (
+  obj: T,
+  context: TContext,
+  info: GraphQLResolveInfo,
+) => boolean | Promise<boolean>;
 
 export type NextResolverFn<T> = () => Promise<T>;
 
-export type DirectiveResolverFn<TResult = Record<PropertyKey, never>, TParent = Record<PropertyKey, never>, TContext = Record<PropertyKey, never>, TArgs = Record<PropertyKey, never>> = (
+export type DirectiveResolverFn<
+  TResult = Record<PropertyKey, never>,
+  TParent = Record<PropertyKey, never>,
+  TContext = Record<PropertyKey, never>,
+  TArgs = Record<PropertyKey, never>,
+> = (
   next: NextResolverFn<TResult>,
   parent: TParent,
   args: TArgs,
   context: TContext,
-  info: GraphQLResolveInfo
+  info: GraphQLResolveInfo,
 ) => TResult | Promise<TResult>;
-
-
-
-
 
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = {
@@ -157,7 +210,9 @@ export type ResolversTypes = {
   User: ResolverTypeWrapper<User>;
   UsersByIdRequest_Input: UsersByIdRequest_Input;
   UsersByIdResponse: ResolverTypeWrapper<UsersByIdResponse>;
-  join__DirectiveArguments: ResolverTypeWrapper<Scalars['join__DirectiveArguments']['output']>;
+  join__DirectiveArguments: ResolverTypeWrapper<
+    Scalars['join__DirectiveArguments']['output']
+  >;
   join__FieldSet: ResolverTypeWrapper<Scalars['join__FieldSet']['output']>;
   join__Graph: Join__Graph;
   link__Import: ResolverTypeWrapper<Scalars['link__Import']['output']>;
@@ -179,9 +234,14 @@ export type ResolversParentTypes = {
   link__Import: Scalars['link__Import']['output'];
 };
 
-export type AdditionalFieldDirectiveArgs = { };
+export type AdditionalFieldDirectiveArgs = {};
 
-export type AdditionalFieldDirectiveResolver<Result, Parent, ContextType = MeshInContextSDK, Args = AdditionalFieldDirectiveArgs> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
+export type AdditionalFieldDirectiveResolver<
+  Result,
+  Parent,
+  ContextType = MeshInContextSDK,
+  Args = AdditionalFieldDirectiveArgs,
+> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type Join__DirectiveDirectiveArgs = {
   args?: Maybe<Scalars['join__DirectiveArguments']['input']>;
@@ -189,13 +249,23 @@ export type Join__DirectiveDirectiveArgs = {
   name: Scalars['String']['input'];
 };
 
-export type Join__DirectiveDirectiveResolver<Result, Parent, ContextType = MeshInContextSDK, Args = Join__DirectiveDirectiveArgs> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
+export type Join__DirectiveDirectiveResolver<
+  Result,
+  Parent,
+  ContextType = MeshInContextSDK,
+  Args = Join__DirectiveDirectiveArgs,
+> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type Join__EnumValueDirectiveArgs = {
   graph: Join__Graph;
 };
 
-export type Join__EnumValueDirectiveResolver<Result, Parent, ContextType = MeshInContextSDK, Args = Join__EnumValueDirectiveArgs> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
+export type Join__EnumValueDirectiveResolver<
+  Result,
+  Parent,
+  ContextType = MeshInContextSDK,
+  Args = Join__EnumValueDirectiveArgs,
+> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type Join__FieldDirectiveArgs = {
   external?: Maybe<Scalars['Boolean']['input']>;
@@ -207,21 +277,36 @@ export type Join__FieldDirectiveArgs = {
   usedOverridden?: Maybe<Scalars['Boolean']['input']>;
 };
 
-export type Join__FieldDirectiveResolver<Result, Parent, ContextType = MeshInContextSDK, Args = Join__FieldDirectiveArgs> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
+export type Join__FieldDirectiveResolver<
+  Result,
+  Parent,
+  ContextType = MeshInContextSDK,
+  Args = Join__FieldDirectiveArgs,
+> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type Join__GraphDirectiveArgs = {
   name: Scalars['String']['input'];
   url: Scalars['String']['input'];
 };
 
-export type Join__GraphDirectiveResolver<Result, Parent, ContextType = MeshInContextSDK, Args = Join__GraphDirectiveArgs> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
+export type Join__GraphDirectiveResolver<
+  Result,
+  Parent,
+  ContextType = MeshInContextSDK,
+  Args = Join__GraphDirectiveArgs,
+> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type Join__ImplementsDirectiveArgs = {
   graph: Join__Graph;
   interface: Scalars['String']['input'];
 };
 
-export type Join__ImplementsDirectiveResolver<Result, Parent, ContextType = MeshInContextSDK, Args = Join__ImplementsDirectiveArgs> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
+export type Join__ImplementsDirectiveResolver<
+  Result,
+  Parent,
+  ContextType = MeshInContextSDK,
+  Args = Join__ImplementsDirectiveArgs,
+> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type Join__TypeDirectiveArgs = {
   extension?: Scalars['Boolean']['input'];
@@ -231,14 +316,24 @@ export type Join__TypeDirectiveArgs = {
   resolvable?: Scalars['Boolean']['input'];
 };
 
-export type Join__TypeDirectiveResolver<Result, Parent, ContextType = MeshInContextSDK, Args = Join__TypeDirectiveArgs> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
+export type Join__TypeDirectiveResolver<
+  Result,
+  Parent,
+  ContextType = MeshInContextSDK,
+  Args = Join__TypeDirectiveArgs,
+> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type Join__UnionMemberDirectiveArgs = {
   graph: Join__Graph;
   member: Scalars['String']['input'];
 };
 
-export type Join__UnionMemberDirectiveResolver<Result, Parent, ContextType = MeshInContextSDK, Args = Join__UnionMemberDirectiveArgs> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
+export type Join__UnionMemberDirectiveResolver<
+  Result,
+  Parent,
+  ContextType = MeshInContextSDK,
+  Args = Join__UnionMemberDirectiveArgs,
+> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type LinkDirectiveArgs = {
   as?: Maybe<Scalars['String']['input']>;
@@ -247,35 +342,79 @@ export type LinkDirectiveArgs = {
   url?: Maybe<Scalars['String']['input']>;
 };
 
-export type LinkDirectiveResolver<Result, Parent, ContextType = MeshInContextSDK, Args = LinkDirectiveArgs> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
+export type LinkDirectiveResolver<
+  Result,
+  Parent,
+  ContextType = MeshInContextSDK,
+  Args = LinkDirectiveArgs,
+> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
-export type MutationResolvers<ContextType = MeshInContextSDK, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
-  usersByIds?: Resolver<Maybe<ResolversTypes['UsersByIdResponse']>, ParentType, ContextType, Partial<MutationUsersByIdsArgs>>;
+export type MutationResolvers<
+  ContextType = MeshInContextSDK,
+  ParentType extends ResolversParentTypes['Mutation'] =
+    ResolversParentTypes['Mutation'],
+> = {
+  usersByIds?: Resolver<
+    Maybe<ResolversTypes['UsersByIdResponse']>,
+    ParentType,
+    ContextType,
+    Partial<MutationUsersByIdsArgs>
+  >;
 };
 
-export type QueryResolvers<ContextType = MeshInContextSDK, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = {
+export type QueryResolvers<
+  ContextType = MeshInContextSDK,
+  ParentType extends ResolversParentTypes['Query'] =
+    ResolversParentTypes['Query'],
+> = {
   dummy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-  user?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType, RequireFields<QueryUserArgs, 'id'>>;
+  user?: Resolver<
+    Maybe<ResolversTypes['User']>,
+    ParentType,
+    ContextType,
+    RequireFields<QueryUserArgs, 'id'>
+  >;
 };
 
-export type UserResolvers<ContextType = MeshInContextSDK, ParentType extends ResolversParentTypes['User'] = ResolversParentTypes['User']> = {
+export type UserResolvers<
+  ContextType = MeshInContextSDK,
+  ParentType extends ResolversParentTypes['User'] =
+    ResolversParentTypes['User'],
+> = {
   id?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
-export type UsersByIdResponseResolvers<ContextType = MeshInContextSDK, ParentType extends ResolversParentTypes['UsersByIdResponse'] = ResolversParentTypes['UsersByIdResponse']> = {
-  results?: Resolver<Array<Maybe<ResolversTypes['User']>>, ParentType, ContextType>;
+export type UsersByIdResponseResolvers<
+  ContextType = MeshInContextSDK,
+  ParentType extends ResolversParentTypes['UsersByIdResponse'] =
+    ResolversParentTypes['UsersByIdResponse'],
+> = {
+  results?: Resolver<
+    Array<Maybe<ResolversTypes['User']>>,
+    ParentType,
+    ContextType
+  >;
 };
 
-export interface Join__DirectiveArgumentsScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['join__DirectiveArguments'], any> {
+export interface Join__DirectiveArgumentsScalarConfig extends GraphQLScalarTypeConfig<
+  ResolversTypes['join__DirectiveArguments'],
+  any
+> {
   name: 'join__DirectiveArguments';
 }
 
-export interface Join__FieldSetScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['join__FieldSet'], any> {
+export interface Join__FieldSetScalarConfig extends GraphQLScalarTypeConfig<
+  ResolversTypes['join__FieldSet'],
+  any
+> {
   name: 'join__FieldSet';
 }
 
-export interface Link__ImportScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['link__Import'], any> {
+export interface Link__ImportScalarConfig extends GraphQLScalarTypeConfig<
+  ResolversTypes['link__Import'],
+  any
+> {
   name: 'link__Import';
 }
 

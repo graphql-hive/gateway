@@ -166,12 +166,9 @@ export function serveSubgraph<TContext extends Record<string, any>>(
                   const bySubgraph = config.transportEntries[subgraphName];
                   const byKind =
                     config.transportEntries[`*.${entry.kind}` as const];
-                  const toMerge = [
-                    entry,
-                    bySubgraph,
-                    byKind,
-                    wildcard,
-                  ].filter(Boolean);
+                  const toMerge = [entry, bySubgraph, byKind, wildcard].filter(
+                    Boolean,
+                  );
                   if (toMerge.length > 1) {
                     transportEntryMap[subgraphName] = mergeDeep(
                       toMerge,

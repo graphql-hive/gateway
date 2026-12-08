@@ -283,8 +283,11 @@ export async function getCacheInstanceFromConfig(
     }
     const { default: LocalforageCache } =
       await import('@graphql-mesh/cache-localforage');
-    const { type: _type, keyPrefix: _keyPrefix, ...localforageConfig } =
-      config.cache;
+    const {
+      type: _type,
+      keyPrefix: _keyPrefix,
+      ...localforageConfig
+    } = config.cache;
     return wrapCacheWithKeyPrefix(
       new LocalforageCache(localforageConfig),
       keyPrefix,
