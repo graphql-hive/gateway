@@ -464,6 +464,9 @@ describe('Gateway Runtime', () => {
       fetch: openapiRouter.fetch,
     })({ fetch: openapiRouter.fetch, cwd: process.cwd(), log: dummyLogger });
     const subgraphSchema = await schema$;
+    // Capture before serveSubgraph/buildSubgraphSchema mutates the typeMap
+    // (Federation `_Any` / `_Entity` / `_Service`) in place.
+    const expectedServiceSdl = printSchemaWithDirectives(subgraphSchema);
 
     const resp1$ = subgraphRuntime.fetch('http://localhost:4000/graphql', {
       method: 'POST',
@@ -500,7 +503,7 @@ describe('Gateway Runtime', () => {
     expect(await resp1.json()).toEqual({
       data: {
         _service: {
-          sdl: printSchemaWithDirectives(subgraphSchema),
+          sdl: expectedServiceSdl,
         },
       },
     });

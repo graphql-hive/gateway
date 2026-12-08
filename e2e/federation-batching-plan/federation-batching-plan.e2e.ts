@@ -480,11 +480,10 @@ it('should consistently explain the query plan', async () => {
           price
           weight
         }
+        __typename
         upc
-        name
         price
         weight
-        __typename
       }
     }",
             "subgraphName": "products",
@@ -497,10 +496,8 @@ it('should consistently explain the query plan', async () => {
           username
           name
         }
-        id
-        username
-        name
         __typename
+        id
       }
     }",
             "subgraphName": "accounts",
@@ -584,13 +581,10 @@ it('should consistently explain the query plan', async () => {
                         upc
                       }
                     }
-                    id
                   }
                 }
-                id
               }
             }
-            id
           }
         }
         ... on Product {
@@ -622,10 +616,8 @@ it('should consistently explain the query plan', async () => {
                     upc
                   }
                 }
-                id
               }
             }
-            id
           }
         }
       }

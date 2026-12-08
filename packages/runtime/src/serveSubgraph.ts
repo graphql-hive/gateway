@@ -123,6 +123,11 @@ export function serveSubgraph<TContext extends Record<string, any>>(
                     )
                   : undefined;
 
+              // Capture before `buildSubgraphSchema`: Mesh mutates the input
+              // schema typeMap in place (adds `_Any` / `_Entity`), so printing
+              // afterwards would leak Federation runtime types into `_service`.
+              const originalSdl = printSchemaWithDirectives(loadedSchema);
+
               return handleMaybePromise(
                 () =>
                   buildSubgraphSchema(
@@ -159,7 +164,6 @@ export function serveSubgraph<TContext extends Record<string, any>>(
                   // `_service { sdl }`. Mesh's federation-facing printer strips
                   // those; keep the prior Gateway contract.
                   if (next.getQueryType()?.getFields()['_service']) {
-                    const originalSdl = printSchemaWithDirectives(loadedSchema);
                     const queryTypeName = next.getQueryType()!.name;
                     next = mergeSchemas({
                       assumeValid: true,

@@ -145,7 +145,7 @@ describe('Progressive Override', () => {
       );
       expect(AReceivedQueries).toMatchInlineSnapshot(`
               [
-                "[service-a] received query: {aFeed{__typename id}}",
+                "[service-a] received query: {aFeed{id __typename}}",
               ]
             `);
       const BLogs = serviceB.getStd('out');
@@ -161,7 +161,7 @@ describe('Progressive Override', () => {
       expect(BReceivedQueries[1]).toContain(
         '[service-b] received query: query($representations:[_Any!]!){_entities(representations:',
       );
-      expect(BReceivedQueries[1]).toContain('...on Post{createdAt');
+      expect(BReceivedQueries[1]).toContain('...on Post{__typename createdAt');
     }
 
     {
@@ -224,14 +224,14 @@ describe('Progressive Override', () => {
       expect(AReceivedQueries[1]).toContain(
         '[service-a] received query: query($representations:[_Any!]!){_entities(representations:',
       );
-      expect(AReceivedQueries[1]).toContain('...on Post{createdAt');
+      expect(AReceivedQueries[1]).toContain('...on Post{__typename createdAt');
       const BLogs = serviceB.getStd('out');
       const BReceivedQueries = BLogs.split('\n').filter((line) =>
         line.includes('received query'),
       );
       expect(BReceivedQueries).toMatchInlineSnapshot(`
               [
-                "[service-b] received query: {bFeed{__typename id}}",
+                "[service-b] received query: {bFeed{id __typename}}",
               ]
             `);
     }
