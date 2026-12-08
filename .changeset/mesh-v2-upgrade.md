@@ -21,9 +21,3 @@ Migration notes for operators:
 - Pubsub directives must be imported from `https://specs.graphql-mesh.dev/pubsub/v0.1` (not `core/v0.1`). Recompose Mesh SDL that still stamps core/v0.1 pubsub imports.
 - `@extraSchemaDefinitionDirective` packing is no longer emitted by Mesh composition; regenerate composed SDL. `restoreExtraDirectives` remains a no-op for compatibility.
 - `@resolveTo` hops are planned by the stitch backbone; gateway `serveSubgraph` only merges additional typeDefs through `handleResolveToDirectives` and relies on Mesh `buildSubgraphSchema` for transport / Federation wiring.
-
-Known Mesh regressions (ardatan/graphql-mesh#9860, no Mesh changeset; Gateway keeps pre-upgrade assertions):
-
-- Cross-client upstream inflight dedupe (Gateway #2717) is broken: `transport-http` arity-gates `deduplicateInflightRequestsPerContext`, and `executor-http` keys inflight by AbortSignal.
-- Upstream error extensions omit `request.body` unless `exposeHTTPDetailsInExtensions` is set; 4.0.0 always included it on errors.
-- Naming-convention `rewriteExpr` rewrites both sides of `@connect(selection:)` picks (`author_id` → `authorId` instead of `authorId: author_id`).
