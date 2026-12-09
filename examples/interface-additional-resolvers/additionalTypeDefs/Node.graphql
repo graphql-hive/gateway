@@ -1,8 +1,5 @@
 extend schema
-  @link(
-    url: "https://specs.graphql-mesh.dev/core/v0.1"
-    import: ["@resolveTo"]
-  )
+  @link(url: "https://specs.graphql-mesh.dev/core/v0.1", import: ["@resolveTo"])
 
 extend interface Node {
   self: Node!
