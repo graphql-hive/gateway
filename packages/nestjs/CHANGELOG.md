@@ -1,5 +1,16 @@
 # @graphql-hive/nestjs
 
+## 3.0.2
+### Patch Changes
+
+
+
+- [#2799](https://github.com/graphql-hive/gateway/pull/2799) [`d81a6d6`](https://github.com/graphql-hive/gateway/commit/d81a6d6540d168bc442fe1ec15a78141d22eea24) Thanks [@jfairley](https://github.com/jfairley)! - Put a fetch `request` in the context of graphql-ws operations
+  
+  The driver's graphql-ws context had only `req` and `socket`, so anything reading `context.request` failed for WebSocket operations. With the logger at `debug`, for example, Yoga's "Processing GraphQL Parameters" line reads `request.url`, and every WebSocket operation failed with `Cannot read properties of undefined (reading 'url')`. The context now includes `request`, as it does in the gateway's own Node server.
+- Updated dependencies []:
+  - @graphql-hive/gateway@3.0.2
+
 ## 3.0.1
 ### Patch Changes
 

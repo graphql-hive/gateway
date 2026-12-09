@@ -1,5 +1,12 @@
 # @graphql-hive/plugin-aws-sigv4
 
+## 3.0.1
+### Patch Changes
+
+
+
+- [#2800](https://github.com/graphql-hive/gateway/pull/2800) [`9db2abf`](https://github.com/graphql-hive/gateway/commit/9db2abf342979f1f710b3677b9d5e0bd9c3452da) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Respond with an error after the `onMissingHeaders`, `onExpired` and `onSignatureMismatch` callbacks return. Use `enabled` or `onBeforeParse` to skip validation for specific requests.
+
 ## 3.0.0
 ### Major Changes
 
