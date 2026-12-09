@@ -9,8 +9,8 @@ import type {
   FetchRewrite,
   FlattenNodePathSegment,
   PlanNode,
-  ProjectionCondition,
   ProjectionField,
+  ProjectionSelection,
   QueryPlan,
   QueryPlanner,
   RequiresSelection,
@@ -37,12 +37,9 @@ import {
   DocumentNode,
   FieldNode,
   FragmentDefinitionNode,
-  getNamedType,
   getVariableValues,
   GraphQLError,
   GraphQLSchema,
-  isInterfaceType,
-  isObjectType,
   Kind,
   OperationDefinitionNode,
   OperationTypeNode,
@@ -188,6 +185,10 @@ export function executeQueryPlan({
   if (Array.isArray(executionContext)) {
     return { errors: executionContext };
   }
+  executionContext.variableValues = addComputedVariables(
+    executionContext.variableValues,
+    queryPlan.computedVariables,
+  );
   const subscription = schedule.subscription;
   if (!subscription) {
     return handleMaybePromise(
@@ -620,13 +621,11 @@ function trimErrorPath(
       return false;
     }
     // a response key can have a field per type, their selections all count
-    const asked = fields.filter(
-      (field) => (field.alias ?? field.name) === segment,
-    );
+    const asked = fields.filter((field) => field.key === segment);
     if (!asked.length) {
       return true;
     }
-    fields = asked.flatMap((field) => field.selections ?? []);
+    fields = asked.flatMap((field) => field.selection?.fields ?? []);
     return false;
   });
   if (cut === -1) {
@@ -2255,22 +2254,36 @@ function stableStringify(value: unknown): string {
 }
 
 /**
- * The type of the value of `fieldName` on `typeName`, for a value without `__typename`.
+ * The client's variables with the ones the plan works out from them, see `ComputedVariable` of
+ * the query planner.
  */
-function getFieldTypeName(
-  { supergraphSchema }: QueryPlanExecutionContext,
-  typeName: string,
-  fieldName: string,
-): string {
-  const type = supergraphSchema.getType(typeName);
-  const field =
-    isObjectType(type) || isInterfaceType(type)
-      ? type.getFields()[fieldName]
-      : undefined;
-  if (!field) {
-    throw new Error(`Field not found: ${fieldName} on ${typeName}`);
+function addComputedVariables(
+  variableValues: Record<string, any> | undefined,
+  computedVariables: QueryPlan['computedVariables'],
+): Record<string, any> | undefined {
+  if (!computedVariables) {
+    return variableValues;
   }
-  return getNamedType(field.type).name;
+  const all: Record<string, any> = { ...variableValues };
+  for (const [name, { notAll }] of Object.entries(computedVariables)) {
+    all[name] = !holds(notAll, variableValues);
+  }
+  return all;
+}
+
+/**
+ * Whether every variable has its value, only `true` counts as `true`.
+ */
+function holds(
+  condition: Record<string, boolean>,
+  variableValues: Record<string, any> | undefined,
+): boolean {
+  for (const name in condition) {
+    if ((variableValues?.[name] === true) !== condition[name]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -2292,68 +2305,68 @@ function projectObject(
     if (field.parentTypes && !field.parentTypes.includes(typeName)) {
       continue;
     }
-    const responseKey = field.alias ?? field.name;
-    const value = Object.hasOwn(object, responseKey)
-      ? object[responseKey]
-      : undefined;
-    const failure =
-      field.condition &&
-      evaluateCondition(
-        field.condition,
-        field,
-        typeName,
-        value,
-        executionContext,
-      );
-    if (failure === 'skip') {
+    if (field.if && !holds(field.if, executionContext.variableValues)) {
+      continue;
+    }
+    // a key listed in several places goes to the first one that holds
+    if (field.key in result) {
       continue;
     }
     let projected: unknown;
-    if (failure) {
-      // the router adds a "Value is not a valid enum value" error for an invalid enum value,
-      // the federation audit expects none
-      projected = null;
-    } else if (field.typename) {
+    if (field.kind === 'typename') {
       projected = typeName;
-    } else if (value === undefined) {
-      projected = null;
-      if (field.nonNull) {
-        const fieldPath = [...path, responseKey];
-        // an upstream error (like a failed entity lookup) already explains the missing value
-        const explained = executionContext.errors.some(
-          (error) =>
-            error.path &&
-            error.path.length <= fieldPath.length &&
-            error.path.every((segment, i) => segment === fieldPath[i]),
-        );
-        if (!explained) {
-          executionContext.errors.push(
-            new GraphQLError(
-              `Cannot return null for non-nullable field ${typeName}.${field.name}.`,
-              { path: fieldPath },
-            ),
-          );
-        }
-      }
     } else {
-      path.push(responseKey);
-      projected = projectValue(
-        value,
-        field,
-        typeName,
-        0,
-        executionContext,
-        path,
-      );
-      path.pop();
+      const from = field.from?.find((key) => Object.hasOwn(object, key));
+      const value = from === undefined ? undefined : object[from];
+      if (value === undefined) {
+        projected = null;
+        if (field.nonNull[0]) {
+          reportMissingValue(field, typeName, executionContext, [
+            ...path,
+            field.key,
+          ]);
+        }
+      } else {
+        path.push(field.key);
+        projected = projectValue(value, field, 0, executionContext, path);
+        path.pop();
+      }
     }
     // a `null` in a non-null field makes the parent `null`
-    if (projected === null && field.nonNull) {
+    if (projected === null && field.nonNull[0]) {
       return null;
     }
-    result[responseKey] = projected;
+    result[field.key] = projected;
   }
   return result;
+}
+
+/**
+ * Adds an error for a non-null field no fetch brought, unless an upstream error (like a failed
+ * entity lookup) already explains it. The projection has response keys, not field names, so an
+ * aliased field is named by its alias.
+ */
+function reportMissingValue(
+  field: ProjectionField,
+  typeName: string,
+  executionContext: QueryPlanExecutionContext,
+  fieldPath: (string | number)[],
+) {
+  const explained = executionContext.errors.some(
+    (error) =>
+      error.path &&
+      error.path.length <= fieldPath.length &&
+      error.path.every((segment, i) => segment === fieldPath[i]),
+  );
+  if (explained) {
+    return;
+  }
+  executionContext.errors.push(
+    new GraphQLError(
+      `Cannot return null for non-nullable field ${typeName}.${field.key}.`,
+      { path: fieldPath },
+    ),
+  );
 }
 
 /**
@@ -2362,7 +2375,6 @@ function projectObject(
 function projectValue(
   value: unknown,
   field: ProjectionField,
-  parentTypeName: string,
   depth: number,
   executionContext: QueryPlanExecutionContext,
   path: (string | number)[],
@@ -2370,15 +2382,18 @@ function projectValue(
   if (value == null) {
     return null;
   }
-  if (Array.isArray(value)) {
-    const itemNonNull = field.itemNonNull?.[depth];
+  if (depth < field.nonNull.length - 1) {
+    // a value that isn't a list where a list goes is `null`
+    if (!Array.isArray(value)) {
+      return null;
+    }
+    const itemNonNull = field.nonNull[depth + 1];
     const items = new Array(value.length);
     for (let i = 0; i < value.length; i++) {
       path.push(i);
       const item = projectValue(
         value[i],
         field,
-        parentTypeName,
         depth + 1,
         executionContext,
         path,
@@ -2392,72 +2407,53 @@ function projectValue(
     }
     return items;
   }
-  // a field without selections keeps its value, like an object of a custom scalar
-  if (!field.selections || typeof value !== 'object') {
+  if (field.kind === 'enum') {
+    // the router adds a "Value is not a valid enum value" error, the federation audit expects none
+    return typeof value === 'string' && field.enumValues?.includes(value)
+      ? value
+      : null;
+  }
+  if (field.kind !== 'object') {
     return value;
   }
+  if (!field.selection || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
   const object = value as Record<string, unknown>;
+  const typeName = getObjectTypeName(field.selection, object);
+  if (typeName === undefined) {
+    return null;
+  }
   return projectObject(
     object,
-    field.selections,
-    typeof object['__typename'] === 'string'
-      ? object['__typename']
-      : getFieldTypeName(executionContext, parentTypeName, field.name),
+    field.selection.fields,
+    typeName,
     executionContext,
     path,
   );
 }
 
 /**
- * Evaluates a projection condition of `field`. Returns how it fails: `skip` leaves the field out,
- * `null` makes it `null`. Returns `undefined` when it holds.
+ * The type of an object value, `undefined` when the selection can't tell it.
  */
-function evaluateCondition(
-  condition: ProjectionCondition,
-  field: ProjectionField,
-  parentTypeName: string,
-  value: unknown,
-  executionContext: QueryPlanExecutionContext,
-): 'skip' | 'null' | undefined {
-  const evaluate = (
-    condition: ProjectionCondition,
-  ): 'skip' | 'null' | undefined => {
-    if ('include' in condition) {
-      return executionContext.variableValues?.[condition.include] === true
-        ? undefined
-        : 'skip';
-    }
-    if ('skip' in condition) {
-      return executionContext.variableValues?.[condition.skip] === true
-        ? 'skip'
-        : undefined;
-    }
-    if ('parentType' in condition) {
-      return condition.parentType.includes(parentTypeName) ? undefined : 'skip';
-    }
-    if ('fieldType' in condition) {
-      const typename = (value as Record<string, unknown> | null)?.[
-        '__typename'
-      ];
-      const fieldTypeName = field.typename
-        ? 'String'
-        : typeof typename === 'string'
-          ? typename
-          : getFieldTypeName(executionContext, parentTypeName, field.name);
-      return condition.fieldType.includes(fieldTypeName) ? undefined : 'null';
-    }
-    if ('enumValues' in condition) {
-      return typeof value !== 'string' || condition.enumValues.includes(value)
-        ? undefined
-        : 'null';
-    }
-    if ('and' in condition) {
-      return evaluate(condition.and[0]) ?? evaluate(condition.and[1]);
-    }
-    // fails like the right one when neither holds
-    return evaluate(condition.or[0]) && evaluate(condition.or[1]);
-  };
-  return evaluate(condition);
+function getObjectTypeName(
+  selection: ProjectionSelection,
+  object: Record<string, unknown>,
+): string | undefined {
+  if (selection.objectType) {
+    return selection.objectType;
+  }
+  const typename = object['__typename'];
+  if (typeof typename !== 'string') {
+    return undefined;
+  }
+  if (
+    selection.possibleTypes?.includes(typename) ||
+    typename === selection.abstractType
+  ) {
+    return typename;
+  }
+  return undefined;
 }
 
 /**

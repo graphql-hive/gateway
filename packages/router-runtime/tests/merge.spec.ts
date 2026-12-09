@@ -2,6 +2,7 @@ import type { QueryPlan } from '@graphql-hive/router-query-planner';
 import { buildSchema, GraphQLError, parse, print } from 'graphql';
 import { expect, it } from 'vitest';
 import { executeQueryPlan } from '../src/executor';
+import { object, scalar } from './fields';
 
 it('replaces a custom scalar object instead of merging it with what another fetch brought', async () => {
   const supergraphSchema = buildSchema(/* GraphQL */ `
@@ -66,13 +67,7 @@ it('replaces a custom scalar object instead of merging it with what another fetc
     },
     projection: {
       rootType: 'Query',
-      fields: [
-        {
-          name: 'products',
-          itemNonNull: [false],
-          selections: [{ name: 'meta' }],
-        },
-      ],
+      fields: [object('products', 'Product', [scalar('meta')], 1)],
     },
   };
 
@@ -152,13 +147,7 @@ it('keeps the value of an earlier fetch when a later one returns null for it', a
     },
     projection: {
       rootType: 'Query',
-      fields: [
-        {
-          name: 'products',
-          itemNonNull: [false],
-          selections: [{ name: 'name' }],
-        },
-      ],
+      fields: [object('products', 'Product', [scalar('name')], 1)],
     },
   };
 
@@ -228,16 +217,12 @@ it('merges a root type re-entry into every object its flatten path reaches', asy
     projection: {
       rootType: 'Mutation',
       fields: [
-        {
-          name: 'do',
-          itemNonNull: [false],
-          selections: [
-            {
-              name: 'query',
-              selections: [{ name: 'a' }, { name: 'x' }],
-            },
-          ],
-        },
+        object(
+          'do',
+          'Payload',
+          [object('query', 'Query', [scalar('a'), scalar('x')])],
+          1,
+        ),
       ],
     },
   };

@@ -6,6 +6,7 @@ import { buildSchema, GraphQLError, parse } from 'graphql';
 import { expect, it } from 'vitest';
 import { executeQueryPlan } from '../src/executor';
 import { unifiedGraphHandler } from '../src/index';
+import { object, scalar } from './fields';
 
 // https://github.com/graphql-hive/router/issues/1669
 const typenameKeySupergraph = /* GraphQL */ `
@@ -200,13 +201,7 @@ it('sends an object inside a representation that misses a selected field as null
     },
     projection: {
       rootType: 'Query',
-      fields: [
-        {
-          name: 'products',
-          itemNonNull: [false],
-          selections: [{ name: 'shipping' }],
-        },
-      ],
+      fields: [object('products', 'Product', [scalar('shipping')], 1)],
     },
   };
 
@@ -295,7 +290,7 @@ it('sends an entity by its __typename alone when the subgraph has no keys for it
     },
     projection: {
       rootType: 'Query',
-      fields: [{ name: 'page', selections: [{ name: 'title' }] }],
+      fields: [object('page', 'Page', [scalar('title')])],
     },
   };
 

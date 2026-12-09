@@ -11,6 +11,7 @@ import { buildSchema, parse } from 'graphql';
 import { expect, it } from 'vitest';
 import { executeQueryPlan } from '../src/executor';
 import { unifiedGraphHandler } from '../src/index';
+import { object, scalar } from './fields';
 
 it('starts a fetch once its dependencies are done without waiting for unrelated ones', async () => {
   const events: string[] = [];
@@ -317,7 +318,7 @@ it('releases the dependents of a fetch that is off and of a flatten without enti
         rootFetch(4, 'd', [3]),
       ],
     },
-    projection: { rootType: 'Query', fields: [{ name: 'd' }] },
+    projection: { rootType: 'Query', fields: [scalar('d')] },
   };
 
   const result = await executeQueryPlan({
@@ -373,7 +374,7 @@ it('runs the dependent entity fetch for every subscription event', async () => {
     },
     projection: {
       rootType: 'Subscription',
-      fields: [{ name: 'product', selections: [{ name: 'name' }] }],
+      fields: [object('product', 'Product', [scalar('name')])],
     },
   };
 

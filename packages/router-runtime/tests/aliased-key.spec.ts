@@ -12,6 +12,7 @@ import {
 import { expect, it } from 'vitest';
 import { executeQueryPlan } from '../src/executor';
 import { unifiedGraphHandler, useQueryPlan } from '../src/index';
+import { object, scalar } from './fields';
 
 // `T.id` is the key `c` needs. when the client uses the response key `id` for another
 // field, the planner fetches the key from `b` under an internal alias
@@ -274,11 +275,7 @@ it('reads an aliased required field only from its alias', async () => {
     projection: {
       rootType: 'Query',
       fields: [
-        {
-          name: 'products',
-          itemNonNull: [false],
-          selections: [{ name: 'price' }, { name: 'shipping' }],
-        },
+        object('products', 'Product', [scalar('price'), scalar('shipping')], 1),
       ],
     },
   };

@@ -11,6 +11,7 @@ import type { ExecutionResult } from '@graphql-tools/utils';
 import { buildSchema, GraphQLError, parse, print } from 'graphql';
 import { describe, expect, it } from 'vitest';
 import { executeQueryPlan } from '../src/executor';
+import { object, scalar } from './fields';
 
 // the query plans are produced by the hive router query planner for the
 // supergraph behind this schema, `Transaction.amount` reads its `code`
@@ -72,8 +73,14 @@ const possibleTypes = {
   Viewer: ['Other', 'User'],
 };
 
-function list(name: string, selections: ProjectionField[]): ProjectionField {
-  return { name, itemNonNull: [false], selections };
+/** `key { txs { amount } }`, a list of users */
+function usersTxs(key: string): ProjectionField {
+  return object(
+    key,
+    'User',
+    [object('txs', 'Transaction', [scalar('amount')], 1)],
+    1,
+  );
 }
 
 function projection(...fields: ProjectionField[]): ResponseProjection {
@@ -81,9 +88,7 @@ function projection(...fields: ProjectionField[]): ResponseProjection {
 }
 
 // `{ users { txs { amount } } }`
-const usersTxsAmountProjection = projection(
-  list('users', [list('txs', [{ name: 'amount' }])]),
-);
+const usersTxsAmountProjection = projection(usersTxs('users'));
 
 const usersTxsPath: FlattenNodePathSegment[] = [
   { Field: 'users' },
@@ -526,12 +531,16 @@ describe('@fromContext', () => {
           ],
         },
         projection(
-          list('users', [
-            {
-              name: 'wrapper',
-              selections: [list('txs', [{ name: 'amount' }])],
-            },
-          ]),
+          object(
+            'users',
+            'User',
+            [
+              object('wrapper', 'Wrapper', [
+                object('txs', 'Transaction', [scalar('amount')], 1),
+              ]),
+            ],
+            1,
+          ),
         ),
       ),
       '{ users { wrapper { txs { amount } } } }',
@@ -583,10 +592,13 @@ describe('@fromContext', () => {
             },
           ],
         },
-        projection({
-          name: 'account',
-          selections: [list('txs', [{ name: 'fromInterface' }])],
-        }),
+        projection(
+          object(
+            'account',
+            ['Other', 'User'],
+            [object('txs', 'Transaction', [scalar('fromInterface')], 1)],
+          ),
+        ),
       ),
       '{ account { txs { fromInterface } } }',
       ({ query }) =>
@@ -837,10 +849,7 @@ describe('@fromContext', () => {
         ],
       },
       // `{ users { txs { amount } } secondUsers { txs { amount } } }`
-      projection: projection(
-        list('users', [list('txs', [{ name: 'amount' }])]),
-        list('secondUsers', [list('txs', [{ name: 'amount' }])]),
-      ),
+      projection: projection(usersTxs('users'), usersTxs('secondUsers')),
     };
 
     it('sends one wave with the original operation', async () => {
@@ -1140,15 +1149,13 @@ describe('@fromContext', () => {
               },
             ],
           },
-          projection: projection({
-            name: 'viewer',
-            selections: [
-              {
-                ...list('txs', [{ name: 'fromUnion' }]),
-                parentTypes: ['Other', 'User'],
-              },
-            ],
-          }),
+          projection: projection(
+            object(
+              'viewer',
+              ['Other', 'User'],
+              [object('txs', 'Transaction', [scalar('fromUnion')], 1)],
+            ),
+          ),
         },
         '{ viewer { ... on User { txs { fromUnion } } ... on Other { txs { fromUnion } } } }',
         ({ query }) =>
