@@ -77,7 +77,8 @@ afterAll(() => {
   server.close();
 });
 
-describe('createUndiciFetch', () => {
+// bun's undici shim lacks parts of the api, and the gateway never uses this fetch under bun
+describe.skipIf('Bun' in globalThis)('createUndiciFetch', () => {
   it('sends the method, headers and body, and answers like fetch', async () => {
     const res = await fetch(`${url}/json`, {
       method: 'POST',
