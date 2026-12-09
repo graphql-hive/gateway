@@ -240,8 +240,7 @@ function toExecutionResult(
   { projection }: QueryPlan,
 ): ExecutionResult {
   const fields = getProjectedFields(projection);
-  // without the paths first, only a missing non-null field needs them for its error, then the
-  // response is projected again with them
+  // track paths only when a missing non-null field needs an error location
   executionContext.missedNonNullField = false;
   let data = projectObject(
     executionContext.data,
@@ -418,7 +417,7 @@ interface PreparedEntityReuse {
 }
 
 function prepareEntityReuse(node: object): PreparedEntityReuse | undefined {
-  // only with the planner's `entityReuse` option, the planner types don't have it
+  // planners with entity reuse can attach metadata to entity fetches and batch aliases
   const reuse = (node as { entityReuse?: EntityReuse }).entityReuse;
   return reuse
     ? {
@@ -921,15 +920,15 @@ function relocateToEntities(
   error: GraphQLError,
   collected: CollectedEntities,
   range: RepresentationRange,
-): GraphQLError[] {
-  const relocated: GraphQLError[] = [];
+  relocated: GraphQLError[],
+): void {
+  // append directly because the entity list can exceed the argument limit for spread
   for (let position = 0; position < collected.indexes.length; position++) {
     const index = collected.indexes[position]!;
     if (index >= range.start && index < range.end) {
       relocated.push(relocatedError(error, getEntityPath(collected, position)));
     }
   }
-  return relocated;
 }
 
 /** The paths of the entities that sent the representation `index`. */
@@ -1077,16 +1076,12 @@ function collectEntities(
     subgraphKeys && Object.hasOwn(subgraphKeys, entity.__typename)
       ? subgraphKeys[entity.__typename]
       : undefined;
-  // once anything failed, a value in the response might be a `null` from the error, so the
-  // subgraph is asked like the router does
+  // a response with errors can contain nulls that aren't safe to reuse
   const reusable =
     reuse && !errors.length
       ? indexReusableEntities(data, reuse, requires, possibleTypes, keysOf)
       : undefined;
-  // with flat requires the representation of an entity only depends on its typename and the
-  // values of its required fields, so an entity like one seen before is resolved by those alone,
-  // without projecting and serializing it again. Not with context groups or reuse, they need
-  // more than the representation
+  // flat requires identify duplicates directly unless context or reuse also needs the representation
   const flat = !names.length && !reusable ? flatRequires : null;
   // the index of the representation of the entities with the same key, -1 when not sent
   const indexByEntityKey = new Map<string, number>();
@@ -1707,7 +1702,7 @@ function normalizeBatchFetchErrors(
     const entityIndex = errorPath[1];
     if (entityIndex === undefined) {
       // the whole aliased _entities field failed, so every entity in it failed
-      relocated.push(...relocateToEntities(error, aliasContext, range));
+      relocateToEntities(error, aliasContext, range, relocated);
       continue;
     }
     if (typeof entityIndex !== 'number') {
@@ -2452,7 +2447,7 @@ function normalizeFetchErrors(
         entityIndexPosition === errorPath.length - 1
       ) {
         // the whole _entities field failed, so every entity in the fetch failed
-        relocated.push(...relocateToEntities(error, collected, range));
+        relocateToEntities(error, collected, range, relocated);
         continue;
       }
       if (entityIndexPosition !== -1) {
@@ -2732,7 +2727,7 @@ interface ProjectedField extends ProjectionField {
   responseKey: string;
   /** Whether `Object.prototype` has the response key, so reading it needs an own check. */
   inheritedKey: boolean;
-  projectedSelections: ProjectedField[] | undefined;
+  selections?: ProjectedField[];
 }
 
 function prepareProjectedFields(fields: ProjectionField[]): ProjectedField[] {
@@ -2742,9 +2737,8 @@ function prepareProjectedFields(fields: ProjectionField[]): ProjectedField[] {
       ...field,
       responseKey,
       inheritedKey: responseKey in Object.prototype,
-      projectedSelections: field.selections
-        ? prepareProjectedFields(field.selections)
-        : undefined,
+      // compile nested fields too so each response key is resolved once per plan
+      selections: field.selections && prepareProjectedFields(field.selections),
     };
   });
 }
@@ -2897,7 +2891,7 @@ function projectValue(
   const object = value as Record<string, unknown>;
   return projectObject(
     object,
-    field.projectedSelections!,
+    field.selections,
     typeof object['__typename'] === 'string'
       ? object['__typename']
       : getFieldTypeName(executionContext, parentTypeName, field.name),
@@ -3048,7 +3042,7 @@ function projectRequiresValue(
 
 /** What the requires selections that apply to an object found in it. */
 interface AppliedRequires {
-  /** The projected fields, without `__typename`. */
+  /** The projected fields, including any type name supplied by the caller. */
   result: Record<string, unknown>;
   /** Whether `__typename` is selected. */
   typename: boolean;

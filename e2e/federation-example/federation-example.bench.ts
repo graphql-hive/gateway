@@ -9,10 +9,16 @@ import { fetch } from '@whatwg-node/fetch';
 import { expect, test } from 'vitest';
 
 test('Gateway', async ({ bench }) => {
-  const { gateway, service: _service } = createTenv(__dirname);
+  const { fs, gateway, service: _service } = createTenv(__dirname);
   const example = createExampleSetup(__dirname, 1000);
 
   const supergraph = await example.supergraph();
+  const routerEnv = { FORK: 1, NODE_ENV: 'production', HIVE_ROUTER_RUNTIME: 1 };
+  // scope the opt-in to one gateway process through the CLI config
+  const reuseConfig = await fs.tempfile(
+    'gateway.config.mjs',
+    'export const gatewayConfig = { entityReuse: true };',
+  );
 
   const gateways: Record<string, Gateway | Service> = {
     // TODO: tests are failing for whatever reason
@@ -26,16 +32,20 @@ test('Gateway', async ({ bench }) => {
       env: {
         FORK: 1,
         NODE_ENV: 'production',
+        HIVE_ROUTER_RUNTIME: 0,
       },
     }),
     'Hive Gateway w/ Hive Router Query Planner': await gateway({
       supergraph,
-      env: {
-        FORK: 1,
-        NODE_ENV: 'production',
-        HIVE_ROUTER_RUNTIME: 1,
-      },
+      env: routerEnv,
     }),
+    'Hive Gateway w/ Hive Router Query Planner and Entity Reuse': await gateway(
+      {
+        supergraph,
+        args: ['--config-path', reuseConfig],
+        env: routerEnv,
+      },
+    ),
   };
 
   const benches = [];

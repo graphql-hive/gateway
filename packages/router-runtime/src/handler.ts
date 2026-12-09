@@ -102,7 +102,7 @@ export async function unifiedGraphHandler(
   // the planner validates the limits and throws on invalid ones
   let plannerOptions:
     | (QueryPlannerOptions & {
-        /** Plans `entityReuse` on the fetches, see `executeQueryPlan`. */
+        /** Allows compatible planners to emit entity reuse metadata for fetches. */
         entityReuse?: boolean;
       })
     | undefined;
@@ -135,12 +135,7 @@ export async function unifiedGraphHandler(
     createDefaultExecutor(supergraphSchema),
   );
 
-  // Scoping the key by the supergraph itself means a schema reload (or a
-  // redeploy pointing at a new supergraph) naturally stops reusing old plans,
-  // without needing to explicitly invalidate anything in the shared cache.
-  // the planner version keeps plans of other versions out, their shape may differ.
-  // plans carry the alias limits and the entity reuse they were planned with, so gateways with
-  // other options can't share them either
+  // plans are only shareable across matching schemas, planner versions, and planner options
   const remotePlanCacheKeyPrefix = opts.cache
     ? `hive-gateway:query-plan:${QUERY_PLANNER_VERSION}:${await sha256(supergraphSdl)}:${await sha256(
         JSON.stringify([
@@ -246,8 +241,7 @@ export async function unifiedGraphHandler(
         return queryPlan;
       },
       (err) => {
-        // a failed plan, like one aborted by the request that asked for it first, is planned
-        // again for the next request
+        // let another request retry if planning fails or is aborted
         operationCache.delete(memoryCacheKey);
         throw err;
       },
@@ -256,8 +250,7 @@ export async function unifiedGraphHandler(
     return plan;
   }
 
-  // a subgraph's transforms never change, so they're looked up once per subgraph instead of
-  // finding the subgraph by name on every request. `null` when it has none
+  // cache each subgraph's transforms, including empty lookups, for this schema
   const transformsBySubgraph = new Map<
     string,
     NonNullable<SubschemaConfig['transforms']> | null
@@ -268,10 +261,8 @@ export async function unifiedGraphHandler(
   ) {
     let transforms = transformsBySubgraph.get(subgraphName);
     if (transforms === undefined) {
-      transforms = getSubschema(subgraphName).transforms || null;
-      if (!transforms?.length) {
-        transforms = null;
-      }
+      const { transforms: configured } = getSubschema(subgraphName);
+      transforms = configured?.length ? configured : null;
       transformsBySubgraph.set(subgraphName, transforms);
     }
     return transforms
@@ -284,8 +275,7 @@ export async function unifiedGraphHandler(
       : opts.onSubgraphExecute(subgraphName, executionRequest);
   }
 
-  // without `@pubsubOperation` or `@pubsubPublish` fields every request goes straight to the
-  // subgraph, without wrapping it in the pubsub handling
+  // only wrap subgraph execution if the schema uses pubsub directives
   const onSubgraphExecute =
     pubsubOperationMetadataMap.size || pubsubPublishMetadataMap.size
       ? (subgraphName: string, executionRequest: ExecutionRequest) =>
@@ -321,7 +311,7 @@ export async function unifiedGraphHandler(
       if (isIntrospection(executionRequest.document)) {
         return defaultExecutor(executionRequest);
       }
-      // Prepare pubsub metadata for this request
+      // expose the plan to request consumers, such as the query plan plugin
       return handleMaybePromise(
         () => planDocument(executionRequest),
         (queryPlan) => {

@@ -1,84 +1,63 @@
 import { ApolloGateway } from '@apollo/gateway';
 import { ApolloServer } from '@apollo/server';
 import { startStandaloneServer } from '@apollo/server/standalone';
-import { createExampleSetup, createTenv, Gateway } from '@internal/e2e';
+import { createExampleSetup, createTenv } from '@internal/e2e';
 import { benchConfig } from '@internal/testing';
 import { fetch } from '@whatwg-node/fetch';
-import { bench, describe, expect } from 'vitest';
+import { expect, test } from 'vitest';
 
-describe('Gateway', async () => {
+test('Gateway', async ({ bench, onTestFinished }) => {
   const { gateway, fs } = createTenv(__dirname);
   const example = createExampleSetup(__dirname);
-
   const supergraph = await example.supergraph();
   const supergraphSdl = await fs.read(supergraph);
 
-  let apolloGw: ApolloServer;
-  let apolloGwUrl: string;
-  let ctrl: AbortController;
-  bench(
-    'Apollo Gateway',
-    async () => {
-      const res = await fetch(`${apolloGwUrl}/graphql`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: example.query,
-        }),
-        signal: ctrl.signal,
-      });
-      const data = await res.json();
-      expect(data).toEqual({
-        data: expect.any(Object),
-      });
-    },
-    {
-      async setup() {
-        ctrl = new AbortController();
-        apolloGw = new ApolloServer({
-          gateway: new ApolloGateway({
-            supergraphSdl,
-          }),
-        });
-        const { url } = await startStandaloneServer(apolloGw, {
-          listen: { port: 0 },
-        });
-        apolloGwUrl = url;
-      },
-      teardown() {
-        ctrl.abort();
-        return apolloGw.stop();
-      },
-      ...benchConfig,
-    },
+  const apolloGw = new ApolloServer({
+    gateway: new ApolloGateway({ supergraphSdl }),
+  });
+  const { url } = await startStandaloneServer(apolloGw, {
+    listen: { port: 0 },
+  });
+  onTestFinished(() => apolloGw.stop());
+
+  const apolloBench = bench('Apollo Gateway', async () => {
+    const res = await fetch(`${url}/graphql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: example.query }),
+    });
+    expect(await res.json()).toEqual({ data: expect.any(Object) });
+  });
+
+  // set entity reuse in the config for just the opt-in gateway process
+  const reuseConfig = await fs.tempfile(
+    'gateway.config.mjs',
+    'export const gatewayConfig = { entityReuse: true };',
+  );
+  const env = { NODE_ENV: 'production', JIT: 'true' };
+  const gateways = {
+    'Hive Gateway': await gateway({
+      supergraph,
+      args: ['--jit'],
+      env: { ...env, HIVE_ROUTER_RUNTIME: 0 },
+    }),
+    'Hive Gateway With Hive Router Runtime': await gateway({
+      supergraph,
+      args: ['--jit'],
+      env: { ...env, HIVE_ROUTER_RUNTIME: 1 },
+    }),
+    'Hive Gateway With Hive Router Runtime and Entity Reuse': await gateway({
+      supergraph,
+      args: ['--jit', '--config-path', reuseConfig],
+      env: { ...env, HIVE_ROUTER_RUNTIME: 1 },
+    }),
+  };
+  const hiveBenches = Object.entries(gateways).map(([name, gw]) =>
+    bench(name, async () => {
+      const res = await gw.execute({ query: example.query });
+      expect(res).toEqual(example.result);
+    }),
   );
 
-  let hiveGw: Gateway;
-  bench(
-    'Hive Gateway',
-    async () => {
-      const res = await hiveGw.execute({
-        query: example.query,
-      });
-      expect(res).toEqual(example.result);
-    },
-    {
-      async setup() {
-        hiveGw = await gateway({
-          supergraph,
-          args: ['--jit'],
-          env: {
-            NODE_ENV: 'production',
-            JIT: 'true',
-          },
-        });
-      },
-      async teardown() {
-        return hiveGw[Symbol.asyncDispose]();
-      },
-      ...benchConfig,
-    },
-  );
+  await bench.compare(apolloBench, ...hiveBenches, benchConfig);
 });

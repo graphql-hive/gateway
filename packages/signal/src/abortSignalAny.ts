@@ -1,13 +1,10 @@
 import { controllerInSignalSy, isNode, signalRegistry } from './utils';
 
-/**
- * The signals every signal made by {@link abortSignalAny} follows, weakly so it doesn't keep
- * them alive.
- */
-const followedSignals = new WeakMap<AbortSignal, WeakRef<AbortSignal>[]>();
-
-/** What removes the listeners of a signal made by {@link abortSignalAny} from its signals. */
-const disposers = new WeakMap<AbortSignal, () => void>();
+/** Tracks the sources and listener cleanup of each combination without retaining the sources. */
+const combinations = new WeakMap<
+  AbortSignal,
+  { sources: WeakRef<AbortSignal>[]; dispose(): void }
+>();
 
 /**
  * Stops a signal created by {@link abortSignalAny} from following its sources. Dispose it when
@@ -16,7 +13,7 @@ const disposers = new WeakMap<AbortSignal, () => void>();
  */
 export function disposeAbortSignal(signal: AbortSignal | undefined): void {
   if (signal) {
-    disposers.get(signal)?.();
+    combinations.get(signal)?.dispose();
   }
 }
 
@@ -27,7 +24,7 @@ export function disposeAbortSignal(signal: AbortSignal | undefined): void {
 function withoutFollowedSignals(signals: AbortSignal[]): AbortSignal[] {
   const followed = new Set<AbortSignal>();
   const follow = (signal: AbortSignal) => {
-    for (const ref of followedSignals.get(signal) ?? []) {
+    for (const ref of combinations.get(signal)?.sources ?? []) {
       const source = ref.deref();
       if (source && !followed.has(source)) {
         followed.add(source);
@@ -38,10 +35,12 @@ function withoutFollowedSignals(signals: AbortSignal[]): AbortSignal[] {
   for (const signal of signals) {
     follow(signal);
   }
+  // keep input order for abort reasons and reuse the set to skip duplicates
   const kept: AbortSignal[] = [];
   for (const signal of signals) {
-    if (!followed.has(signal) && !kept.includes(signal)) {
+    if (!followed.has(signal)) {
       kept.push(signal);
+      followed.add(signal);
     }
   }
   return kept;
@@ -112,11 +111,6 @@ export function abortSignalAny(
       signalRef,
     );
   }
-  followedSignals.set(
-    ctrl.signal,
-    eventListenerPairs.map(([signalRef]) => signalRef),
-  );
-
   let disposed = false;
   function dispose() {
     if (disposed) {
@@ -125,9 +119,8 @@ export function abortSignalAny(
     disposed = true;
     const signal = ctrlRef.deref()?.signal;
     if (signal) {
-      // it doesn't follow them anymore
-      followedSignals.delete(signal);
-      disposers.delete(signal);
+      // a disposed combination doesn't replace any of its sources
+      combinations.delete(signal);
       signal.removeEventListener('abort', dispose);
       signalRegistry!.unregister(signal);
       // @ts-expect-error
@@ -140,7 +133,10 @@ export function abortSignalAny(
   }
 
   // cleanup when the user is done with it, see `disposeAbortSignal`
-  disposers.set(ctrl.signal, dispose);
+  combinations.set(ctrl.signal, {
+    sources: eventListenerPairs.map(([signalRef]) => signalRef),
+    dispose,
+  });
   // cleanup when aborted
   ctrl.signal.addEventListener('abort', dispose);
   // cleanup when GCed (Node always provides FinalizationRegistry)

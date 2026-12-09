@@ -57,7 +57,7 @@ export function getLazyFactory<T extends (...args: any) => any>(
   } as T;
 }
 
-/** Runs the subgraph request through its subschema's `transforms`, there must be some. */
+/** Applies the subschema's transforms to the request and its result. */
 export function onSubgraphExecuteWithTransforms(
   subgraphName: string,
   executionRequest: ExecutionRequest,
@@ -81,7 +81,9 @@ export function onSubgraphExecuteWithTransforms(
   return handleMaybePromiseMaybeAsyncIterable(
     () => onSubgraphExecute(subgraphName, executionRequest),
     (executionResult: ExecutionResult) => {
-      for (const transform of transforms.toReversed()) {
+      // unwind the request transforms without allocating a reversed copy for every result
+      for (let i = transforms.length - 1; i >= 0; i--) {
+        const transform = transforms[i]!;
         if (transform.transformResult) {
           executionResult = transform.transformResult(
             executionResult,
