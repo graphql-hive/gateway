@@ -306,6 +306,20 @@ export interface GatewayConfigSupergraph<
   maxAliasesPerRequest?: number | Record<string, number>;
 
   /**
+   * Copies entities an earlier fetch already put in the response, instead of asking a subgraph
+   * for them again, like Hive Router's `traffic_shaping.entity_reuse`. An entity fetch leaves out
+   * the entities it can copy, and a fetch with nothing left to ask for isn't sent at all.
+   *
+   * This option requires the Hive Router runtime (`@graphql-hive/router-runtime`) and a query
+   * planner that emits entity reuse metadata. The runtime does not reuse entities after a fetch
+   * error or when a representation field is missing or null. The planner excludes mutations and
+   * fields available to a subgraph only through `@provides`.
+   *
+   * @default false
+   */
+  entityReuse?: boolean;
+
+  /**
    * Gracefully reload the supergraph by letting in-flight operations finish on
    * the previous schema generation instead of aborting them. Disabled by
    * default (previous generation is disposed immediately on reload).

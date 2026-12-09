@@ -1,6 +1,53 @@
 import { controllerInSignalSy, isNode, signalRegistry } from './utils';
 
 /**
+ * The signals every signal made by {@link abortSignalAny} follows, weakly so it doesn't keep
+ * them alive.
+ */
+const followedSignals = new WeakMap<AbortSignal, WeakRef<AbortSignal>[]>();
+
+/** What removes the listeners of a signal made by {@link abortSignalAny} from its signals. */
+const disposers = new WeakMap<AbortSignal, () => void>();
+
+/**
+ * Stops a signal created by {@link abortSignalAny} from following its sources. Dispose it when
+ * all consumers are done, so long-lived sources do not accumulate listeners. The combination can
+ * return an input signal, so do not dispose a result you do not own. Native signals are unaffected.
+ */
+export function disposeAbortSignal(signal: AbortSignal | undefined): void {
+  if (signal) {
+    disposers.get(signal)?.();
+  }
+}
+
+/**
+ * The signals without duplicates and without the ones another of them already follows, which
+ * would abort it anyway. Like the same signal passed twice, or a signal and one combined from it.
+ */
+function withoutFollowedSignals(signals: AbortSignal[]): AbortSignal[] {
+  const followed = new Set<AbortSignal>();
+  const follow = (signal: AbortSignal) => {
+    for (const ref of followedSignals.get(signal) ?? []) {
+      const source = ref.deref();
+      if (source && !followed.has(source)) {
+        followed.add(source);
+        follow(source);
+      }
+    }
+  };
+  for (const signal of signals) {
+    follow(signal);
+  }
+  const kept: AbortSignal[] = [];
+  for (const signal of signals) {
+    if (!followed.has(signal) && !kept.includes(signal)) {
+      kept.push(signal);
+    }
+  }
+  return kept;
+}
+
+/**
  * Memory safe ponyfill of `AbortSignal.any`. In Node environments, the native
  * `AbortSignal.any` seems to be leaky and can lead to subtle memory leaks over
  * a larger period of time.
@@ -11,6 +58,9 @@ import { controllerInSignalSy, isNode, signalRegistry } from './utils';
 export function abortSignalAny(
   signals: AbortSignal[],
 ): AbortSignal | undefined {
+  if (signals.length > 1) {
+    signals = withoutFollowedSignals(signals);
+  }
   if (signals.length === 0) {
     // if no signals are passed, return undefined because the abortcontroller
     // wouldnt ever be aborted (should be when GCd, but it's only a waste of memory)
@@ -58,26 +108,39 @@ export function abortSignalAny(
       () =>
         // dispose when all of the signals have been GCed
         !--retainedSignalsCount && dispose(),
-      signal,
+      // a source can be shared by several combinations, each with its own registration
+      signalRef,
     );
   }
+  followedSignals.set(
+    ctrl.signal,
+    eventListenerPairs.map(([signalRef]) => signalRef),
+  );
 
+  let disposed = false;
   function dispose() {
+    if (disposed) {
+      return;
+    }
+    disposed = true;
+    const signal = ctrlRef.deref()?.signal;
+    if (signal) {
+      // it doesn't follow them anymore
+      followedSignals.delete(signal);
+      disposers.delete(signal);
+      signal.removeEventListener('abort', dispose);
+      signalRegistry!.unregister(signal);
+      // @ts-expect-error
+      delete signal[controllerInSignalSy];
+    }
     for (const [signalRef, abort] of eventListenerPairs) {
-      const signal = signalRef.deref();
-      if (signal) {
-        signal.removeEventListener('abort', abort);
-        signalRegistry!.unregister(signal);
-      }
-      const ctrl = ctrlRef.deref();
-      if (ctrl) {
-        signalRegistry!.unregister(ctrl.signal);
-        // @ts-expect-error
-        delete ctrl.signal[controllerInSignalSy];
-      }
+      signalRef.deref()?.removeEventListener('abort', abort);
+      signalRegistry!.unregister(signalRef);
     }
   }
 
+  // cleanup when the user is done with it, see `disposeAbortSignal`
+  disposers.set(ctrl.signal, dispose);
   // cleanup when aborted
   ctrl.signal.addEventListener('abort', dispose);
   // cleanup when GCed (Node always provides FinalizationRegistry)

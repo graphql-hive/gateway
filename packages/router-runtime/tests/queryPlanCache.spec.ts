@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import type { GatewayConfigSupergraph } from '@graphql-hive/gateway-runtime';
 import { createGatewayTester } from '@graphql-hive/gateway-testing';
 import { QueryPlanner } from '@graphql-hive/router-query-planner';
 import type { KeyValueCache } from '@graphql-mesh/types';
@@ -198,7 +199,7 @@ it('does not reuse a query plan cached by another version of the query planner',
   ]);
 });
 
-it('does not share query plans between gateways with different alias limits', async () => {
+it('does not share query plans between gateways with different planner options', async () => {
   const { cache, set } = createMockCache();
   const subgraphs = [
     {
@@ -218,16 +219,24 @@ it('does not share query plans between gateways with different alias limits', as
     },
   ];
 
+  const plannerOptions: Pick<
+    GatewayConfigSupergraph,
+    'maxAliasesPerRequest' | 'entityReuse'
+  >[] = [
+    {},
+    { maxAliasesPerRequest: 10 },
+    { maxAliasesPerRequest: { upstream: 10 } },
+    { maxAliasesPerRequest: { '*': 10, upstream: 2 } },
+    { entityReuse: true },
+  ];
   const keys: string[] = [];
-  for (const maxAliasesPerRequest of <
-    (number | Record<string, number> | undefined)[]
-  >[undefined, 10, { upstream: 10 }, { '*': 10, upstream: 2 }]) {
+  for (const options of plannerOptions) {
     set.mockClear();
     await using gw = createGatewayTester({
       unifiedGraphHandler,
       cache,
       subgraphs,
-      maxAliasesPerRequest,
+      ...options,
     });
     await expect(gw.execute({ query: '{ hello }' })).resolves.toEqual({
       data: { hello: 'world' },
@@ -274,6 +283,40 @@ it('reuses the in-memory query plan for the same document', async () => {
   // the native cache key should not be computed on a plan cache hit
   // https://github.com/graphql-hive/gateway/issues/2655
   expect(computeCacheKey).toHaveBeenCalledTimes(1);
+});
+
+it('plans the document again after its plan failed', async () => {
+  const planAsync = vi.spyOn(QueryPlanner.prototype, 'planAsync');
+  // like a plan aborted by the request that asked for it first
+  planAsync.mockRejectedValueOnce(new Error('The operation was aborted'));
+  await using gw = createGatewayTester({
+    unifiedGraphHandler,
+    subgraphs: [
+      {
+        name: 'upstream',
+        schema: {
+          typeDefs: /* GraphQL */ `
+            type Query {
+              hello: String
+            }
+          `,
+          resolvers: {
+            Query: {
+              hello: () => 'world',
+            },
+          },
+        },
+      },
+    ],
+  });
+
+  await expect(gw.execute({ query: '{ hello }' })).resolves.toMatchObject({
+    errors: [expect.anything()],
+  });
+  await expect(gw.execute({ query: '{ hello }' })).resolves.toEqual({
+    data: { hello: 'world' },
+  });
+  expect(planAsync).toHaveBeenCalledTimes(2);
 });
 
 it('plans concurrent operations', async () => {
