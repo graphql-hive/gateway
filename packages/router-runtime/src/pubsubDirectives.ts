@@ -38,6 +38,36 @@ import {
 import { handleMaybePromiseMaybeAsyncIterable } from './utils';
 
 /**
+ * Mesh Compose rewrites `@pubsubOperation` / `@pubsubPublish` to
+ * `@join__directive(name: "...", args: {...})` on the supergraph. Stitch reads
+ * the promoted form via subgraph extraction; the Router planner looks at the
+ * unified graph and must unwrap `join__directive` itself.
+ */
+function getMeshPubSubDirectiveArgs(
+  fieldDef: Parameters<typeof getDirectiveInExtensions>[0],
+  directiveName: 'pubsubOperation' | 'pubsubPublish',
+): Array<Record<string, any>> | undefined {
+  const direct = getDirectiveInExtensions(fieldDef, directiveName);
+  if (direct?.length) {
+    return asArray(direct) as Array<Record<string, any>>;
+  }
+  const joinDirectives = getDirectiveInExtensions(fieldDef, 'join__directive');
+  if (!joinDirectives?.length) {
+    return undefined;
+  }
+  const fromJoin: Array<Record<string, any>> = [];
+  for (const join of asArray(joinDirectives) as Array<{
+    name?: string;
+    args?: Record<string, any>;
+  }>) {
+    if (join?.name === directiveName && join.args) {
+      fromJoin.push(join.args);
+    }
+  }
+  return fromJoin.length ? fromJoin : undefined;
+}
+
+/**
  * @pubsubOperation
  */
 
@@ -131,7 +161,7 @@ export function getPubsubOperationRootFields(
     for (const fieldName in subscriptionFields) {
       const fieldDef = subscriptionFields[fieldName];
       if (fieldDef) {
-        const pubsubOperations = getDirectiveInExtensions(
+        const pubsubOperations = getMeshPubSubDirectiveArgs(
           fieldDef,
           'pubsubOperation',
         );
@@ -453,7 +483,7 @@ export function getPubsubPublishMetadata(
       for (const fieldName in fields) {
         const fieldDef = fields[fieldName];
         if (fieldDef) {
-          const pubsubPublishes = getDirectiveInExtensions(
+          const pubsubPublishes = getMeshPubSubDirectiveArgs(
             fieldDef,
             'pubsubPublish',
           );

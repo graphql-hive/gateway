@@ -1,8 +1,8 @@
 import { setTimeout } from 'node:timers/promises';
 import { createTenv, dockerHostName } from '@internal/e2e';
-import { usingHiveRouterRuntime } from '~internal/env';
 import { connect as natsConnect } from '@nats-io/transport-node';
 import { fetch } from '@whatwg-node/fetch';
+import { usingHiveRouterRuntime } from '~internal/env';
 import { createClient } from 'graphql-sse';
 import { beforeAll, expect, it } from 'vitest';
 
@@ -173,9 +173,7 @@ it('should send a payload from a mutation to another gateway using NATS', async 
   expect(msg).toMatchObject({
     data: {
       newProduct: {
-        name: usingHiveRouterRuntime()
-          ? 'Roomba X60'
-          : `Roomba X${createdId}`,
+        name: usingHiveRouterRuntime() ? 'Roomba X60' : `Roomba X${createdId}`,
         price: 100,
       },
     },

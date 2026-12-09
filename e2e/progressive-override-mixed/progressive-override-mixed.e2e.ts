@@ -1,5 +1,4 @@
 import { createTenv } from '@internal/e2e';
-import { usingHiveRouterRuntime } from '~internal/env';
 import { describe, expect, it } from 'vitest';
 
 describe('Progressive Override', () => {
