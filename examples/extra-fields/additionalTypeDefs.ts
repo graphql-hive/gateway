@@ -6,12 +6,10 @@ export const additionalTypeDefs = /* GraphQL */ `
     )
 
   extend type Foo {
-    bar: Bar
-      @resolveTo(subgraph: "bar", coordinate: "Query.bar")
+    bar: Bar @resolveTo(subgraph: "bar", coordinate: "Query.bar")
   }
 
   extend type Bar {
-    foo: Foo
-      @resolveTo(subgraph: "foo", coordinate: "Query.foo")
+    foo: Foo @resolveTo(subgraph: "foo", coordinate: "Query.foo")
   }
 `;
