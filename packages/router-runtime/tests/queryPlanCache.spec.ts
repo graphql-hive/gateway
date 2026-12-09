@@ -4,7 +4,7 @@ import { createGatewayTester } from '@graphql-hive/gateway-testing';
 import { QueryPlanner } from '@graphql-hive/router-query-planner';
 import type { KeyValueCache } from '@graphql-mesh/types';
 import { afterEach, expect, it, vi } from 'vitest';
-import { unifiedGraphHandler } from '../src/index';
+import { createUnifiedGraphHandler, unifiedGraphHandler } from '../src/index';
 
 // __filename instead of import.meta.url, jest runs the tests as commonjs
 const { version: queryPlannerVersion } = createRequire(__filename)(
@@ -219,10 +219,10 @@ it('does not share query plans between gateways with different planner options',
     },
   ];
 
-  const plannerOptions: Pick<
-    GatewayConfigSupergraph,
-    'maxAliasesPerRequest' | 'entityReuse'
-  >[] = [
+  const plannerOptions: {
+    maxAliasesPerRequest?: GatewayConfigSupergraph['maxAliasesPerRequest'];
+    entityReuse?: boolean;
+  }[] = [
     {},
     { maxAliasesPerRequest: 10 },
     { maxAliasesPerRequest: { upstream: 10 } },
@@ -230,13 +230,14 @@ it('does not share query plans between gateways with different planner options',
     { entityReuse: true },
   ];
   const keys: string[] = [];
-  for (const options of plannerOptions) {
+  for (const { entityReuse, maxAliasesPerRequest } of plannerOptions) {
     set.mockClear();
     await using gw = createGatewayTester({
-      unifiedGraphHandler,
+      // vary the router's cache key independently of the gateway's alias limits
+      unifiedGraphHandler: createUnifiedGraphHandler({ entityReuse }),
       cache,
       subgraphs,
-      ...options,
+      maxAliasesPerRequest,
     });
     await expect(gw.execute({ query: '{ hello }' })).resolves.toEqual({
       data: { hello: 'world' },

@@ -4,6 +4,7 @@ import type {
 } from '@graphql-hive/router-query-planner';
 import {
   handleFederationSupergraph,
+  type UnifiedGraphHandler,
   type UnifiedGraphHandlerOpts,
   type UnifiedGraphHandlerResult,
 } from '@graphql-mesh/fusion-runtime';
@@ -84,8 +85,26 @@ function cacheQueryPlan(
   }
 }
 
-export async function unifiedGraphHandler(
-  opts: UnifiedGraphHandlerOpts & { entityReuse?: boolean },
+export function createUnifiedGraphHandler({
+  entityReuse,
+}: {
+  /**
+   * Copies eligible entity fields from earlier fetches to avoid redundant subgraph requests.
+   * Requires a query planner that emits entity reuse metadata.
+   *
+   * @default false
+   */
+  entityReuse?: boolean;
+} = {}): UnifiedGraphHandler {
+  // keep the same router options each time the handler loads a schema
+  return (opts) => handleUnifiedGraph(opts, entityReuse);
+}
+
+export const unifiedGraphHandler = createUnifiedGraphHandler();
+
+async function handleUnifiedGraph(
+  opts: UnifiedGraphHandlerOpts,
+  entityReuse: boolean | undefined,
 ): Promise<UnifiedGraphHandlerResult> {
   // TODO: should we do it this way? we only need the tools handler to pluck out the subgraphs
   const getSubschema = getLazyFactory(
@@ -115,7 +134,7 @@ export async function unifiedGraphHandler(
   } else if (opts.maxAliasesPerRequest != null) {
     plannerOptions = { maxAliasesPerRequest: opts.maxAliasesPerRequest };
   }
-  if (opts.entityReuse) {
+  if (entityReuse) {
     plannerOptions = { ...plannerOptions, entityReuse: true };
   }
   const queryPlanner = new QueryPlanner(supergraphSdl, plannerOptions);

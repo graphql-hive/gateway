@@ -1,5 +1,5 @@
 import { ApolloGateway, LocalGraphQLDataSource } from '@apollo/gateway';
-import { unifiedGraphHandler } from '@graphql-hive/router-runtime';
+import { createUnifiedGraphHandler } from '@graphql-hive/router-runtime';
 import { createDefaultExecutor } from '@graphql-tools/delegate';
 import { normalizedExecutor } from '@graphql-tools/executor';
 import { getStitchedSchemaFromSupergraphSdl } from '@graphql-tools/federation';
@@ -165,10 +165,10 @@ test('Federation', async ({ bench }) => {
   );
   const routerBenches = [];
   for (const entityReuse of [false, true]) {
-    const { executor } = await unifiedGraphHandler({
+    const handleUnifiedGraph = createUnifiedGraphHandler({ entityReuse });
+    const { executor } = await handleUnifiedGraph({
       unifiedGraph,
       getUnifiedGraphSDL: () => supergraphSdl,
-      entityReuse,
       onSubgraphExecute(name, request) {
         const execute = subgraphExecutors.get(name.toLowerCase());
         if (!execute) {

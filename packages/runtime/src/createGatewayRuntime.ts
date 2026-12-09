@@ -716,16 +716,8 @@ export function createGatewayRuntime<
         );
       }
     }
-    const unifiedGraphHandler = config.unifiedGraphHandler;
     const unifiedGraphManager = new UnifiedGraphManager<GatewayContext>({
-      handleUnifiedGraph:
-        unifiedGraphHandler && config.entityReuse
-          ? (opts) => {
-              // entity reuse is a router option, so pass it straight to the handler
-              const routerOpts = { ...opts, entityReuse: true };
-              return unifiedGraphHandler(routerOpts);
-            }
-          : unifiedGraphHandler,
+      handleUnifiedGraph: config.unifiedGraphHandler,
       getUnifiedGraph: unifiedGraphFetcher.fetch,
       onUnifiedGraphChange(newUnifiedGraph: GraphQLSchema, metadata) {
         setGraphVersionForSchema(newUnifiedGraph, getGraphVersion(metadata));
