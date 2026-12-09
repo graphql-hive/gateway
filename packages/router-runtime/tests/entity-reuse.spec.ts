@@ -1,4 +1,5 @@
 import type { QueryPlan } from '@graphql-hive/router-query-planner';
+import { wantsRawResponse } from '@graphql-tools/executor-common';
 import type { ExecutionRequest, ExecutionResult } from '@graphql-tools/utils';
 import { buildSchema, GraphQLError, parse, print } from 'graphql';
 import { expect, it } from 'vitest';
@@ -184,6 +185,8 @@ function execute(
         ),
       },
       onSubgraphExecute(subgraph, request) {
+        // reuse needs the object path for the whole plan, including its root fetches
+        expect(wantsRawResponse(request)).toBe(false);
         requests.push({
           subgraph,
           query: print(request.document),

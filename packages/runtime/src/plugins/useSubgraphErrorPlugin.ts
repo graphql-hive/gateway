@@ -1,3 +1,4 @@
+import { addRawErrorTransform } from '@graphql-tools/executor-common';
 import { isAsyncIterable } from '@graphql-tools/utils';
 import { GraphQLError } from 'graphql';
 import { GatewayPlugin } from '../types';
@@ -51,6 +52,14 @@ export function useSubgraphErrorPlugin<
               }
             },
           };
+        }
+        // defer error enrichment so successful raw results can stay unparsed
+        if (
+          addRawErrorTransform(result, (error) =>
+            extendError(error, subgraphName),
+          )
+        ) {
+          return;
         }
         if (result.errors) {
           for (const error of result.errors) {
