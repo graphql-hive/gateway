@@ -4,7 +4,7 @@
   "dependencies": {
     "@envelop/core": "^6.0.2",
     "@envelop/operation-field-permissions": "^10.0.3",
-    "@graphql-mesh/compose-cli": "^1.8.4",
+    "@graphql-mesh/compose-cli": "^2.0.0",
     "graphql": "^16.15.0",
     "@graphql-hive/gateway": "^3.0.2"
   },

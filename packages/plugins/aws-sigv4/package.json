@@ -14,7 +14,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-sts": "^3.1173.0",
-    "@graphql-mesh/fusion-runtime": "^2.0.0",
+    "@graphql-mesh/fusion-runtime": "^3.0.4",
     "@whatwg-node/promise-helpers": "^2.0.2",
     "aws4": "1.13.2",
     "tslib": "^2.9.1"

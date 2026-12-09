@@ -2,8 +2,8 @@
   "name": "@e2e/openapi-additional-resolvers",
   "private": true,
   "dependencies": {
-    "@graphql-mesh/compose-cli": "^1.8.4",
-    "@omnigraph/openapi": "^0.112.7",
+    "@graphql-mesh/compose-cli": "^2.0.0",
+    "@omnigraph/openapi": "^0.113.0",
     "graphql": "^17.1.0",
     "moment": "^2.31.0",
     "tslib": "^2.9.1"

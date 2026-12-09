@@ -56,5 +56,5 @@ export function getProxyExecutor<TContext extends Record<string, any>>({
   });
   return function proxyExecutor(executionRequest) {
     return onSubgraphExecute(subgraphName, executionRequest);
-  };
+  } as Executor;
 }

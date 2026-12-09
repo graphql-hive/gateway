@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -47,7 +47,7 @@
   "dependencies": {
     "@graphql-hive/gateway": "workspace:^",
     "@graphql-hive/logger": "workspace:^",
-    "@graphql-mesh/types": "^0.107.3",
+    "@graphql-mesh/types": "^0.108.0",
     "@graphql-tools/utils": "^13.2.2",
     "@whatwg-node/promise-helpers": "^2.0.2",
     "@whatwg-node/server": "^0.13.3",

@@ -60,15 +60,15 @@ const deps = {
     '../../node_modules/@envelop/core/esm/index.js',
   // default transports should be in the container because they're dynamically imported
   'node_modules/@graphql-mesh/transport-common/index':
-    '../../node_modules/@graphql-mesh/transport-common/dist/index.js',
+    '../../node_modules/@graphql-mesh/transport-common/esm/index.js',
   'node_modules/@graphql-mesh/transport-http/index':
-    '../../node_modules/@graphql-mesh/transport-http/dist/index.js',
-  'node_modules/@graphql-mesh/transport-rest/index':
-    '../../node_modules/@graphql-mesh/transport-rest/esm/index.js',
+    '../../node_modules/@graphql-mesh/transport-http/esm/index.js',
+  'node_modules/@graphql-mesh/transport-connect/index':
+    '../../node_modules/@graphql-mesh/transport-connect/esm/index.js',
   'node_modules/@graphql-mesh/transport-ws/index':
-    '../../node_modules/@graphql-mesh/transport-ws/dist/index.js',
+    '../../node_modules/@graphql-mesh/transport-ws/esm/index.js',
   'node_modules/@graphql-mesh/transport-http-callback/index':
-    '../../node_modules/@graphql-mesh/transport-http-callback/dist/index.js',
+    '../../node_modules/@graphql-mesh/transport-http-callback/esm/index.js',
   // security plugins are built-in but are dynamically imported
   'node_modules/@escape.tech/graphql-armor-max-tokens/index':
     '../../node_modules/@escape.tech/graphql-armor-max-tokens/dist/graphql-armor-max-tokens.esm.js',

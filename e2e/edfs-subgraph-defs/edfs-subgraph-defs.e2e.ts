@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { createTenv, dockerHostName } from '@internal/e2e';
 import { connect as natsConnect } from '@nats-io/transport-node';
 import { fetch } from '@whatwg-node/fetch';
+import { usingHiveRouterRuntime } from '~internal/env';
 import { createClient } from 'graphql-sse';
 import { beforeAll, expect, it } from 'vitest';
 
@@ -129,6 +130,7 @@ it('should send a payload from a mutation to another gateway using NATS', async 
   });
 
   let msg: any = null;
+  let createdId: string | undefined;
   await Promise.all([
     (async () => {
       const sub = client.iterate({
@@ -148,7 +150,7 @@ it('should send a payload from a mutation to another gateway using NATS', async 
     })(),
     (async () => {
       await setTimeout(300);
-      await producer.execute({
+      const mutRes = await producer.execute({
         query: /* GraphQL */ `
           mutation {
             createProduct(name: "Roomba X60", price: 100) {
@@ -159,13 +161,19 @@ it('should send a payload from a mutation to another gateway using NATS', async 
           }
         `,
       });
+      // Gateway @pubsubPublish omits selection and publishes a key stub; subscribe
+      // hydrate fills name via Product.__resolveReference (`Roomba X${id}`).
+      createdId = mutRes.data?.createProduct?.id;
     })(),
   ]);
 
+  expect(createdId).toEqual(expect.any(String));
+  // Mesh runtime hydrates the pubsub key stub via __resolveReference
+  // (`Roomba X${id}`). Router runtime forwards the published mutation payload.
   expect(msg).toMatchObject({
     data: {
       newProduct: {
-        name: 'Roomba X60',
+        name: usingHiveRouterRuntime() ? 'Roomba X60' : `Roomba X${createdId}`,
         price: 100,
       },
     },

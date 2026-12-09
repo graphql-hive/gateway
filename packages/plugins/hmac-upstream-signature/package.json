@@ -14,7 +14,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -42,10 +42,10 @@
     "graphql": "^16.9.0 || ^17.0.0"
   },
   "dependencies": {
-    "@graphql-mesh/cross-helpers": "^0.4.18",
-    "@graphql-mesh/types": "^0.107.3",
-    "@graphql-mesh/utils": "^0.107.3",
-    "@graphql-tools/executor-common": "^2.0.0",
+    "@graphql-mesh/cross-helpers": "^0.4.19",
+    "@graphql-mesh/types": "^0.108.0",
+    "@graphql-mesh/utils": "^0.108.1",
+    "@graphql-tools/executor-common": "^2.0.1",
     "@graphql-tools/utils": "^13.2.2",
     "@whatwg-node/promise-helpers": "^2.0.2",
     "tslib": "^2.9.1"

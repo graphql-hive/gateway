@@ -17,7 +17,7 @@ createServer(
               import: ["@key", "@composeDirective"]
             )
             @link(
-              url: "https://the-guild.dev/mesh/v1.0"
+              url: "https://specs.graphql-mesh.dev/pubsub/v0.1"
               import: ["@pubsubOperation", "@pubsubPublish"]
             )
             @composeDirective(name: "@pubsubOperation")
@@ -54,14 +54,19 @@ createServer(
             hello: () => 'world',
           },
           Product: {
-            __resolveReference: (ref) => ({
+            // Mesh v2 EDFS hydrates subscription payloads via entity resolve;
+            // publish is a key stub, so invent fields from the id (same as Mesh e2e).
+            __resolveReference: (ref: { id: string }) => ({
               id: ref.id,
               name: `Roomba X${ref.id}`,
               price: 100,
             }),
           },
           Mutation: {
-            createProduct: (_parent, { name, price }) => ({
+            createProduct: (
+              _parent: unknown,
+              { name, price }: { name: string; price: number },
+            ) => ({
               id: String(Math.floor(Math.random() * 1000)),
               name,
               price,

@@ -283,10 +283,13 @@ export interface GatewayConfigSupergraph<
    * the subgraphs that are not named. Every limit is an integer from 0 to 4294967295, where 0
    * counts as 1. There is no limit by default.
    *
-   * Only the Hive Router runtime (`@graphql-hive/router-runtime`) uses it. Batched entity fetches
-   * are planned to stay within the limit, and a `@fromContext` fetch, which sends one aliased
-   * `_entities` field per group of distinct context values, is split into as many requests as it
-   * takes.
+   * Only the Hive Router runtime (`@graphql-hive/router-runtime`) uses this limit. Mesh /
+   * stitching runtime still executes Federation `@fromContext` (via join
+   * `contextArguments`) but does not split `@fromContext` fetches by alias
+   * budget. On the Router runtime, batched entity fetches are planned to stay
+   * within the limit, and a `@fromContext` fetch, which sends one aliased
+   * `_entities` field per group of distinct context values, is split into as
+   * many requests as it takes.
    *
    * Requests to a subgraph with a limit are not batched (see `__experimental__batchExecution`),
    * because batching would merge the split requests back into one.

@@ -19,23 +19,10 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean };
   Int: { input: number; output: number };
   Float: { input: number; output: number };
-  ObjMap: { input: unknown; output: unknown };
-  _DirectiveExtensions: { input: unknown; output: unknown };
+  join__DirectiveArguments: { input: unknown; output: unknown };
   join__FieldSet: { input: unknown; output: unknown };
   link__Import: { input: unknown; output: unknown };
 };
-
-export enum HttpMethod {
-  Connect = 'CONNECT',
-  Delete = 'DELETE',
-  Get = 'GET',
-  Head = 'HEAD',
-  Options = 'OPTIONS',
-  Patch = 'PATCH',
-  Post = 'POST',
-  Put = 'PUT',
-  Trace = 'TRACE',
-}
 
 export type Mutation = {
   __typename?: 'Mutation';
@@ -217,16 +204,14 @@ export type DirectiveResolverFn<
 export type ResolversTypes = {
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   Float: ResolverTypeWrapper<Scalars['Float']['output']>;
-  HTTPMethod: HttpMethod;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
-  ObjMap: ResolverTypeWrapper<Scalars['ObjMap']['output']>;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   User: ResolverTypeWrapper<User>;
   UsersByIdRequest_Input: UsersByIdRequest_Input;
   UsersByIdResponse: ResolverTypeWrapper<UsersByIdResponse>;
-  _DirectiveExtensions: ResolverTypeWrapper<
-    Scalars['_DirectiveExtensions']['output']
+  join__DirectiveArguments: ResolverTypeWrapper<
+    Scalars['join__DirectiveArguments']['output']
   >;
   join__FieldSet: ResolverTypeWrapper<Scalars['join__FieldSet']['output']>;
   join__Graph: Join__Graph;
@@ -239,13 +224,12 @@ export type ResolversParentTypes = {
   Boolean: Scalars['Boolean']['output'];
   Float: Scalars['Float']['output'];
   Mutation: Record<PropertyKey, never>;
-  ObjMap: Scalars['ObjMap']['output'];
   Query: Record<PropertyKey, never>;
   String: Scalars['String']['output'];
   User: User;
   UsersByIdRequest_Input: UsersByIdRequest_Input;
   UsersByIdResponse: UsersByIdResponse;
-  _DirectiveExtensions: Scalars['_DirectiveExtensions']['output'];
+  join__DirectiveArguments: Scalars['join__DirectiveArguments']['output'];
   join__FieldSet: Scalars['join__FieldSet']['output'];
   link__Import: Scalars['link__Import']['output'];
 };
@@ -259,37 +243,17 @@ export type AdditionalFieldDirectiveResolver<
   Args = AdditionalFieldDirectiveArgs,
 > = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
-export type ExtraSchemaDefinitionDirectiveDirectiveArgs = {
-  directives?: Maybe<Scalars['_DirectiveExtensions']['input']>;
+export type Join__DirectiveDirectiveArgs = {
+  args?: Maybe<Scalars['join__DirectiveArguments']['input']>;
+  graphs?: Maybe<Array<Join__Graph>>;
+  name: Scalars['String']['input'];
 };
 
-export type ExtraSchemaDefinitionDirectiveDirectiveResolver<
+export type Join__DirectiveDirectiveResolver<
   Result,
   Parent,
   ContextType = MeshInContextSDK,
-  Args = ExtraSchemaDefinitionDirectiveDirectiveArgs,
-> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
-
-export type HttpOperationDirectiveArgs = {
-  httpMethod?: Maybe<HttpMethod>;
-  isBinary?: Maybe<Scalars['Boolean']['input']>;
-  jsonApiFields?: Maybe<Scalars['Boolean']['input']>;
-  operationSpecificHeaders?: Maybe<
-    Array<Maybe<Array<Maybe<Scalars['String']['input']>>>>
-  >;
-  path?: Maybe<Scalars['String']['input']>;
-  queryParamArgMap?: Maybe<Scalars['ObjMap']['input']>;
-  queryStringOptions?: Maybe<Scalars['ObjMap']['input']>;
-  queryStringOptionsByParam?: Maybe<Scalars['ObjMap']['input']>;
-  requestBaseBody?: Maybe<Scalars['ObjMap']['input']>;
-  subgraph?: Maybe<Scalars['String']['input']>;
-};
-
-export type HttpOperationDirectiveResolver<
-  Result,
-  Parent,
-  ContextType = MeshInContextSDK,
-  Args = HttpOperationDirectiveArgs,
+  Args = Join__DirectiveDirectiveArgs,
 > = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type Join__EnumValueDirectiveArgs = {
@@ -385,22 +349,6 @@ export type LinkDirectiveResolver<
   Args = LinkDirectiveArgs,
 > = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
-export type TransportDirectiveArgs = {
-  headers?: Maybe<Array<Maybe<Array<Maybe<Scalars['String']['input']>>>>>;
-  kind?: Maybe<Scalars['String']['input']>;
-  location?: Maybe<Scalars['String']['input']>;
-  queryParams?: Maybe<Array<Maybe<Array<Maybe<Scalars['String']['input']>>>>>;
-  queryStringOptions?: Maybe<Scalars['ObjMap']['input']>;
-  subgraph?: Maybe<Scalars['String']['input']>;
-};
-
-export type TransportDirectiveResolver<
-  Result,
-  Parent,
-  ContextType = MeshInContextSDK,
-  Args = TransportDirectiveArgs,
-> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
-
 export type MutationResolvers<
   ContextType = MeshInContextSDK,
   ParentType extends ResolversParentTypes['Mutation'] =
@@ -413,13 +361,6 @@ export type MutationResolvers<
     Partial<MutationUsersByIdsArgs>
   >;
 };
-
-export interface ObjMapScalarConfig extends GraphQLScalarTypeConfig<
-  ResolversTypes['ObjMap'],
-  any
-> {
-  name: 'ObjMap';
-}
 
 export type QueryResolvers<
   ContextType = MeshInContextSDK,
@@ -456,11 +397,11 @@ export type UsersByIdResponseResolvers<
   >;
 };
 
-export interface _DirectiveExtensionsScalarConfig extends GraphQLScalarTypeConfig<
-  ResolversTypes['_DirectiveExtensions'],
+export interface Join__DirectiveArgumentsScalarConfig extends GraphQLScalarTypeConfig<
+  ResolversTypes['join__DirectiveArguments'],
   any
 > {
-  name: '_DirectiveExtensions';
+  name: 'join__DirectiveArguments';
 }
 
 export interface Join__FieldSetScalarConfig extends GraphQLScalarTypeConfig<
@@ -479,23 +420,17 @@ export interface Link__ImportScalarConfig extends GraphQLScalarTypeConfig<
 
 export type Resolvers<ContextType = MeshInContextSDK> = {
   Mutation?: MutationResolvers<ContextType>;
-  ObjMap?: GraphQLScalarType;
   Query?: QueryResolvers<ContextType>;
   User?: UserResolvers<ContextType>;
   UsersByIdResponse?: UsersByIdResponseResolvers<ContextType>;
-  _DirectiveExtensions?: GraphQLScalarType;
+  join__DirectiveArguments?: GraphQLScalarType;
   join__FieldSet?: GraphQLScalarType;
   link__Import?: GraphQLScalarType;
 };
 
 export type DirectiveResolvers<ContextType = MeshInContextSDK> = {
   additionalField?: AdditionalFieldDirectiveResolver<any, any, ContextType>;
-  extraSchemaDefinitionDirective?: ExtraSchemaDefinitionDirectiveDirectiveResolver<
-    any,
-    any,
-    ContextType
-  >;
-  httpOperation?: HttpOperationDirectiveResolver<any, any, ContextType>;
+  join__directive?: Join__DirectiveDirectiveResolver<any, any, ContextType>;
   join__enumValue?: Join__EnumValueDirectiveResolver<any, any, ContextType>;
   join__field?: Join__FieldDirectiveResolver<any, any, ContextType>;
   join__graph?: Join__GraphDirectiveResolver<any, any, ContextType>;
@@ -503,5 +438,4 @@ export type DirectiveResolvers<ContextType = MeshInContextSDK> = {
   join__type?: Join__TypeDirectiveResolver<any, any, ContextType>;
   join__unionMember?: Join__UnionMemberDirectiveResolver<any, any, ContextType>;
   link?: LinkDirectiveResolver<any, any, ContextType>;
-  transport?: TransportDirectiveResolver<any, any, ContextType>;
 };

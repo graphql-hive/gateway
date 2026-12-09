@@ -20,6 +20,8 @@ const inline = [
   /@graphql-hive\/signal/,
   /graphql-yoga/,
   /@whatwg-node\/server/,
+  // npm @envelop/* imports @graphql-hive/logger via package exports (dist/)
+  /@envelop\/.*/,
   // the audit runs its subgraphs with yoga, inline it so that yoga is inlined too
   /@graphql-hive\/federation-gateway-audit/,
 ];

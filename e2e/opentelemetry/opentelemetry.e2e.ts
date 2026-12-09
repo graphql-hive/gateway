@@ -13,6 +13,10 @@ beforeAll(async () => {
   supergraph = await exampleSetup.supergraph();
 });
 
+// Bare `node` loads full OTEL HTTP auto-instrumentation (Hive roots + client
+// POST/tcp). docker / bun / bin gateways emit a smaller span set.
+const fullOtelHttpInstrumentation = gatewayRunner === 'node';
+
 const JAEGER_HOSTNAME =
   gatewayRunner === 'docker' || gatewayRunner === 'bun-docker'
     ? isCI()
@@ -155,8 +159,19 @@ describe('OpenTelemetry', () => {
           expect(relevantTraces.length).toBe(1);
           const relevantTrace = relevantTraces[0];
           expect(relevantTrace).toBeDefined();
+          // Mesh node: 23 with Hive roots + client POST/tcp from instrumentation-http.
+          // Router node: 29 = former 26 (no roots) + POST /graphql + graphql.operation
+          // + inbound auto-instr SERVER POST (also previously dropped by the
+          // OTLP concurrent export limit under SimpleSpanProcessor).
+          // docker/bun/bin: reduced set without full Node HTTP auto-instr.
           expect(relevantTrace!.spans.length).toBe(
-            usingHiveRouterRuntime() ? 18 : 20,
+            usingHiveRouterRuntime()
+              ? fullOtelHttpInstrumentation
+                ? 29
+                : 18
+              : fullOtelHttpInstrumentation
+                ? 23
+                : 14,
           );
 
           const resource = relevantTrace!.processes['p1'];
@@ -225,10 +240,10 @@ describe('OpenTelemetry', () => {
           );
 
           const expectedExecuteChildren = [
-            ['subgraph.execute (accounts)', 2],
-            ['subgraph.execute (products)', 2],
+            ['subgraph.execute (accounts)', usingHiveRouterRuntime() ? 2 : 1],
+            ['subgraph.execute (products)', usingHiveRouterRuntime() ? 2 : 1],
             ['subgraph.execute (inventory)', 1],
-            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 2],
+            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 1],
           ] as const;
 
           for (const [operationName, count] of expectedExecuteChildren) {
@@ -280,7 +295,7 @@ describe('OpenTelemetry', () => {
           const relevantTrace = relevantTraces[0];
           expect(relevantTrace).toBeDefined();
           expect(relevantTrace!.spans.length).toBe(
-            usingHiveRouterRuntime() ? 18 : 20,
+            usingHiveRouterRuntime() ? 18 : 14,
           );
 
           const resource = relevantTrace!.processes['p1'];
@@ -340,10 +355,10 @@ describe('OpenTelemetry', () => {
           );
 
           const expectedExecuteChildren = [
-            ['subgraph.execute (accounts)', 2],
-            ['subgraph.execute (products)', 2],
+            ['subgraph.execute (accounts)', usingHiveRouterRuntime() ? 2 : 1],
+            ['subgraph.execute (products)', usingHiveRouterRuntime() ? 2 : 1],
             ['subgraph.execute (inventory)', 1],
-            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 2],
+            ['subgraph.execute (reviews)', usingHiveRouterRuntime() ? 1 : 1],
           ] as const;
 
           for (const [operationName, count] of expectedExecuteChildren) {
@@ -401,7 +416,9 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace?.spans.length).toBe(3);
+          expect(relevantTrace?.spans.length).toBe(
+            fullOtelHttpInstrumentation ? 4 : 3,
+          );
 
           expect(relevantTrace?.spans).toContainEqual(
             expect.objectContaining({ operationName: 'POST /graphql' }),
@@ -476,7 +493,9 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'POST /graphql'),
           );
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace?.spans.length).toBe(4);
+          expect(relevantTrace?.spans.length).toBe(
+            fullOtelHttpInstrumentation ? 5 : 4,
+          );
 
           expect(relevantTrace?.spans).toContainEqual(
             expect.objectContaining({ operationName: 'POST /graphql' }),
@@ -537,7 +556,9 @@ describe('OpenTelemetry', () => {
             trace.spans.some((span) => span.operationName === 'GET ' + path),
           );
           expect(relevantTrace).toBeDefined();
-          expect(relevantTrace?.spans.length).toBe(1);
+          expect(relevantTrace?.spans.length).toBe(
+            fullOtelHttpInstrumentation ? 2 : 1,
+          );
 
           expect(relevantTrace?.spans).toContainEqual(
             expect.objectContaining({
@@ -608,7 +629,7 @@ describe('OpenTelemetry', () => {
           }
 
           expect(upstreamHttpCalls.length).toBe(
-            usingHiveRouterRuntime() ? 6 : 7,
+            usingHiveRouterRuntime() ? 6 : 4,
           );
 
           for (const call of upstreamHttpCalls) {
