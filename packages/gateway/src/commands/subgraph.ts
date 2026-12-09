@@ -22,7 +22,6 @@ import {
   loadConfig,
 } from '../config';
 import { startServerForRuntime } from '../servers/startServerForRuntime';
-import { withDefaultFetch } from '../undiciFetch';
 import { handleFork } from './handleFork';
 import { handleOpenTelemetryCLIOpts } from './handleOpenTelemetryCLIOpts';
 import { handleReportingConfig } from './handleReportingConfig';
@@ -209,8 +208,6 @@ export async function runSubgraph({ log }: CLIContext, config: SubgraphConfig) {
     return;
   }
 
-  // keep the configured fetch when the operator supplies one
-  config.fetchAPI = withDefaultFetch(config.fetchAPI);
   const runtime = createGatewayRuntime(config);
 
   if (absSchemaPath) {
