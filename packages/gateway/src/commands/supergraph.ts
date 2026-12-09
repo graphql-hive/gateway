@@ -27,7 +27,6 @@ import {
   loadConfig,
 } from '../config';
 import { startServerForRuntime } from '../servers/startServerForRuntime';
-import { withDefaultFetch } from '../undiciFetch';
 import {
   collectByServiceName,
   collectDevServiceSource,
@@ -504,8 +503,6 @@ export async function runSupergraph(
     );
   }
 
-  // keep the configured fetch when the operator supplies one
-  config.fetchAPI = withDefaultFetch(config.fetchAPI);
   const runtime = createGatewayRuntime(config);
 
   if (absSchemaPath) {
