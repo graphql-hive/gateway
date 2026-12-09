@@ -16,7 +16,7 @@
     "graphql-sse": "^2.6.4",
     "graphql-ws": "^6.4.3",
     "ws": "^8.23.0",
-    "@graphql-hive/gateway": "^3.0.1"
+    "@graphql-hive/gateway": "^3.0.2"
   },
   "devDependencies": {
     "tsx": "^4.20.3",
