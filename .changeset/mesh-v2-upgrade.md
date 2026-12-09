@@ -1,3 +1,4 @@
+---
 '@graphql-hive/gateway': minor
 '@graphql-hive/gateway-runtime': minor
 '@graphql-hive/router-runtime': patch
