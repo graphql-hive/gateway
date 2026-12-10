@@ -87,7 +87,7 @@ describe('ResponseTape', () => {
     const tape = new ResponseTape();
     const top = tape.add(encoder.encode(JSON.stringify(value)));
     for (const [key, expected] of Object.entries(value)) {
-      expect(tape.read(tape.member(top, quotedKey(key))), key).toBe(expected);
+      expect(tape.read(tape.member(top, quotedKey(key)))).toBe(expected);
     }
     // merged, the index finds them the same way
     const merged = add(tape, { extra: true });
@@ -242,7 +242,7 @@ describe('ResponseTape', () => {
       '{"data":{]}',
       '[1,]',
     ]) {
-      expect(tape.add(encoder.encode(body)), body).toBe(-1);
+      expect(tape.add(encoder.encode(body))).toBe(-1);
     }
   });
 
@@ -316,7 +316,7 @@ describe('ResponseTape', () => {
           tape.link(first, node);
         }
       }
-      expect(tape.read(first), JSON.stringify(parts)).toEqual(expected);
+      expect(tape.read(first)).toEqual(expected);
     }
   });
 });
