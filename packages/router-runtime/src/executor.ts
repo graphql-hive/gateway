@@ -4133,6 +4133,8 @@ function createWrittenResult(
   }
   Object.defineProperty(result, 'stringify', {
     enumerable: false,
+    configurable: true,
+    writable: true,
     value(toStringify: ExecutionResult) {
       if (toStringify !== result || read) {
         return JSON.stringify(toStringify);

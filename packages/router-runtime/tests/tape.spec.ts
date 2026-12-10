@@ -1,3 +1,4 @@
+import { createGatewayTester } from '@graphql-hive/gateway-testing';
 import type { QueryPlan } from '@graphql-hive/router-query-planner';
 import {
   cloneRawExecutionResult,
@@ -5,9 +6,11 @@ import {
   wantsRawResponse,
 } from '@graphql-tools/executor-common';
 import type { ExecutionResult } from '@graphql-tools/utils';
+import { fakePromise } from '@whatwg-node/promise-helpers';
 import { buildSchema, parse } from 'graphql';
 import { describe, expect, it } from 'vitest';
 import { executeQueryPlan } from '../src/executor';
+import { unifiedGraphHandler } from '../src/index';
 import {
   K_ARR,
   K_OBJ,
@@ -15,6 +18,49 @@ import {
   ResponseTape,
   ResponseWriter,
 } from '../src/tape';
+
+it('shares the written response across deduplicated requests', async () => {
+  const upstream = Promise.withResolvers<void>();
+  const body = '{"data":{"greeting":"h\\u00e9llo"}}';
+  let fetches = 0;
+  await using gateway = createGatewayTester({
+    unifiedGraphHandler,
+    inboundInflightRequestDeduplication: true,
+    subgraphs: [
+      {
+        name: 'greetings',
+        schema: { typeDefs: 'type Query { greeting: String }' },
+        yoga: {
+          plugins: [
+            {
+              async onRequest({ endResponse, fetchAPI }) {
+                fetches++;
+                await upstream.promise;
+                endResponse(
+                  new fetchAPI.Response(body, {
+                    headers: { 'content-type': 'application/json' },
+                  }),
+                );
+              },
+            },
+          ],
+        },
+      },
+    ],
+  });
+
+  const url = 'http://gateway/graphql?query=%7B%20greeting%20%7D';
+  const first = gateway.fetch(url);
+  const second = gateway.fetch(url);
+  await fakePromise(undefined);
+  upstream.resolve();
+
+  const responses = await Promise.all([first, second]);
+  expect(responses.map((response) => response.status)).toEqual([200, 200]);
+  expect(await responses[0]!.text()).toBe(body);
+  expect(await responses[1]!.text()).toBe(body);
+  expect(fetches).toBe(1);
+});
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
