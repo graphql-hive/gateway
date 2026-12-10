@@ -47,7 +47,7 @@
     "@graphql-hive/logger": "workspace:^",
     "@graphql-mesh/cross-helpers": "^0.4.19",
     "@graphql-mesh/types": "^0.108.0",
-    "@graphql-mesh/utils": "^0.108.1",
+    "@graphql-mesh/utils": "^0.108.2",
     "@graphql-tools/utils": "^13.2.2",
     "@graphql-yoga/plugin-prometheus": "^7.2.0",
     "prom-client": "^15.1.3",
