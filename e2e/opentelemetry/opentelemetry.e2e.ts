@@ -19,8 +19,7 @@ const fullOtelHttpInstrumentation = gatewayRunner === 'node';
 
 // the node docker image and the binary send subgraph requests with undici, so
 // the undici auto-instrumentation adds one client span per subgraph fetch
-const undiciClientSpans =
-  gatewayRunner === 'docker' || gatewayRunner === 'bin';
+const undiciClientSpans = gatewayRunner === 'docker' || gatewayRunner === 'bin';
 
 const JAEGER_HOSTNAME =
   gatewayRunner === 'docker' || gatewayRunner === 'bun-docker'
