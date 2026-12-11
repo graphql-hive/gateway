@@ -17,9 +17,10 @@ beforeAll(async () => {
 // POST/tcp). docker / bun / bin gateways emit a smaller span set.
 const fullOtelHttpInstrumentation = gatewayRunner === 'node';
 
-// the node docker image sends subgraph requests with undici, so the undici
-// auto-instrumentation adds one client span per subgraph fetch
-const undiciClientSpans = gatewayRunner === 'docker';
+// the node docker image and the binary send subgraph requests with undici, so
+// the undici auto-instrumentation adds one client span per subgraph fetch
+const undiciClientSpans =
+  gatewayRunner === 'docker' || gatewayRunner === 'bin';
 
 const JAEGER_HOSTNAME =
   gatewayRunner === 'docker' || gatewayRunner === 'bun-docker'
@@ -168,7 +169,7 @@ describe('OpenTelemetry', () => {
           // + inbound auto-instr SERVER POST (also previously dropped by the
           // OTLP concurrent export limit under SimpleSpanProcessor).
           // docker/bun/bin: reduced set without full Node HTTP auto-instr.
-          // node docker: reduced set + undici client spans (6 router, 4 mesh fetches).
+          // node docker/bin: reduced set + undici client spans (6 router, 4 mesh fetches).
           expect(relevantTrace!.spans.length).toBe(
             usingHiveRouterRuntime()
               ? fullOtelHttpInstrumentation
