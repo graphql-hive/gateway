@@ -12,7 +12,8 @@ function log(msg: string) {
 }
 
 createServer((req, res) => {
-  res.writeHead(200, req.headers);
+  // request headers describe the upload, not the response body
+  res.writeHead(200);
   log(`${req.method} ${req.url}\n`);
   log(`headers: ${JSON.stringify(req.headers)}\n`);
 
