@@ -142,7 +142,11 @@ export default defineConfig({
           // (35s in ci), so the test needs way more than the e2e timeout. this just guards hangs
           testTimeout: 10 * 60 * 1000,
           benchmark: {
-            include: ['e2e/**/*.bench.ts'],
+            // run the in-process federation comparison alongside the http benchmarks
+            include: [
+              'bench/federation/federation.bench.ts',
+              'e2e/**/*.bench.ts',
+            ],
           },
         },
       },

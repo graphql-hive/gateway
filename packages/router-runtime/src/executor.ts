@@ -96,6 +96,12 @@ export interface QueryPlanExecutionContext {
     subgraphName: string,
     executionRequest: ExecutionRequest,
   ): MaybePromise<MaybeAsyncIterable<ExecutionResult>>;
+
+  /**
+   * Whether projecting the response without paths found a missing non-null field, whose error
+   * needs its path.
+   */
+  missedNonNullField?: boolean;
 }
 
 export interface EntityRepresentation {
@@ -233,16 +239,29 @@ function toExecutionResult(
   executionContext: QueryPlanExecutionContext,
   { projection }: QueryPlan,
 ): ExecutionResult {
-  const executionResult: ExecutionResult = {
-    // nothing fetched without errors means every field was skipped, which is still `data: {}`
-    // and the fields of failed fetches are null, like in the default executor
-    data: projectObject(
+  const fields = getProjectedFields(projection);
+  // track paths only when a missing non-null field needs an error location
+  executionContext.missedNonNullField = false;
+  let data = projectObject(
+    executionContext.data,
+    fields,
+    projection.rootType,
+    executionContext,
+    null,
+  );
+  if (executionContext.missedNonNullField) {
+    data = projectObject(
       executionContext.data,
-      projection.fields,
+      fields,
       projection.rootType,
       executionContext,
       [],
-    ),
+    );
+  }
+  const executionResult: ExecutionResult = {
+    // nothing fetched without errors means every field was skipped, which is still `data: {}`
+    // and the fields of failed fetches are null, like in the default executor
+    data,
   };
   if (executionContext.errors.length > 0) {
     executionResult.errors = executionContext.errors.map((error) =>
@@ -286,8 +305,126 @@ interface EntityTarget {
   /** The flatten paths to the entities, without duplicates. */
   paths: NormalizedFlattenNodePathSegment[][];
   requires: RequiresSelection[];
+  /** The `requires` when they're flat, see {@link getFlatRequires}. */
+  flatRequires: FlatRequires | null;
   inputRewrites: FetchRewrite[] | undefined;
   context: PreparedContext;
+  reuse: PreparedEntityReuse | undefined;
+}
+
+/**
+ * Requires of scalar fields only, under an inline fragment or not, like the most common
+ * `... on User { __typename id }`. The fields of each fragment, by name.
+ */
+type FlatRequires = { typeCondition: string | undefined; names: string[] }[];
+
+/** The requires as {@link FlatRequires}, `null` when they select any object. */
+function getFlatRequires(requires: RequiresSelection[]): FlatRequires | null {
+  const flat: FlatRequires = [];
+  const fields = (selections: RequiresSelection[]) => {
+    const names: string[] = [];
+    for (const selection of selections) {
+      if (selection.kind !== 'Field' || selection.selections?.length) {
+        return null;
+      }
+      names.push(selection.name);
+    }
+    return names;
+  };
+  for (const selection of requires) {
+    const names =
+      selection.kind === 'InlineFragment'
+        ? fields(selection.selections)
+        : fields([selection]);
+    if (!names) {
+      return null;
+    }
+    flat.push({
+      typeCondition:
+        selection.kind === 'InlineFragment'
+          ? selection.typeCondition
+          : undefined,
+      names,
+    });
+  }
+  return flat;
+}
+
+/**
+ * What the representation of an entity with flat requires depends on: its typename and the
+ * values of the fields that apply to it, read like {@link applyRequires} reads them. Strings are
+ * length prefixed so no value can pass for another. `undefined` when a value isn't a scalar.
+ */
+function getEntityKey(
+  entity: EntityRepresentation,
+  flat: FlatRequires,
+  possibleTypes: PossibleTypes,
+): string | undefined {
+  const typename = entity.__typename;
+  if (typeof typename !== 'string') {
+    return undefined;
+  }
+  let key = `${typename.length}:${typename}`;
+  for (const { typeCondition, names } of flat) {
+    // like `applyRequires`, both directions count
+    if (
+      typeCondition !== undefined &&
+      !satisfiesTypeCondition(possibleTypes, typename, typeCondition) &&
+      !satisfiesTypeCondition(possibleTypes, typeCondition, typename)
+    ) {
+      continue;
+    }
+    for (const name of names) {
+      const value = (entity as Record<string, unknown>)[name];
+      switch (typeof value) {
+        case 'string':
+          key += `s${value.length}:${value}`;
+          break;
+        case 'number':
+          key += `n${value};`;
+          break;
+        case 'boolean':
+          key += value ? 't' : 'f';
+          break;
+        case 'undefined':
+          key += 'u';
+          break;
+        default:
+          if (value !== null) {
+            return undefined;
+          }
+          key += 'z';
+      }
+    }
+  }
+  return key;
+}
+
+/**
+ * Where the entities of a fetch or a batch alias might already be in the response, what the
+ * planner gives with its `entityReuse` option. `sources` are flatten paths to objects of the
+ * entity type, put there by the fetches it waits for. An entity whose representation is the same
+ * as one of those objects' gets the `copy` fields copied from it, instead of being sent.
+ */
+interface EntityReuse {
+  sources: FlattenNodePathSegment[][];
+  copy: RequiresSelection[];
+}
+
+interface PreparedEntityReuse {
+  sources: NormalizedFlattenNodePathSegment[][];
+  copy: RequiresSelection[];
+}
+
+function prepareEntityReuse(node: object): PreparedEntityReuse | undefined {
+  // planners with entity reuse can attach metadata to entity fetches and batch aliases
+  const reuse = (node as { entityReuse?: EntityReuse }).entityReuse;
+  return reuse
+    ? {
+        sources: reuse.sources.map(normalizeFlattenNodePath),
+        copy: reuse.copy,
+      }
+    : undefined;
 }
 
 interface BatchAliasTarget extends EntityTarget {
@@ -391,8 +528,10 @@ const getPlanSchedule = memoize1(function getPlanSchedule(
           target: {
             paths: [path],
             requires: fetchNode.requires ?? [],
+            flatRequires: getFlatRequires(fetchNode.requires ?? []),
             inputRewrites: fetchNode.inputRewrites,
             context: prepareContext(fetchNode),
+            reuse: prepareEntityReuse(fetchNode),
           },
         });
         ids.push({ completes: [fetchNode.id], dependsOn: fetchNode.dependsOn });
@@ -407,8 +546,10 @@ const getPlanSchedule = memoize1(function getPlanSchedule(
             alias,
             paths: alias.paths.map(normalizeFlattenNodePath),
             requires: alias.requires,
+            flatRequires: getFlatRequires(alias.requires),
             inputRewrites: alias.inputRewrites,
             context: prepareContext(alias),
+            reuse: prepareEntityReuse(alias),
           })),
         });
         ids.push({ completes: node.completes, dependsOn: node.dependsOn });
@@ -718,22 +859,89 @@ interface ContextGroup {
   identityToIndex: Map<string, number>;
 }
 
-interface CollectedEntity {
-  entity: EntityRepresentation;
-  path: (string | number)[];
-  /**
-   * The index of the entity's representation in the representations of all groups,
-   * concatenated in group order.
-   */
-  index: number;
-}
-
+/**
+ * The collected entities, as parallel arrays indexed by the entity's position in the collection
+ * order, so there is no object per entity.
+ */
 interface CollectedEntities {
   groups: ContextGroup[];
   /** Where the representations of every group start, plus where the last group ends. */
   offsets: number[];
-  entities: CollectedEntity[];
-  entityPathsByIndex: Map<number, (string | number)[][]>;
+  entities: EntityRepresentation[];
+  /**
+   * The index of every entity's representation in the representations of all groups,
+   * concatenated in group order.
+   */
+  indexes: number[];
+  /**
+   * The path to every entity is its prefix, followed by its list index when it isn't `-1`.
+   * Entities of the same list share the prefix.
+   */
+  pathPrefixes: (string | number)[][];
+  listIndexes: number[];
+}
+
+function getEntityPath(
+  collected: CollectedEntities,
+  position: number,
+): (string | number)[] {
+  const prefix = collected.pathPrefixes[position]!;
+  const listIndex = collected.listIndexes[position]!;
+  return listIndex === -1 ? prefix : [...prefix, listIndex];
+}
+
+/**
+ * The positions of the entities of every representation, as `positions[starts[i]..starts[i+1]]`
+ * for the representation `i`, in collection order. Only errors need it.
+ */
+function getEntityPositionsByIndex(collected: CollectedEntities): {
+  starts: Int32Array;
+  positions: Int32Array;
+} {
+  const { indexes } = collected;
+  const representations = collected.offsets[collected.offsets.length - 1]!;
+  const starts = new Int32Array(representations + 1);
+  for (const index of indexes) {
+    starts[index + 1]!++;
+  }
+  for (let i = 0; i < representations; i++) {
+    starts[i + 1]! += starts[i]!;
+  }
+  const next = starts.slice(0, representations);
+  const positions = new Int32Array(indexes.length);
+  for (let position = 0; position < indexes.length; position++) {
+    positions[next[indexes[position]!]!++] = position;
+  }
+  return { starts, positions };
+}
+
+/** The error at every entity that sent a representation in `range`. */
+function relocateToEntities(
+  error: GraphQLError,
+  collected: CollectedEntities,
+  range: RepresentationRange,
+  relocated: GraphQLError[],
+): void {
+  // append directly because the entity list can exceed the argument limit for spread
+  for (let position = 0; position < collected.indexes.length; position++) {
+    const index = collected.indexes[position]!;
+    if (index >= range.start && index < range.end) {
+      relocated.push(relocatedError(error, getEntityPath(collected, position)));
+    }
+  }
+}
+
+/** The paths of the entities that sent the representation `index`. */
+function getRepresentationPaths(
+  collected: CollectedEntities,
+  byIndex: ReturnType<typeof getEntityPositionsByIndex>,
+  index: number,
+): (string | number)[][] {
+  const paths: (string | number)[][] = [];
+  for (let i = byIndex.starts[index]!; i < byIndex.starts[index + 1]!; i++) {
+    paths.push(getEntityPath(collected, byIndex.positions[i]!));
+  }
+  return paths;
 }
 
 interface BatchAliasPreparedContext extends CollectedEntities {
@@ -852,11 +1060,31 @@ function selectContextValue(
  */
 function collectEntities(
   data: Record<string, any>,
-  { paths, requires, inputRewrites, context }: EntityTarget,
-  { possibleTypes }: QueryPlanExecutionContext,
+  {
+    paths,
+    requires,
+    flatRequires,
+    inputRewrites,
+    context,
+    reuse,
+  }: EntityTarget,
+  { possibleTypes, errors }: QueryPlanExecutionContext,
   subgraphKeys: Record<string, string[][]> | undefined,
 ): CollectedEntities {
   const { names, sources, depths } = context;
+  const keysOf = (entity: EntityRepresentation) =>
+    subgraphKeys && Object.hasOwn(subgraphKeys, entity.__typename)
+      ? subgraphKeys[entity.__typename]
+      : undefined;
+  // a response with errors can contain nulls that aren't safe to reuse
+  const reusable =
+    reuse && !errors.length
+      ? indexReusableEntities(data, reuse, requires, possibleTypes, keysOf)
+      : undefined;
+  // flat requires identify duplicates directly unless context or reuse also needs the representation
+  const flat = !names.length && !reusable ? flatRequires : null;
+  // the index of the representation of the entities with the same key, -1 when not sent
+  const indexByEntityKey = new Map<string, number>();
   const groups: ContextGroup[] = [];
   const groupIndexByValues = new Map<string, number>();
   if (!names.length) {
@@ -914,19 +1142,36 @@ function collectEntities(
     return index;
   }
 
-  const located: {
-    entity: EntityRepresentation;
-    path: (string | number)[];
-    groupIndex: number;
-    indexInGroup: number;
-  }[] = [];
+  const entities: EntityRepresentation[] = [];
+  // the index in the group until the groups are known, then the index in all groups
+  const indexes: number[] = [];
+  const groupIndexes: number[] = [];
+  const pathPrefixes: (string | number)[][] = [];
+  const listIndexes: number[] = [];
   function collect(
     entity: unknown,
-    path: (string | number)[],
+    pathPrefix: (string | number)[],
+    listIndex: number,
     ancestors: object[],
   ) {
     if (!isEntityRepresentation(entity)) {
       return;
+    }
+    const entityKey = flat
+      ? getEntityKey(entity, flat, possibleTypes)
+      : undefined;
+    if (entityKey !== undefined) {
+      const known = indexByEntityKey.get(entityKey);
+      if (known !== undefined) {
+        if (known !== -1) {
+          entities.push(entity);
+          indexes.push(known);
+          groupIndexes.push(0);
+          pathPrefixes.push(pathPrefix);
+          listIndexes.push(listIndex);
+        }
+        return;
+      }
     }
     const groupIndex = resolveGroupIndex(entity, ancestors);
     const group = groups[groupIndex]!;
@@ -934,24 +1179,42 @@ function collectEntities(
       requires,
       entity,
       possibleTypes,
-      subgraphKeys && Object.hasOwn(subgraphKeys, entity.__typename)
-        ? subgraphKeys[entity.__typename]
-        : undefined,
+      keysOf(entity),
     );
     if (!representation) {
+      if (entityKey !== undefined) {
+        indexByEntityKey.set(entityKey, -1);
+      }
       return;
     }
     if (inputRewrites?.length) {
       applyRewrites(representation, inputRewrites, possibleTypes);
     }
-    const identity = stableStringify(representation);
+    const identity = getRepresentationIdentity(representation);
+    if (reusable) {
+      const source = reusable.get(identity);
+      // the planner never reuses with rewrites or context, so the identities are comparable
+      const copied = source && copyFields(source, reuse!.copy, {});
+      if (copied) {
+        // nothing is sent for it, so there are no errors or rewrites to apply
+        deepMerge(entity, copied, undefined);
+        return;
+      }
+    }
     let indexInGroup = group.identityToIndex.get(identity);
     if (indexInGroup == null) {
       indexInGroup = group.representations.length;
       group.identityToIndex.set(identity, indexInGroup);
       group.representations.push(representation);
     }
-    located.push({ entity, path, groupIndex, indexInGroup });
+    if (entityKey !== undefined) {
+      indexByEntityKey.set(entityKey, indexInGroup);
+    }
+    entities.push(entity);
+    indexes.push(indexInGroup);
+    groupIndexes.push(groupIndex);
+    pathPrefixes.push(pathPrefix);
+    listIndexes.push(listIndex);
   }
 
   for (const path of paths) {
@@ -963,12 +1226,14 @@ function collectEntities(
       [],
       [],
       (value, valuePath, ancestors) => {
+        // the path is changed as the traversal goes on, the entities keep a copy
+        const pathPrefix = valuePath.slice();
         if (Array.isArray(value)) {
           for (let index = 0; index < value.length; index++) {
-            collect(value[index], [...valuePath, index], ancestors);
+            collect(value[index], pathPrefix, index, ancestors);
           }
         } else {
-          collect(value, valuePath.slice(), ancestors);
+          collect(value, pathPrefix, -1, ancestors);
         }
       },
     );
@@ -978,18 +1243,190 @@ function collectEntities(
   for (const group of groups) {
     offsets.push(offsets[offsets.length - 1]! + group.representations.length);
   }
-  const entityPathsByIndex = new Map<number, (string | number)[][]>();
-  const entities = located.map(({ entity, path, groupIndex, indexInGroup }) => {
-    const index = offsets[groupIndex]! + indexInGroup;
-    const paths = entityPathsByIndex.get(index);
-    if (paths) {
-      paths.push(path);
-    } else {
-      entityPathsByIndex.set(index, [path]);
+  if (groups.length > 1) {
+    for (let position = 0; position < indexes.length; position++) {
+      indexes[position]! += offsets[groupIndexes[position]!]!;
     }
-    return { entity, path, index };
-  });
-  return { groups, offsets, entities, entityPathsByIndex };
+  }
+  return { groups, offsets, entities, indexes, pathPrefixes, listIndexes };
+}
+
+/**
+ * The key that tells representations apart. A representation of a single scalar key field, the
+ * most common, gets one without serializing it. A representation that is the same as another
+ * but has its fields in another order gets another key and is sent twice, the planner's requires
+ * give the fields of all representations of a fetch the same order.
+ */
+function getRepresentationIdentity(representation: EntityRepresentation) {
+  let field: string | undefined;
+  for (const key in representation) {
+    if (key === '__typename') {
+      continue;
+    }
+    if (field !== undefined) {
+      return serializeRepresentation(representation);
+    }
+    field = key;
+  }
+  if (field !== undefined) {
+    // can't be mistaken for JSON, which starts with `{`
+    const value = representation[field];
+    if (typeof value === 'string') {
+      return `${representation.__typename}\0${field}\0s${value}`;
+    }
+    if (typeof value === 'number') {
+      return `${representation.__typename}\0${field}\0n${value}`;
+    }
+  }
+  return serializeRepresentation(representation);
+}
+
+/**
+ * The objects at the reuse sources that have every field of a representation, by the identity
+ * their representation would have. The first of the same identity is kept.
+ */
+function indexReusableEntities(
+  data: Record<string, any>,
+  reuse: PreparedEntityReuse,
+  requires: RequiresSelection[],
+  possibleTypes: PossibleTypes,
+  keysOf: (entity: EntityRepresentation) => string[][] | undefined,
+): Map<string, Record<string, unknown>> {
+  const reusable = new Map<string, Record<string, unknown>>();
+  const index = (source: unknown) => {
+    if (!isEntityRepresentation(source) || !holdsEveryField(source, requires)) {
+      return;
+    }
+    const representation = projectRequires(
+      requires,
+      source,
+      possibleTypes,
+      keysOf(source),
+    );
+    if (!representation) {
+      return;
+    }
+    const identity = getRepresentationIdentity(representation);
+    if (!reusable.has(identity)) {
+      reusable.set(identity, source);
+    }
+  };
+  for (const source of reuse.sources) {
+    traverseFlattenPath(data, source, 0, possibleTypes, [], [], (value) => {
+      if (Array.isArray(value)) {
+        value.forEach(index);
+      } else {
+        index(value);
+      }
+    });
+  }
+  return reusable;
+}
+
+/**
+ * Whether `value` has every field of `selections`, none of them null, like the router checks. An
+ * entity with a missing or null key can't be told apart from another one like it, so it's never
+ * copied from. A field is read under its name, like the representation reads it.
+ */
+function holdsEveryField(
+  value: unknown,
+  selections: RequiresSelection[] | undefined,
+): boolean {
+  if (value == null) {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return value.every((item) => holdsEveryField(item, selections));
+  }
+  if (typeof value !== 'object') {
+    return !selections?.length;
+  }
+  return (selections ?? []).every((selection) =>
+    selection.kind === 'InlineFragment'
+      ? holdsEveryField(value, selection.selections)
+      : selection.kind === 'Field' &&
+        Object.hasOwn(value, selection.name) &&
+        holdsEveryField(
+          (value as Record<string, unknown>)[selection.name],
+          selection.selections,
+        ),
+  );
+}
+
+/**
+ * Copies the fields of `source` that `selections` select into `copied`, under their response
+ * keys like a subgraph would return them. `null` when any is missing, the subgraph is asked then.
+ */
+function copyFields(
+  source: Record<string, unknown>,
+  selections: RequiresSelection[],
+  copied: Record<string, unknown>,
+): Record<string, unknown> | null {
+  for (const selection of selections) {
+    if (selection.kind === 'InlineFragment') {
+      if (!copyFields(source, selection.selections, copied)) {
+        return null;
+      }
+      continue;
+    }
+    if (selection.kind !== 'Field') {
+      return null;
+    }
+    const key = selection.alias ?? selection.name;
+    if (!Object.hasOwn(source, key)) {
+      return null;
+    }
+    const value = selection.selections?.length
+      ? copyNestedValue(source[key], selection.selections)
+      : copyLeafValue(source[key]);
+    if (value === undefined) {
+      return null;
+    }
+    copied[key] = value;
+  }
+  return copied;
+}
+
+function copyNestedValue(
+  value: unknown,
+  selections: RequiresSelection[],
+): unknown {
+  if (value === null) {
+    return null;
+  }
+  if (Array.isArray(value)) {
+    const items = new Array(value.length);
+    for (let i = 0; i < value.length; i++) {
+      const item = copyNestedValue(value[i], selections);
+      if (item === undefined) {
+        return undefined;
+      }
+      items[i] = item;
+    }
+    return items;
+  }
+  if (typeof value === 'object') {
+    return (
+      copyFields(value as Record<string, unknown>, selections, {}) ?? undefined
+    );
+  }
+  return undefined;
+}
+
+/** A scalar, an object of a custom scalar gets its own copy so no merge changes the source. */
+function copyLeafValue(value: unknown): unknown {
+  return value !== null && typeof value === 'object'
+    ? structuredClone(value)
+    : value;
+}
+
+function serializeRepresentation(representation: EntityRepresentation) {
+  try {
+    return JSON.stringify(representation);
+  } catch {
+    // like a bigint of a custom scalar
+    return stableStringify(representation);
+  }
 }
 
 /**
@@ -1125,7 +1562,9 @@ function prepareBatchFetchContext(
         groups: [],
         offsets: [0],
         entities: [],
-        entityPathsByIndex: new Map(),
+        indexes: [],
+        pathPrefixes: [],
+        listIndexes: [],
         alias,
       });
       continue;
@@ -1211,11 +1650,14 @@ function mergeEntities(
   range: RepresentationRange,
   customScalarPaths: CustomScalarPaths | undefined,
 ) {
-  for (const { entity: target, index } of collected.entities) {
+  const { entities, indexes } = collected;
+  for (let position = 0; position < entities.length; position++) {
+    const index = indexes[position]!;
     if (index < range.start || index >= range.end) {
       continue;
     }
     const entity = returnedEntities[index - range.start];
+    const target = entities[position];
     if (!target || !entity) {
       continue;
     }
@@ -1233,6 +1675,10 @@ function normalizeBatchFetchErrors(
   }
 
   const relocated: GraphQLError[] = [];
+  const byIndexOfAlias = new Map<
+    string,
+    ReturnType<typeof getEntityPositionsByIndex>
+  >();
   for (const error of errors) {
     const errorPath = error.path;
     if (!errorPath || errorPath.length === 0) {
@@ -1256,11 +1702,7 @@ function normalizeBatchFetchErrors(
     const entityIndex = errorPath[1];
     if (entityIndex === undefined) {
       // the whole aliased _entities field failed, so every entity in it failed
-      for (const { path, index } of aliasContext.entities) {
-        if (index >= range.start && index < range.end) {
-          relocated.push(relocatedError(error, path));
-        }
-      }
+      relocateToEntities(error, aliasContext, range, relocated);
       continue;
     }
     if (typeof entityIndex !== 'number') {
@@ -1269,8 +1711,15 @@ function normalizeBatchFetchErrors(
     }
 
     const index = range.start + entityIndex;
+    let byIndex = byIndexOfAlias.get(aliasName);
+    if (!byIndex) {
+      byIndex = getEntityPositionsByIndex(aliasContext);
+      byIndexOfAlias.set(aliasName, byIndex);
+    }
     const mappedPaths =
-      index < range.end ? aliasContext.entityPathsByIndex.get(index) : null;
+      index < range.end
+        ? getRepresentationPaths(aliasContext, byIndex, index)
+        : null;
     if (!mappedPaths?.length) {
       relocated.push(error);
       continue;
@@ -1987,6 +2436,7 @@ function normalizeFetchErrors(
 
   const { collected, range } = entities;
   const relocated: GraphQLError[] = [];
+  let byIndex: ReturnType<typeof getEntityPositionsByIndex> | undefined;
 
   for (const error of errors) {
     const errorPath = error.path;
@@ -1997,11 +2447,7 @@ function normalizeFetchErrors(
         entityIndexPosition === errorPath.length - 1
       ) {
         // the whole _entities field failed, so every entity in the fetch failed
-        for (const { path, index } of collected.entities) {
-          if (index >= range.start && index < range.end) {
-            relocated.push(relocatedError(error, path));
-          }
-        }
+        relocateToEntities(error, collected, range, relocated);
         continue;
       }
       if (entityIndexPosition !== -1) {
@@ -2010,7 +2456,10 @@ function normalizeFetchErrors(
           typeof dedupIndex === 'number' &&
           range.start + dedupIndex < range.end
         ) {
-          const mappedPaths = collected.entityPathsByIndex.get(
+          byIndex ??= getEntityPositionsByIndex(collected);
+          const mappedPaths = getRepresentationPaths(
+            collected,
+            byIndex,
             range.start + dedupIndex,
           );
           if (mappedPaths && mappedPaths.length) {
@@ -2273,6 +2722,33 @@ function getFieldTypeName(
   return getNamedType(field.type).name;
 }
 
+/** A field of the projection with what projecting it needs worked out once per plan. */
+interface ProjectedField extends ProjectionField {
+  responseKey: string;
+  /** Whether `Object.prototype` has the response key, so reading it needs an own check. */
+  inheritedKey: boolean;
+  selections?: ProjectedField[];
+}
+
+function prepareProjectedFields(fields: ProjectionField[]): ProjectedField[] {
+  return fields.map((field) => {
+    const responseKey = field.alias ?? field.name;
+    return {
+      ...field,
+      responseKey,
+      inheritedKey: responseKey in Object.prototype,
+      // compile nested fields too so each response key is resolved once per plan
+      selections: field.selections && prepareProjectedFields(field.selections),
+    };
+  });
+}
+
+const getProjectedFields = memoize1(function getProjectedFields(
+  projection: QueryPlan['projection'],
+): ProjectedField[] {
+  return prepareProjectedFields(projection.fields);
+});
+
 /**
  * Shapes `object`, of type `typeName`, into the response as the plan's projection says, see
  * `ResponseProjection` of the query planner for the rules. Returns `null` when a `null` in a
@@ -2280,22 +2756,25 @@ function getFieldTypeName(
  */
 function projectObject(
   object: Record<string, unknown>,
-  fields: ProjectionField[],
+  fields: ProjectedField[],
   typeName: string,
   executionContext: QueryPlanExecutionContext,
-  path: (string | number)[],
+  /** The path to `object` for errors, `null` when not tracked. */
+  path: (string | number)[] | null,
 ): Record<string, unknown> | null {
-  // null proto because response keys come from client-controlled aliases, `__proto__` would
-  // otherwise hit Object.prototype on read and merge attacker data into it
-  const result: Record<string, unknown> = Object.create(null);
-  for (const field of fields) {
+  // plain objects let V8 use fast properties when building and stringifying the response
+  const result: Record<string, unknown> = {};
+  for (let i = 0; i < fields.length; i++) {
+    const field = fields[i]!;
     if (field.parentTypes && !field.parentTypes.includes(typeName)) {
       continue;
     }
-    const responseKey = field.alias ?? field.name;
-    const value = Object.hasOwn(object, responseKey)
-      ? object[responseKey]
-      : undefined;
+    const responseKey = field.responseKey;
+    // only a key `Object.prototype` has can be read from it, like `constructor`
+    const value =
+      field.inheritedKey && !Object.hasOwn(object, responseKey)
+        ? undefined
+        : object[responseKey];
     const failure =
       field.condition &&
       evaluateCondition(
@@ -2317,7 +2796,9 @@ function projectObject(
       projected = typeName;
     } else if (value === undefined) {
       projected = null;
-      if (field.nonNull) {
+      if (field.nonNull && !path) {
+        executionContext.missedNonNullField = true;
+      } else if (field.nonNull && path) {
         const fieldPath = [...path, responseKey];
         // an upstream error (like a failed entity lookup) already explains the missing value
         const explained = executionContext.errors.some(
@@ -2336,7 +2817,7 @@ function projectObject(
         }
       }
     } else {
-      path.push(responseKey);
+      path?.push(responseKey);
       projected = projectValue(
         value,
         field,
@@ -2345,13 +2826,24 @@ function projectObject(
         executionContext,
         path,
       );
-      path.pop();
+      path?.pop();
     }
     // a `null` in a non-null field makes the parent `null`
     if (projected === null && field.nonNull) {
       return null;
     }
-    result[responseKey] = projected;
+    if (responseKey === '__proto__') {
+      // response keys come from client-controlled aliases, so define `__proto__` as an own field
+      // to avoid writing through the prototype setter
+      Object.defineProperty(result, responseKey, {
+        value: projected,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    } else {
+      result[responseKey] = projected;
+    }
   }
   return result;
 }
@@ -2361,11 +2853,11 @@ function projectObject(
  */
 function projectValue(
   value: unknown,
-  field: ProjectionField,
+  field: ProjectedField,
   parentTypeName: string,
   depth: number,
   executionContext: QueryPlanExecutionContext,
-  path: (string | number)[],
+  path: (string | number)[] | null,
 ): unknown {
   if (value == null) {
     return null;
@@ -2374,7 +2866,7 @@ function projectValue(
     const itemNonNull = field.itemNonNull?.[depth];
     const items = new Array(value.length);
     for (let i = 0; i < value.length; i++) {
-      path.push(i);
+      path?.push(i);
       const item = projectValue(
         value[i],
         field,
@@ -2383,7 +2875,7 @@ function projectValue(
         executionContext,
         path,
       );
-      path.pop();
+      path?.pop();
       // a `null` in a list of non-null items makes the list `null`
       if (item === null && itemNonNull) {
         return null;
@@ -2475,11 +2967,18 @@ function projectRequires(
   possibleTypes: PossibleTypes,
   typeKeys: string[][] | undefined,
 ): EntityRepresentation | null {
+  // the representation is built in place, `__typename` first
   const applied = applyRequires(
     requiresSelections,
     entity,
     possibleTypes,
     !!typeKeys,
+    {
+      result: { __typename: entity.__typename },
+      typename: false,
+      missingField: false,
+      found: new Set(),
+    },
   );
   if (
     typeKeys &&
@@ -2490,14 +2989,14 @@ function projectRequires(
   // only an entity found by its `__typename` alone is sent with nothing else, without keys for
   // its type the subgraph is trusted to find it like that
   if (
-    !Object.keys(applied.result).length &&
+    Object.keys(applied.result).length === 1 &&
     (!applied.typename ||
       applied.missingField ||
       (typeKeys && !typeKeys.some((key) => !key.length)))
   ) {
     return null;
   }
-  return { __typename: entity.__typename, ...applied.result };
+  return applied.result as EntityRepresentation;
 }
 
 /**
@@ -2543,7 +3042,7 @@ function projectRequiresValue(
 
 /** What the requires selections that apply to an object found in it. */
 interface AppliedRequires {
-  /** The projected fields, without `__typename`. */
+  /** The projected fields, including any type name supplied by the caller. */
   result: Record<string, unknown>;
   /** Whether `__typename` is selected. */
   typename: boolean;

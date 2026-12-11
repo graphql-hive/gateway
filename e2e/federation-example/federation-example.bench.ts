@@ -13,6 +13,12 @@ test('Gateway', async ({ bench }) => {
   const example = createExampleSetup(__dirname, 1000);
 
   const supergraph = await example.supergraph();
+  const routerEnv = {
+    FORK: 1,
+    NODE_ENV: 'production',
+    HIVE_ROUTER_RUNTIME: 1,
+    HIVE_ROUTER_RUNTIME_ENTITY_REUSE: 0,
+  };
 
   const gateways: Record<string, Gateway | Service> = {
     // TODO: tests are failing for whatever reason
@@ -26,16 +32,20 @@ test('Gateway', async ({ bench }) => {
       env: {
         FORK: 1,
         NODE_ENV: 'production',
+        HIVE_ROUTER_RUNTIME: 0,
       },
     }),
     'Hive Gateway w/ Hive Router Query Planner': await gateway({
       supergraph,
-      env: {
-        FORK: 1,
-        NODE_ENV: 'production',
-        HIVE_ROUTER_RUNTIME: 1,
-      },
+      env: routerEnv,
     }),
+    'Hive Gateway w/ Hive Router Query Planner and Entity Reuse': await gateway(
+      {
+        supergraph,
+        // scope the opt-in to this gateway process
+        env: { ...routerEnv, HIVE_ROUTER_RUNTIME_ENTITY_REUSE: 1 },
+      },
+    ),
   };
 
   const benches = [];

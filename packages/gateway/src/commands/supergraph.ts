@@ -56,7 +56,7 @@ export const addCommand: AddCommand = (ctx, cli) =>
     .addOption(
       new Option(
         '--hive-router-runtime',
-        'Use the Hive Router runtime for query planning and execution (env: HIVE_ROUTER_RUNTIME)',
+        'Use the Hive Router runtime for query planning and execution (env: HIVE_ROUTER_RUNTIME). Set HIVE_ROUTER_RUNTIME_ENTITY_REUSE=1 to enable entity reuse.',
       ).env('HIVE_ROUTER_RUNTIME'),
     )
     .on('optionEnv:hive-router-runtime', function (this: Command) {
@@ -337,8 +337,11 @@ export const addCommand: AddCommand = (ctx, cli) =>
         try {
           ctx.log.debug('Loading @graphql-hive/router-runtime package');
           const moduleName = '@graphql-hive/router-runtime';
-          const { unifiedGraphHandler } = await import(moduleName);
-          config.unifiedGraphHandler ||= unifiedGraphHandler;
+          const { createUnifiedGraphHandler } = await import(moduleName);
+          // only the handler created by the cli gets the env opt-in
+          config.unifiedGraphHandler ||= createUnifiedGraphHandler({
+            entityReuse: getEnvBool('HIVE_ROUTER_RUNTIME_ENTITY_REUSE'),
+          });
         } catch (e) {
           ctx.log.warn(
             'Could not load the @graphql-hive/router-runtime package. Please install it to use the Router Runtime.' +

@@ -4,10 +4,12 @@ import type {
 } from '@graphql-hive/router-query-planner';
 import {
   handleFederationSupergraph,
+  type UnifiedGraphHandler,
   type UnifiedGraphHandlerOpts,
   type UnifiedGraphHandlerResult,
 } from '@graphql-mesh/fusion-runtime';
 import { createDefaultExecutor } from '@graphql-mesh/transport-common';
+import type { SubschemaConfig } from '@graphql-tools/delegate';
 import { defaultPrintFn } from '@graphql-tools/executor-common';
 import {
   filterInternalFieldsAndTypes,
@@ -20,7 +22,7 @@ import {
   isPromise,
   MaybePromise,
 } from '@whatwg-node/promise-helpers';
-import { BREAK, DocumentNode, visit } from 'graphql';
+import { DocumentNode, Kind } from 'graphql';
 import { executeQueryPlan } from './executor';
 import {
   addEntityResolutionFieldsForPubsubPublish,
@@ -83,8 +85,26 @@ function cacheQueryPlan(
   }
 }
 
-export async function unifiedGraphHandler(
+export function createUnifiedGraphHandler({
+  entityReuse,
+}: {
+  /**
+   * Copies eligible entity fields from earlier fetches to avoid redundant subgraph requests.
+   * Requires a query planner that emits entity reuse metadata.
+   *
+   * @default false
+   */
+  entityReuse?: boolean;
+} = {}): UnifiedGraphHandler {
+  // keep the same router options each time the handler loads a schema
+  return (opts) => handleUnifiedGraph(opts, entityReuse);
+}
+
+export const unifiedGraphHandler = createUnifiedGraphHandler();
+
+async function handleUnifiedGraph(
   opts: UnifiedGraphHandlerOpts,
+  entityReuse: boolean | undefined,
 ): Promise<UnifiedGraphHandlerResult> {
   // TODO: should we do it this way? we only need the tools handler to pluck out the subgraphs
   const getSubschema = getLazyFactory(
@@ -99,7 +119,12 @@ export async function unifiedGraphHandler(
     await import(moduleName);
   const supergraphSdl = opts.getUnifiedGraphSDL();
   // the planner validates the limits and throws on invalid ones
-  let plannerOptions: QueryPlannerOptions | undefined;
+  let plannerOptions:
+    | (QueryPlannerOptions & {
+        /** Allows compatible planners to emit entity reuse metadata for fetches. */
+        entityReuse?: boolean;
+      })
+    | undefined;
   if (typeof opts.maxAliasesPerRequest === 'object') {
     const { '*': all, ...subgraphs } = opts.maxAliasesPerRequest;
     plannerOptions = {
@@ -108,6 +133,9 @@ export async function unifiedGraphHandler(
     };
   } else if (opts.maxAliasesPerRequest != null) {
     plannerOptions = { maxAliasesPerRequest: opts.maxAliasesPerRequest };
+  }
+  if (entityReuse) {
+    plannerOptions = { ...plannerOptions, entityReuse: true };
   }
   const queryPlanner = new QueryPlanner(supergraphSdl, plannerOptions);
   const entityResolutionMap = getEntityResolutionMap(opts.unifiedGraph);
@@ -126,12 +154,7 @@ export async function unifiedGraphHandler(
     createDefaultExecutor(supergraphSchema),
   );
 
-  // Scoping the key by the supergraph itself means a schema reload (or a
-  // redeploy pointing at a new supergraph) naturally stops reusing old plans,
-  // without needing to explicitly invalidate anything in the shared cache.
-  // the planner version keeps plans of other versions out, their shape may differ.
-  // plans carry the alias limits they were planned with, so gateways with other limits can't
-  // share them either
+  // plans are only shareable across matching schemas, planner versions, and planner options
   const remotePlanCacheKeyPrefix = opts.cache
     ? `hive-gateway:query-plan:${QUERY_PLANNER_VERSION}:${await sha256(supergraphSdl)}:${await sha256(
         JSON.stringify([
@@ -139,6 +162,8 @@ export async function unifiedGraphHandler(
           Object.entries(
             plannerOptions?.subgraphMaxAliasesPerRequest ?? {},
           ).sort(),
+          // separate plans that can contain entity reuse from plans that can't
+          ...(plannerOptions?.entityReuse ? ['entityReuse'] : []),
         ]),
       )}:`
     : undefined;
@@ -234,10 +259,67 @@ export async function unifiedGraphHandler(
         operationCache.set(memoryCacheKey, queryPlan);
         return queryPlan;
       },
+      (err) => {
+        // let another request retry if planning fails or is aborted
+        operationCache.delete(memoryCacheKey);
+        throw err;
+      },
     );
     operationCache.set(memoryCacheKey, plan);
     return plan;
   }
+
+  // cache each subgraph's transforms, including empty lookups, for this schema
+  const transformsBySubgraph = new Map<
+    string,
+    NonNullable<SubschemaConfig['transforms']> | null
+  >();
+  function executeSubgraph(
+    subgraphName: string,
+    executionRequest: ExecutionRequest,
+  ) {
+    let transforms = transformsBySubgraph.get(subgraphName);
+    if (transforms === undefined) {
+      const { transforms: configured } = getSubschema(subgraphName);
+      transforms = configured?.length ? configured : null;
+      transformsBySubgraph.set(subgraphName, transforms);
+    }
+    return transforms
+      ? onSubgraphExecuteWithTransforms(
+          subgraphName,
+          executionRequest,
+          opts.onSubgraphExecute,
+          transforms,
+        )
+      : opts.onSubgraphExecute(subgraphName, executionRequest);
+  }
+
+  // only wrap subgraph execution if the schema uses pubsub directives
+  const onSubgraphExecute =
+    pubsubOperationMetadataMap.size || pubsubPublishMetadataMap.size
+      ? (subgraphName: string, executionRequest: ExecutionRequest) =>
+          handlePubsubOperationField(
+            supergraphSchema,
+            addEntityResolutionFieldsForPubsubPublish(
+              supergraphSchema,
+              executionRequest,
+              subgraphName,
+              pubsubPublishMetadataMap,
+            ),
+            pubsubOperationMetadataMap,
+            (executionRequest) =>
+              handleMaybePromiseMaybeAsyncIterable(
+                () => executeSubgraph(subgraphName, executionRequest),
+                (executionResult: ExecutionResult) =>
+                  handleResultWithPubSubPublish(
+                    supergraphSchema,
+                    pubsubPublishMetadataMap,
+                    executionRequest,
+                    executionResult,
+                  ),
+              ),
+          )
+      : executeSubgraph;
 
   return {
     unifiedGraph: supergraphSchema,
@@ -248,7 +330,7 @@ export async function unifiedGraphHandler(
       if (isIntrospection(executionRequest.document)) {
         return defaultExecutor(executionRequest);
       }
-      // Prepare pubsub metadata for this request
+      // expose the plan to request consumers, such as the query plan plugin
       return handleMaybePromise(
         () => planDocument(executionRequest),
         (queryPlan) => {
@@ -262,34 +344,7 @@ export async function unifiedGraphHandler(
             entityKeys,
             possibleTypes,
             executionRequest,
-            onSubgraphExecute: (subgraphName, executionRequest) =>
-              handlePubsubOperationField(
-                supergraphSchema,
-                addEntityResolutionFieldsForPubsubPublish(
-                  supergraphSchema,
-                  executionRequest,
-                  subgraphName,
-                  pubsubPublishMetadataMap,
-                ),
-                pubsubOperationMetadataMap,
-                (executionRequest) =>
-                  handleMaybePromiseMaybeAsyncIterable(
-                    () =>
-                      onSubgraphExecuteWithTransforms(
-                        subgraphName,
-                        executionRequest,
-                        opts.onSubgraphExecute,
-                        getSubschema,
-                      ),
-                    (executionResult: ExecutionResult) =>
-                      handleResultWithPubSubPublish(
-                        supergraphSchema,
-                        pubsubPublishMetadataMap,
-                        executionRequest,
-                        executionResult,
-                      ),
-                  ),
-              ),
+            onSubgraphExecute,
             queryPlan,
           });
         },
@@ -305,25 +360,25 @@ export async function unifiedGraphHandler(
  * - checking if it only queries for __typename fields on the Query type.
  */
 function isIntrospection(document: DocumentNode): boolean {
+  // only the top-level fields of the operations count, so there's no need to visit the document
   let onlyQueryTypenameFields = false;
-  let containsIntrospectionField = false;
-  visit(document, {
-    OperationDefinition(node) {
-      for (const sel of node.selectionSet.selections) {
-        if (sel.kind !== 'Field') return BREAK;
-        if (sel.name.value === '__schema' || sel.name.value === '__type') {
-          containsIntrospectionField = true;
-          return BREAK;
-        }
-        if (sel.name.value === '__typename') {
-          onlyQueryTypenameFields = true;
-        } else {
-          onlyQueryTypenameFields = false;
-          return BREAK;
-        }
+  for (const definition of document.definitions) {
+    if (definition.kind !== Kind.OPERATION_DEFINITION) {
+      continue;
+    }
+    for (const selection of definition.selectionSet.selections) {
+      if (selection.kind !== Kind.FIELD) {
+        return onlyQueryTypenameFields;
       }
-      return;
-    },
-  });
-  return containsIntrospectionField || onlyQueryTypenameFields;
+      const name = selection.name.value;
+      if (name === '__schema' || name === '__type') {
+        return true;
+      }
+      if (name !== '__typename') {
+        return false;
+      }
+      onlyQueryTypenameFields = true;
+    }
+  }
+  return onlyQueryTypenameFields;
 }
