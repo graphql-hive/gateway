@@ -393,3 +393,109 @@ it('sends the entities whose source misses a copied field or has a null key', as
     representations: [{ __typename: 'User', id: '1' }],
   });
 });
+
+// the planner's own plan, run end to end: the review authors' names come from `users`
+it.each([false, true])(
+  'answers the same with entityReuse %s and asks the users subgraph for authors only without it',
+  async (entityReuse) => {
+    const { createGatewayTester } =
+      await import('@graphql-hive/gateway-testing');
+    const { unifiedGraphHandler } = await import('../src/index');
+    let lookups = 0;
+    await using gw = createGatewayTester({
+      unifiedGraphHandler: (opts) =>
+        unifiedGraphHandler({ ...opts, entityReuse }),
+      subgraphs: [
+        {
+          name: 'users',
+          schema: {
+            typeDefs: /* GraphQL */ `
+              type Query {
+                users: [User]
+              }
+              type User @key(fields: "id") {
+                id: ID!
+                name: String
+              }
+            `,
+            resolvers: {
+              Query: {
+                users: () => [
+                  { id: '1', name: 'Ann' },
+                  { id: '2', name: 'Bob' },
+                ],
+              },
+              User: {
+                __resolveReference: (ref: { id: string }) => {
+                  lookups++;
+                  return { id: ref.id, name: ref.id === '1' ? 'Ann' : 'Bob' };
+                },
+              },
+            },
+          },
+        },
+        {
+          name: 'reviews',
+          schema: {
+            typeDefs: /* GraphQL */ `
+              type User @key(fields: "id") {
+                id: ID!
+                reviews: [Review]
+              }
+              type Review {
+                body: String
+                author: User
+              }
+            `,
+            resolvers: {
+              User: {
+                __resolveReference: (ref: { id: string }) => ref,
+                reviews: (user: { id: string }) => [
+                  {
+                    body: `by ${user.id}`,
+                    author: { id: user.id === '1' ? '2' : '1' },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    });
+
+    const res = await gw.execute({
+      query: /* GraphQL */ `
+        {
+          users {
+            id
+            name
+            reviews {
+              body
+              author {
+                id
+                name
+              }
+            }
+          }
+        }
+      `,
+    });
+    expect(res).toEqual({
+      data: {
+        users: [
+          {
+            id: '1',
+            name: 'Ann',
+            reviews: [{ body: 'by 1', author: { id: '2', name: 'Bob' } }],
+          },
+          {
+            id: '2',
+            name: 'Bob',
+            reviews: [{ body: 'by 2', author: { id: '1', name: 'Ann' } }],
+          },
+        ],
+      },
+    });
+    expect(lookups).toBe(entityReuse ? 0 : 2);
+  },
+);
