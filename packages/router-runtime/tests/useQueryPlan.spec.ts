@@ -46,7 +46,7 @@ it('should callback when the query plan is available', async () => {
       "kind": "QueryPlan",
       "node": {
         "dependsOn": [],
-        "id": 2,
+        "id": 1,
         "kind": "Fetch",
         "operation": "{hello}",
         "operationKind": "query",
@@ -55,7 +55,14 @@ it('should callback when the query plan is available', async () => {
       "projection": {
         "fields": [
           {
-            "name": "hello",
+            "from": [
+              "hello",
+            ],
+            "key": "hello",
+            "kind": "scalar",
+            "nonNull": [
+              false,
+            ],
           },
         ],
         "rootType": "Query",
@@ -109,7 +116,7 @@ it('should include the query plan in result extensions when exposed', async () =
           "kind": "QueryPlan",
           "node": {
             "dependsOn": [],
-            "id": 2,
+            "id": 1,
             "kind": "Fetch",
             "operation": "{hello}",
             "operationKind": "query",
@@ -118,7 +125,14 @@ it('should include the query plan in result extensions when exposed', async () =
           "projection": {
             "fields": [
               {
-                "name": "hello",
+                "from": [
+                  "hello",
+                ],
+                "key": "hello",
+                "kind": "scalar",
+                "nonNull": [
+                  false,
+                ],
               },
             ],
             "rootType": "Query",
@@ -193,7 +207,7 @@ it('should include the query plan in result extensions when expose returns true'
           "kind": "QueryPlan",
           "node": {
             "dependsOn": [],
-            "id": 2,
+            "id": 1,
             "kind": "Fetch",
             "operation": "{hello}",
             "operationKind": "query",
@@ -202,7 +216,14 @@ it('should include the query plan in result extensions when expose returns true'
           "projection": {
             "fields": [
               {
-                "name": "hello",
+                "from": [
+                  "hello",
+                ],
+                "key": "hello",
+                "kind": "scalar",
+                "nonNull": [
+                  false,
+                ],
               },
             ],
             "rootType": "Query",
