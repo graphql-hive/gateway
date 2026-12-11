@@ -1,5 +1,14 @@
 # @graphql-hive/signal
 
+## 3.1.0
+### Minor Changes
+
+
+
+- [#2816](https://github.com/graphql-hive/gateway/pull/2816) [`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Deduplicate Combined Abort Signals
+  
+  `abortSignalAny` skips duplicate signals and signals already followed by another input. `disposeAbortSignal` removes the listeners from a combined signal when its work is done.
+
 ## 3.0.0
 ### Major Changes
 
