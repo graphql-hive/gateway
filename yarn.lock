@@ -5571,10 +5571,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-hive/router-query-planner@npm:0.0.63":
-  version: 0.0.63
-  resolution: "@graphql-hive/router-query-planner@npm:0.0.63"
-  checksum: 10c0/5273b5ec2ca56798175d10d3a51470bee326df77d0edeefeeb31ed655aaf2fb8a194c428ce9aa7d7c97de9fa99ad7c0ad6e2f26e6cd3a16cc5012bf75439965c
+"@graphql-hive/router-query-planner@npm:0.0.64":
+  version: 0.0.64
+  resolution: "@graphql-hive/router-query-planner@npm:0.0.64"
+  checksum: 10c0/0cbd4d6b6ec9393cad5e517feef8d98b8ba830f80316e56c8fccf9e9b4820f60f73e0c0b3388ee5c76a10aafcc2e42659d923dd8ea6c5d628d4a49ffa5c18df4
   languageName: node
   linkType: hard
 
@@ -5583,7 +5583,7 @@ __metadata:
   resolution: "@graphql-hive/router-runtime@workspace:packages/router-runtime"
   dependencies:
     "@envelop/core": "npm:^6.0.2"
-    "@graphql-hive/router-query-planner": "npm:0.0.63"
+    "@graphql-hive/router-query-planner": "npm:0.0.64"
     "@graphql-mesh/fusion-runtime": "npm:^3.0.8"
     "@graphql-mesh/transport-common": "npm:^2.0.4"
     "@graphql-mesh/utils": "npm:^0.108.3"
