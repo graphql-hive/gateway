@@ -738,6 +738,7 @@ export function createGatewayRuntime<
       instrumentation: () => instrumentation,
       batch: config.__experimental__batchExecution,
       batchDelegateOptions: config.__experimental__batchDelegateOptions,
+      rawForward: config.__experimental__rawForward,
       subgraphDefer:
         typeof config.deferStream === 'object'
           ? config.deferStream.subgraph
