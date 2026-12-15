@@ -5,7 +5,7 @@
     "@graphql-codegen/cli": "^8.0.0",
     "@graphql-codegen/typescript": "^7.0.1",
     "@graphql-codegen/typescript-resolvers": "^7.0.1",
-    "@graphql-hive/gateway": "^3.1.0",
+    "@graphql-hive/gateway": "^3.1.1",
     "@graphql-mesh/compose-cli": "^2.0.0",
     "@graphql-mesh/incontext-sdk-codegen": "^0.4.8",
     "@omnigraph/openapi": "^0.113.1",
