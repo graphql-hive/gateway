@@ -3,7 +3,7 @@
   "private": true,
   "dependencies": {
     "@graphql-mesh/compose-cli": "^2.0.0",
-    "@omnigraph/openapi": "^0.113.0",
+    "@omnigraph/openapi": "^0.113.1",
     "fets": "^0.8.14",
     "graphql": "^16.15.0",
     "graphql-sse": "^2.6.4",
