@@ -560,11 +560,11 @@ __metadata:
   linkType: hard
 
 "@aws-sdk/client-sts@npm:^3.1173.0":
-  version: 3.1186.0
-  resolution: "@aws-sdk/client-sts@npm:3.1186.0"
+  version: 3.1189.0
+  resolution: "@aws-sdk/client-sts@npm:3.1189.0"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
-    "@aws-sdk/credential-provider-node": "npm:^3.972.101"
+    "@aws-sdk/core": "npm:^3.981.4"
+    "@aws-sdk/credential-provider-node": "npm:^3.972.102"
     "@aws-sdk/signature-v4-multi-region": "npm:^3.996.53"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
@@ -572,155 +572,155 @@ __metadata:
     "@smithy/node-http-handler": "npm:^4.14.2"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/81a3cd2c5bb665c07b88790f45398c3fc7765522275de731b9b57e9599928c408c9ce25b7a0a27f6120e171c887ef1dd731c0e0393b3d9e12dbacdacf20ab233
+  checksum: 10c0/1dc2c133187813aa10ce1d1e0748e8a1a5e87f5a72cd7ac6d5c66ba4df2a7b89272cd181334fb2bb80e86c4f0dc45af10ffb8eaebbedf02f1325e09969d57ddd
   languageName: node
   linkType: hard
 
-"@aws-sdk/core@npm:^3.981.3":
-  version: 3.981.3
-  resolution: "@aws-sdk/core@npm:3.981.3"
+"@aws-sdk/core@npm:^3.981.4":
+  version: 3.981.4
+  resolution: "@aws-sdk/core@npm:3.981.4"
   dependencies:
     "@aws-sdk/types": "npm:^3.975.2"
-    "@aws-sdk/xml-builder": "npm:^3.972.44"
+    "@aws-sdk/xml-builder": "npm:^3.972.45"
     "@aws/lambda-invoke-store": "npm:^0.3.0"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/signature-v4": "npm:^5.7.6"
     "@smithy/types": "npm:^4.21.0"
     bowser: "npm:^2.11.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/4eae4a0630c558ff1a2011fd5221b4839ac78295eac6ef67c9ebca0187b795bdc68bcfc9e97ff97df143afbc092ba1f6871345360fed2f743579e13d9a185d26
+  checksum: 10c0/1309afb2945e4da559e65c5cc805c5066cdc9d77c4359044930d6fdf01ff438556294a3993d4cedd9d4ace5f8360d4d339244bd16daf7986b646df4e1fe7e2b0
   languageName: node
   linkType: hard
 
-"@aws-sdk/credential-provider-env@npm:^3.972.87":
-  version: 3.972.87
-  resolution: "@aws-sdk/credential-provider-env@npm:3.972.87"
+"@aws-sdk/credential-provider-env@npm:^3.972.88":
+  version: 3.972.88
+  resolution: "@aws-sdk/credential-provider-env@npm:3.972.88"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
+    "@aws-sdk/core": "npm:^3.981.4"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/9e91d0f7d55eb881edc8b72c4a854d67d3f7dc6b801e5d0eb0740688baa942d946c109fecd9d3d3f0599a9a7edc18d4b8b8d929ea18a4c8329cc52800563cafa
+  checksum: 10c0/353cac41675511c6a5da346c8388d3edaeebdec53bb02bd7af989227df8e9b6e766803fea8c2d0bd2e2810c78ce89d261af40e67ee488c25eefc71b522d3c537
   languageName: node
   linkType: hard
 
-"@aws-sdk/credential-provider-http@npm:^3.972.90":
-  version: 3.972.90
-  resolution: "@aws-sdk/credential-provider-http@npm:3.972.90"
+"@aws-sdk/credential-provider-http@npm:^3.972.91":
+  version: 3.972.91
+  resolution: "@aws-sdk/credential-provider-http@npm:3.972.91"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
+    "@aws-sdk/core": "npm:^3.981.4"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/fetch-http-handler": "npm:^5.8.1"
     "@smithy/node-http-handler": "npm:^4.14.2"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/16608c3b6910a157c9922f7e2865628f0464c3caed20ffd108071cb49f55f42fcc6fa3fdf9eb2e79301f2de500c283c4dbd7dffa7f13a8d1dd26fb0056314fbd
+  checksum: 10c0/9ad14ccc5aee036f863102ecff5ce48f6b1cd918ae64ff77e1443aadb03dd253182bb6ad11f98caee79625ab3c21549ce180a2c3bb844b86b18326d06a8e0211
   languageName: node
   linkType: hard
 
-"@aws-sdk/credential-provider-ini@npm:^3.973.34":
-  version: 3.973.34
-  resolution: "@aws-sdk/credential-provider-ini@npm:3.973.34"
+"@aws-sdk/credential-provider-ini@npm:^3.973.35":
+  version: 3.973.35
+  resolution: "@aws-sdk/credential-provider-ini@npm:3.973.35"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
-    "@aws-sdk/credential-provider-env": "npm:^3.972.87"
-    "@aws-sdk/credential-provider-http": "npm:^3.972.90"
-    "@aws-sdk/credential-provider-login": "npm:^3.972.95"
-    "@aws-sdk/credential-provider-process": "npm:^3.972.87"
-    "@aws-sdk/credential-provider-sso": "npm:^3.973.31"
-    "@aws-sdk/credential-provider-web-identity": "npm:^3.972.93"
-    "@aws-sdk/nested-clients": "npm:^3.998.6"
+    "@aws-sdk/core": "npm:^3.981.4"
+    "@aws-sdk/credential-provider-env": "npm:^3.972.88"
+    "@aws-sdk/credential-provider-http": "npm:^3.972.91"
+    "@aws-sdk/credential-provider-login": "npm:^3.972.96"
+    "@aws-sdk/credential-provider-process": "npm:^3.972.88"
+    "@aws-sdk/credential-provider-sso": "npm:^3.973.32"
+    "@aws-sdk/credential-provider-web-identity": "npm:^3.972.94"
+    "@aws-sdk/nested-clients": "npm:^3.998.7"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/credential-provider-imds": "npm:^4.6.0"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/bf8e1c89bdd270101c0522b1ea60ad69f0a590701785213df2eaa64cf04d38d5ac471a9a0704a874ceb13c180d6ae3f0417da689d230c829cf68ee1c620ae424
+  checksum: 10c0/14eaa382f19b51b1f43418df06a02bf5c254bc312f2b01b18d1fd5815bbb44f23023d8e88c717d05d44394a5d9a14111d6b6e2a9b25c751b2693138c0292142f
   languageName: node
   linkType: hard
 
-"@aws-sdk/credential-provider-login@npm:^3.972.95":
-  version: 3.972.95
-  resolution: "@aws-sdk/credential-provider-login@npm:3.972.95"
+"@aws-sdk/credential-provider-login@npm:^3.972.96":
+  version: 3.972.96
+  resolution: "@aws-sdk/credential-provider-login@npm:3.972.96"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
-    "@aws-sdk/nested-clients": "npm:^3.998.6"
+    "@aws-sdk/core": "npm:^3.981.4"
+    "@aws-sdk/nested-clients": "npm:^3.998.7"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/d0d541e9ed7f625a26fa00e26ff9f2fb8186d852eb05de7f3a19d33096527a090956de42f6ce31c96af691e5040bdb523b196b4007dfd0d0c507535fdd833816
+  checksum: 10c0/b17197a9331d28daa92c9b9a28328405416d1bce81130f3824de566d48d9d835dd927c69a328d8ef4f10a57f62795a47bfcae8bbf3dd9a6006fae9528bfe5664
   languageName: node
   linkType: hard
 
-"@aws-sdk/credential-provider-node@npm:^3.972.101":
-  version: 3.972.101
-  resolution: "@aws-sdk/credential-provider-node@npm:3.972.101"
+"@aws-sdk/credential-provider-node@npm:^3.972.102":
+  version: 3.972.102
+  resolution: "@aws-sdk/credential-provider-node@npm:3.972.102"
   dependencies:
-    "@aws-sdk/credential-provider-env": "npm:^3.972.87"
-    "@aws-sdk/credential-provider-http": "npm:^3.972.90"
-    "@aws-sdk/credential-provider-ini": "npm:^3.973.34"
-    "@aws-sdk/credential-provider-process": "npm:^3.972.87"
-    "@aws-sdk/credential-provider-sso": "npm:^3.973.31"
-    "@aws-sdk/credential-provider-web-identity": "npm:^3.972.93"
+    "@aws-sdk/credential-provider-env": "npm:^3.972.88"
+    "@aws-sdk/credential-provider-http": "npm:^3.972.91"
+    "@aws-sdk/credential-provider-ini": "npm:^3.973.35"
+    "@aws-sdk/credential-provider-process": "npm:^3.972.88"
+    "@aws-sdk/credential-provider-sso": "npm:^3.973.32"
+    "@aws-sdk/credential-provider-web-identity": "npm:^3.972.94"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/credential-provider-imds": "npm:^4.6.0"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/328f7a541e995c9f5e6beaf5edd10d47714219b29c62a5e44ef7097faa01bc606c376d3995694665c47462d39d150bb81bddcf54cd4a41504f164beffacfc490
+  checksum: 10c0/3feaf237b881fe075a234da1e24d2585bfb3e06c5a90c0a0875c1cc73e4030c9d8eebd73fe0d38678c9254e983383f70ac4511fe3099185b06e5b3c7ba714e57
   languageName: node
   linkType: hard
 
-"@aws-sdk/credential-provider-process@npm:^3.972.87":
-  version: 3.972.87
-  resolution: "@aws-sdk/credential-provider-process@npm:3.972.87"
+"@aws-sdk/credential-provider-process@npm:^3.972.88":
+  version: 3.972.88
+  resolution: "@aws-sdk/credential-provider-process@npm:3.972.88"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
+    "@aws-sdk/core": "npm:^3.981.4"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/4013aaaa42b1cd10a020a7434b64ff93cb5bb8986175076bc3052ce0200592495f665530444496731190cc261b82ddb3bdbdcf3b1be5ca59832432c24f1412fb
+  checksum: 10c0/73e46a8cebae78104fa62bb115ba6adff299b0c94a6c51db6171b47f03826304f758c78f5d5c328b8c6a203b67e640d47fbb5867789b21133908246154f6d0a9
   languageName: node
   linkType: hard
 
-"@aws-sdk/credential-provider-sso@npm:^3.973.31":
-  version: 3.973.31
-  resolution: "@aws-sdk/credential-provider-sso@npm:3.973.31"
+"@aws-sdk/credential-provider-sso@npm:^3.973.32":
+  version: 3.973.32
+  resolution: "@aws-sdk/credential-provider-sso@npm:3.973.32"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
-    "@aws-sdk/nested-clients": "npm:^3.998.6"
-    "@aws-sdk/token-providers": "npm:3.1185.0"
+    "@aws-sdk/core": "npm:^3.981.4"
+    "@aws-sdk/nested-clients": "npm:^3.998.7"
+    "@aws-sdk/token-providers": "npm:3.1188.0"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/b5f751dd5988cff31ba8e5f1d293b0a6aace4d49ae2656bd9247517bf8dd45cce638d1ee1573a290cc60072c800e9c1b2d631196ac84d34a6bd04b49d8bac5b1
+  checksum: 10c0/510c54c10613cece7257868574a8cda562c09a5d4b872e2c5707aa36e188025dc8350258357b4ecbab1afa4b7679b98cc197a92d54b9d223acac80b24f8d2321
   languageName: node
   linkType: hard
 
-"@aws-sdk/credential-provider-web-identity@npm:^3.972.93":
-  version: 3.972.93
-  resolution: "@aws-sdk/credential-provider-web-identity@npm:3.972.93"
+"@aws-sdk/credential-provider-web-identity@npm:^3.972.94":
+  version: 3.972.94
+  resolution: "@aws-sdk/credential-provider-web-identity@npm:3.972.94"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
-    "@aws-sdk/nested-clients": "npm:^3.998.6"
+    "@aws-sdk/core": "npm:^3.981.4"
+    "@aws-sdk/nested-clients": "npm:^3.998.7"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/6fb89b64662fd71ce9e1f464b6c40cfb2e2398ac0baa90a7ab0268988b7d01834a734851656b337e20c7156fe35c4dec8258e8062dc81395334b38579be73fdf
+  checksum: 10c0/bae9afc8c4caa6ca8fdff3d2d05d6a733b425e860e9d0d38ade6832a4302be9591387bc60e9adf58d471f9b746f096e5b51efb7f15c53ef4e15da09e13f11fc2
   languageName: node
   linkType: hard
 
-"@aws-sdk/nested-clients@npm:^3.998.6":
-  version: 3.998.6
-  resolution: "@aws-sdk/nested-clients@npm:3.998.6"
+"@aws-sdk/nested-clients@npm:^3.998.7":
+  version: 3.998.7
+  resolution: "@aws-sdk/nested-clients@npm:3.998.7"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
+    "@aws-sdk/core": "npm:^3.981.4"
     "@aws-sdk/signature-v4-multi-region": "npm:^3.996.53"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
@@ -728,7 +728,7 @@ __metadata:
     "@smithy/node-http-handler": "npm:^4.14.2"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/6db400659c19e008f06f872a8e8c3b76c348eec3ba547f1c9c5f774be259d8e935e1ca5f74eb2417107c23964d969ebbeb3605cdada40853f7b1264cd57d995e
+  checksum: 10c0/232621df0fad2587417ca5b55b7bbd473baa862606833038be9fa32d1398e67081c151b6b6e1f841a67db465e6b90ab357dbb3709e3b6a34fe6f0bb4352ed0e4
   languageName: node
   linkType: hard
 
@@ -744,17 +744,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@aws-sdk/token-providers@npm:3.1185.0":
-  version: 3.1185.0
-  resolution: "@aws-sdk/token-providers@npm:3.1185.0"
+"@aws-sdk/token-providers@npm:3.1188.0":
+  version: 3.1188.0
+  resolution: "@aws-sdk/token-providers@npm:3.1188.0"
   dependencies:
-    "@aws-sdk/core": "npm:^3.981.3"
-    "@aws-sdk/nested-clients": "npm:^3.998.6"
+    "@aws-sdk/core": "npm:^3.981.4"
+    "@aws-sdk/nested-clients": "npm:^3.998.7"
     "@aws-sdk/types": "npm:^3.975.2"
     "@smithy/core": "npm:^3.42.0"
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/823c730d7f6aba0829f048a05ff7490c284fa83ee90cbc72f751e9fb7e3e7e196325b409b28e2aca87be1516415a0bdbe1b1bafd83719df851a2b43f349518c1
+  checksum: 10c0/b040a7176527ed69086094cd62785012c77b6c5b96464f6c6f8e1f671a4dd009254f3f26f84d29902f77f346904f602ec0ada8a73a8ba2d6875b9db4ef0dc033
   languageName: node
   linkType: hard
 
@@ -768,13 +768,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@aws-sdk/xml-builder@npm:^3.972.44":
-  version: 3.972.44
-  resolution: "@aws-sdk/xml-builder@npm:3.972.44"
+"@aws-sdk/xml-builder@npm:^3.972.45":
+  version: 3.972.45
+  resolution: "@aws-sdk/xml-builder@npm:3.972.45"
   dependencies:
     "@smithy/types": "npm:^4.21.0"
     tslib: "npm:^2.6.2"
-  checksum: 10c0/8610d4553fffd039378b6100f07ec97aea931cd101fc57a020bdb7b368c4545edcacd935502a82bd7379653dd21cfdecf32980b8733ee6ec0435a7b736e9a919
+  checksum: 10c0/be679670638c6e5e22f30b21a2adbce0a45667bbe2a4547c43cd692ec0ba050c4e22cdd33269257060651fe9f79b9973824b48ca2079b67e4c9e0d2740ccb66f
   languageName: node
   linkType: hard
 
@@ -1487,28 +1487,17 @@ __metadata:
   linkType: hard
 
 "@babel/parser@npm:^7.1.0, @babel/parser@npm:^7.20.7, @babel/parser@npm:^7.23.9, @babel/parser@npm:^7.24.7, @babel/parser@npm:^7.26.2, @babel/parser@npm:^7.29.15, @babel/parser@npm:^7.29.17, @babel/parser@npm:^7.29.7":
-  version: 7.29.17
-  resolution: "@babel/parser@npm:7.29.17"
+  version: 7.29.19
+  resolution: "@babel/parser@npm:7.29.19"
   dependencies:
-    "@babel/types": "npm:^7.29.17"
+    "@babel/types": "npm:^7.29.18"
   bin:
     parser: bin/babel-parser.js
-  checksum: 10c0/81c4c1bba9ce9a994ba50eae18bd33b5330e2bd6b65af7614751d68840121341f1d647d242ac0979ca31105a0fdd7fc1983314712cfcb57ca6b9a8482d1c1250
+  checksum: 10c0/2fe8e1027fa3b16afa9eb5d505b7968b91af150c6cb820ecf2dac4f8d68ea8574b815e0df172ef90b416667f3aed8ad8338cbe045d1db0422bcd58ae27b7713c
   languageName: node
   linkType: hard
 
-"@babel/parser@npm:^8.0.7, @babel/parser@npm:^8.1.2, @babel/parser@npm:^8.1.3, @babel/parser@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/parser@npm:8.1.5"
-  dependencies:
-    "@babel/types": "npm:^8.1.5"
-  bin:
-    parser: bin/babel-parser.js
-  checksum: 10c0/281051c8454142bbc7cd98570dd0182b8237aa7807453c1ae7abef7ff8197cd4ecc6ace9cbe9475176afbacfbb6df06e217c24d70ec21448859fee8fdc8213af
-  languageName: node
-  linkType: hard
-
-"@babel/parser@npm:^8.1.7":
+"@babel/parser@npm:^8.0.7, @babel/parser@npm:^8.1.2, @babel/parser@npm:^8.1.3, @babel/parser@npm:^8.1.5, @babel/parser@npm:^8.1.7":
   version: 8.1.7
   resolution: "@babel/parser@npm:8.1.7"
   dependencies:
@@ -2876,6 +2865,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@babel/types@npm:^7.29.18":
+  version: 7.29.18
+  resolution: "@babel/types@npm:7.29.18"
+  dependencies:
+    "@babel/helper-string-parser": "npm:^7.29.17"
+    "@babel/helper-validator-identifier": "npm:^7.29.17"
+  checksum: 10c0/4511d53b4533a22f1f31fb936f92009037b8b9449e0e7437d7970c3c18a4402f3e9be5af0625dc128d2e832f386eb624593edeb89813fdc1f4df7bf535f10656
+  languageName: node
+  linkType: hard
+
 "@babel/types@npm:^8.0.0, @babel/types@npm:^8.0.6, @babel/types@npm:^8.1.2, @babel/types@npm:^8.1.3":
   version: 8.1.3
   resolution: "@babel/types@npm:8.1.3"
@@ -3268,62 +3267,69 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-darwin-64@npm:1.20261203.1":
-  version: 1.20261203.1
-  resolution: "@cloudflare/workerd-darwin-64@npm:1.20261203.1"
+"@cloudflare/workerd-darwin-64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-darwin-64@npm:1.20261208.1"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-darwin-arm64@npm:1.20261203.1":
-  version: 1.20261203.1
-  resolution: "@cloudflare/workerd-darwin-arm64@npm:1.20261203.1"
+"@cloudflare/workerd-darwin-arm64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-darwin-arm64@npm:1.20261208.1"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-linux-64@npm:1.20261203.1":
-  version: 1.20261203.1
-  resolution: "@cloudflare/workerd-linux-64@npm:1.20261203.1"
+"@cloudflare/workerd-linux-64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-linux-64@npm:1.20261208.1"
   conditions: os=linux & cpu=x64
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-linux-arm64@npm:1.20261203.1":
-  version: 1.20261203.1
-  resolution: "@cloudflare/workerd-linux-arm64@npm:1.20261203.1"
+"@cloudflare/workerd-linux-arm64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-linux-arm64@npm:1.20261208.1"
   conditions: os=linux & cpu=arm64
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-windows-64@npm:1.20261203.1":
-  version: 1.20261203.1
-  resolution: "@cloudflare/workerd-windows-64@npm:1.20261203.1"
+"@cloudflare/workerd-windows-64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-windows-64@npm:1.20261208.1"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
 
-"@cloudflare/workers-types@npm:^5.20261120.1":
-  version: 5.20261207.1
-  resolution: "@cloudflare/workers-types@npm:5.20261207.1"
-  checksum: 10c0/3218d3c8bfbe9cc9b0cf7e5557251e65188a800569b74ed59e139d3f949bb294627092fc30aa730b3c9ccc747de6b5c7ea84c0db64ebffc49c24f9e4bae0c0bf
+"@cloudflare/workers-types@npm:5.20261208.1":
+  version: 5.20261208.1
+  resolution: "@cloudflare/workers-types@npm:5.20261208.1"
+  checksum: 10c0/a0872c9d51c7bf9c8588bbcd9e16e6f0a1be4f662f70fe453dd884ea4f16951eb21155ed0ca712685d7843009ffab3fd343e0a5995206da73465ab6376b95b33
   languageName: node
   linkType: hard
 
-"@cloudflare/workers-utils@npm:0.62.0":
-  version: 0.62.0
-  resolution: "@cloudflare/workers-utils@npm:0.62.0"
+"@cloudflare/workers-types@npm:^5.20261120.1":
+  version: 5.20261210.1
+  resolution: "@cloudflare/workers-types@npm:5.20261210.1"
+  checksum: 10c0/090ceb15ae67703f2885091d9ee81bfedddb551dab1a42021ca47cae0b4527c532335541bfab9a1521bf2332b1cd1dde4a689bef3aa75c766aff53cfffeb1a9d
+  languageName: node
+  linkType: hard
+
+"@cloudflare/workers-utils@npm:0.64.0":
+  version: 0.64.0
+  resolution: "@cloudflare/workers-utils@npm:0.64.0"
   dependencies:
     "@cspotcode/source-map-support": "npm:0.8.1"
     chalk: "npm:5.3.0"
     dotenv: "npm:16.3.1"
-    undici: "npm:7.30.2"
+    undici: "npm:8.13.1"
   peerDependencies:
     vitest: ^4.1.0 || ^5.0.0
   peerDependenciesMeta:
     vitest:
       optional: true
-  checksum: 10c0/8adc4aef5da3c1c2dd185f20eba7025d1eebb16e9658953f941e9f5bb311a58ace0e7ada4c7aabc265e13351776194d43b8de6c4e66d5bf809cdcf537fb4a0b2
+  checksum: 10c0/d4ed52f4766953c9c39c14877dab90c52843410cb81cb38313955449e64518d4c8cd3d5d30139dac1befff60135d6913718c72ec60c8bb9c6169880675fbe5bf
   languageName: node
   linkType: hard
 
@@ -3657,7 +3663,7 @@ __metadata:
   resolution: "@e2e/graphos-polling@workspace:e2e/graphos-polling"
   dependencies:
     "@apollo/subgraph": "npm:^2.17.0"
-    fastify: "npm:5.12.8"
+    fastify: "npm:5.12.9"
     graphql: "npm:^17.1.0"
     graphql-yoga: "npm:^6.2.0"
     pino-pretty: "npm:^13.2.0"
@@ -3771,7 +3777,7 @@ __metadata:
   resolution: "@e2e/launchdarkly-override-example@workspace:e2e/launchdarkly-override"
   dependencies:
     "@apollo/subgraph": "npm:^2.17.0"
-    "@launchdarkly/node-server-sdk": "npm:9.17.2"
+    "@launchdarkly/node-server-sdk": "npm:9.17.3"
     graphql: "npm:17.1.0"
     graphql-yoga: "npm:^6.2.0"
     tslib: "npm:^2.9.1"
@@ -4031,7 +4037,7 @@ __metadata:
     "@as-integrations/express5": "npm:^1.1.2"
     express: "npm:^5.3.0"
     graphql: "npm:17.1.0"
-    graphql-tag: "npm:2.12.7"
+    graphql-tag: "npm:2.13.0"
     tslib: "npm:^2.9.1"
   languageName: unknown
   linkType: soft
@@ -5128,9 +5134,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-hive/core@npm:0.25.1, @graphql-hive/core@npm:^0.25.0":
-  version: 0.25.1
-  resolution: "@graphql-hive/core@npm:0.25.1"
+"@graphql-hive/core@npm:0.26.0, @graphql-hive/core@npm:^0.26.0":
+  version: 0.26.0
+  resolution: "@graphql-hive/core@npm:0.26.0"
   dependencies:
     "@graphql-hive/logger": "npm:^1.1.1"
     "@graphql-hive/signal": "npm:^3.0.0"
@@ -5144,7 +5150,7 @@ __metadata:
     tslib: "npm:^2.8.1"
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/9c4a1e2cb128d48a54bdf58b885c15721e68fd6e0a223caaa53454fcc69cfcadd5a5aeef40dced276b13a1a8c06e8b1fb22eba30ac8d9c9ba95eb292ec1e9583
+  checksum: 10c0/5f66435a8780e1a84b459fd06b574572bba0413d3effa99dc4060e91181b4c67c965bb84cd2e81e9114f822225f7bcc588e51eaa6d92c6009944a53d55553f3e
   languageName: node
   linkType: hard
 
@@ -5157,7 +5163,7 @@ __metadata:
     "@envelop/disable-introspection": "npm:^10.0.2"
     "@envelop/generic-auth": "npm:^12.0.3"
     "@envelop/instrumentation": "npm:^2.0.1"
-    "@graphql-hive/core": "npm:^0.25.0"
+    "@graphql-hive/core": "npm:^0.26.0"
     "@graphql-hive/logger": "workspace:^"
     "@graphql-hive/pubsub": "workspace:^"
     "@graphql-hive/signal": "workspace:^"
@@ -5328,9 +5334,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@graphql-hive/laboratory@npm:0.4.3":
-  version: 0.4.3
-  resolution: "@graphql-hive/laboratory@npm:0.4.3"
+"@graphql-hive/laboratory@npm:0.4.4":
+  version: 0.4.4
+  resolution: "@graphql-hive/laboratory@npm:0.4.4"
   dependencies:
     "@graphql-tools/url-loader": "npm:^10.0.10"
     dompurify: "npm:3.5.0"
@@ -5347,7 +5353,7 @@ __metadata:
     react-dom: ^18.0.0 || ^19.0.0
     tslib: ^2.8.1
     zod: ^4.6.6
-  checksum: 10c0/e7c71e8a3525c8c7445054955e1ec9ae58d1d2dec2acf1526519dfebd34be3f14320b9d1b6586c7318d443cfd0815c9b83abfe52d245440a69a457a83e92523b
+  checksum: 10c0/d469b41d4428e710abec3389f8c6a7b0842a969906fe27f9e04b209d177e60e7cc0e0a72d7f0ef61a3cadd44ba6e9e6d94fed2e55e8e7485e64c422203a8ae3a
   languageName: node
   linkType: hard
 
@@ -5471,7 +5477,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@graphql-hive/plugin-mcp@workspace:packages/plugins/mcp"
   dependencies:
-    "@graphql-hive/core": "npm:0.25.1"
+    "@graphql-hive/core": "npm:0.26.0"
     "@graphql-hive/gateway-runtime": "workspace:^"
     "@graphql-hive/logger": "workspace:^"
     "@graphql-tools/graphql-file-loader": "npm:^9.1.2"
@@ -5499,7 +5505,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@graphql-hive/plugin-opentelemetry@workspace:packages/plugins/opentelemetry"
   dependencies:
-    "@graphql-hive/core": "npm:^0.25.0"
+    "@graphql-hive/core": "npm:^0.26.0"
     "@graphql-hive/gateway-runtime": "workspace:^"
     "@graphql-hive/logger": "workspace:^"
     "@graphql-mesh/cross-helpers": "npm:^0.4.19"
@@ -5561,13 +5567,13 @@ __metadata:
   linkType: soft
 
 "@graphql-hive/render-laboratory@npm:^0.3.0":
-  version: 0.3.1
-  resolution: "@graphql-hive/render-laboratory@npm:0.3.1"
+  version: 0.3.2
+  resolution: "@graphql-hive/render-laboratory@npm:0.3.2"
   dependencies:
-    "@graphql-hive/laboratory": "npm:0.4.3"
+    "@graphql-hive/laboratory": "npm:0.4.4"
   peerDependencies:
     graphql-yoga: ^6.0.1
-  checksum: 10c0/0d960acf20c3019e5f4a39e59762972f68859e21c2da36ef43157ac901e722ed87785ac89ff83bec1205bb2fc659701d215156e6c0464692044d2f3c973a6c7c
+  checksum: 10c0/042a506a56783d5a7a52abca0566549f7854e20ab64fabbe4e79797bc9f2b0472ef85c13ec282efc495ef86f052322b22ae7b3c15cfc46d453384050eb41f3d4
   languageName: node
   linkType: hard
 
@@ -5610,15 +5616,15 @@ __metadata:
   linkType: soft
 
 "@graphql-hive/yoga@npm:^0.52.0":
-  version: 0.52.0
-  resolution: "@graphql-hive/yoga@npm:0.52.0"
+  version: 0.52.1
+  resolution: "@graphql-hive/yoga@npm:0.52.1"
   dependencies:
-    "@graphql-hive/core": "npm:0.25.1"
+    "@graphql-hive/core": "npm:0.26.0"
     "@graphql-hive/logger": "npm:^1.1.1"
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
     graphql-yoga: ^6.0.1
-  checksum: 10c0/9a2c60d308f108c9bdf7fd98a7f3692362e7619ec74e3f5f19c0fbc2b58f4c91a3522e24e2bae8b9d95fede22c4fa8634c988ea4182744e5f019f9dcc6a43f3c
+  checksum: 10c0/ee2a44efaa511e1602073b8e1e5549c39ec6fea39d5ca0aaeef3a9fb824358804ae6c541dea33f136c92284bed2b1fa6436b796c31e87934a8708a5817f8ff90
   languageName: node
   linkType: hard
 
@@ -8294,38 +8300,38 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@launchdarkly/eventsource@npm:0.2.6":
-  version: 0.2.6
-  resolution: "@launchdarkly/eventsource@npm:0.2.6"
-  checksum: 10c0/caac547abe4dcf8ce0d97687bdfad87b3fd3209e0163c152ed8cde019af8235d3095f243897fd87033594ad44634731755cad760943b6eea81400fc2ee5a2e6e
+"@launchdarkly/eventsource@npm:0.2.7":
+  version: 0.2.7
+  resolution: "@launchdarkly/eventsource@npm:0.2.7"
+  checksum: 10c0/ea2ddd2972c5d03b4e17e638855b4e6d72d00c6cf376833eb399262bbe6022b75ff66e5b5bd0ee91029d5720421679e192a55ad5980a8ac797b3b84f5a93e1b0
   languageName: node
   linkType: hard
 
-"@launchdarkly/js-sdk-common@npm:2.32.4":
-  version: 2.32.4
-  resolution: "@launchdarkly/js-sdk-common@npm:2.32.4"
-  checksum: 10c0/d8f7ee32904b93ddb0cf49f5da5a8ed30018a7275db393f7b1cfdfded68c90f4e322887de158c93e82474d3c2ac97bcdb3881507076a5374746a4f9cf936bf1a
+"@launchdarkly/js-sdk-common@npm:2.33.0":
+  version: 2.33.0
+  resolution: "@launchdarkly/js-sdk-common@npm:2.33.0"
+  checksum: 10c0/1e4e779364edfab7d27b8df35d1e9cb2bb20e9d54d53c774d98e5a67d29e1fcd90b3cb45044ed49af220894bcbd4b9689561b4ff836c526cb388cf259194f5b0
   languageName: node
   linkType: hard
 
-"@launchdarkly/js-server-sdk-common@npm:2.27.0":
-  version: 2.27.0
-  resolution: "@launchdarkly/js-server-sdk-common@npm:2.27.0"
+"@launchdarkly/js-server-sdk-common@npm:2.27.1":
+  version: 2.27.1
+  resolution: "@launchdarkly/js-server-sdk-common@npm:2.27.1"
   dependencies:
-    "@launchdarkly/js-sdk-common": "npm:2.32.4"
+    "@launchdarkly/js-sdk-common": "npm:2.33.0"
     semver: "npm:7.5.4"
-  checksum: 10c0/da894b6d81e204063b531cc876615e164ce23351336cca784d5cc3b48642b43be9683fed6b0d6f4a4d428cfb85459b9d7d120f175dc8ffc33e2639b866a271e8
+  checksum: 10c0/b4f327835ceb5483829078644ba2c9f82b71c05b3b91120e6b6910b0c355e3c99f75ac7d4e0aa662f042db3d44d8a64f021e6dede63b61a20bd43a55220de91e
   languageName: node
   linkType: hard
 
-"@launchdarkly/node-server-sdk@npm:9.17.2":
-  version: 9.17.2
-  resolution: "@launchdarkly/node-server-sdk@npm:9.17.2"
+"@launchdarkly/node-server-sdk@npm:9.17.3":
+  version: 9.17.3
+  resolution: "@launchdarkly/node-server-sdk@npm:9.17.3"
   dependencies:
-    "@launchdarkly/eventsource": "npm:0.2.6"
-    "@launchdarkly/js-server-sdk-common": "npm:2.27.0"
+    "@launchdarkly/eventsource": "npm:0.2.7"
+    "@launchdarkly/js-server-sdk-common": "npm:2.27.1"
     https-proxy-agent: "npm:^7.0.6"
-  checksum: 10c0/7ef38409341877178a32d63fc7dac555a24ec7b535d6e84e511c78b9ea4c55770f3a5641343aaf54b047b351903ca38e13aa491e06674565422b1aac35388b26
+  checksum: 10c0/feb25371d82efc76a95ab9fddd657cbd04ae0f5f41513fc343322f28e9408a21ef7c5371fc88b71eea58cba92973723de8ab1543c9f1442354517aa296e7b030
   languageName: node
   linkType: hard
 
@@ -11830,8 +11836,8 @@ __metadata:
   linkType: hard
 
 "@rollup/plugin-commonjs@npm:^29.0.3":
-  version: 29.1.0
-  resolution: "@rollup/plugin-commonjs@npm:29.1.0"
+  version: 29.1.1
+  resolution: "@rollup/plugin-commonjs@npm:29.1.1"
   dependencies:
     "@rollup/pluginutils": "npm:^5.6.0"
     commondir: "npm:^1.0.1"
@@ -11839,13 +11845,13 @@ __metadata:
     fdir: "npm:^6.2.0"
     is-reference: "npm:1.2.1"
     magic-string: "npm:^0.30.3"
-    picomatch: "npm:^4.0.2"
+    picomatch: "npm:^4.0.4"
   peerDependencies:
     rollup: ^2.68.0||^3.0.0||^4.0.0||^5.0.0
   peerDependenciesMeta:
     rollup:
       optional: true
-  checksum: 10c0/48288db6d374f70880f57681e51816e2aaac3e33c0d1be4eaaa64be388d50e141c708dfde5f988b5385412dedce28f43eee9eb5d68b808acaa2a0f93458d7ec9
+  checksum: 10c0/92c428654fa91c782703010eb3b5a7c86eb0ec57d499cb4db0fcaef3a3e34dd0ed85775e3786aaf433f336df742ef934b1ed864a98ac0b297babb64a9db8f506
   languageName: node
   linkType: hard
 
@@ -11967,17 +11973,17 @@ __metadata:
   linkType: hard
 
 "@rollup/plugin-sucrase@npm:^5.1.0":
-  version: 5.1.0
-  resolution: "@rollup/plugin-sucrase@npm:5.1.0"
+  version: 5.2.0
+  resolution: "@rollup/plugin-sucrase@npm:5.2.0"
   dependencies:
-    "@rollup/pluginutils": "npm:^5.0.1"
+    "@rollup/pluginutils": "npm:^5.6.0"
     sucrase: "npm:^3.27.0"
   peerDependencies:
-    rollup: ^2.53.1||^3.0.0||^4.0.0
+    rollup: ^2.53.1||^3.0.0||^4.0.0||^5.0.0
   peerDependenciesMeta:
     rollup:
       optional: true
-  checksum: 10c0/a47caada2513a164ff0e24ebf6dd3d9c58752388c12f4b4a99e421c93475a7b0e30441d5a6ff9b2050779faedac30222e2e48595ec772e81fb3db1bf5d5a38a1
+  checksum: 10c0/0dcdb25d91733e64bb27c7d594c99adc8f5a8ace2b929c065f352bf60b09036f1629de9875048f90301b4e437160c0cc63481f778b6e0b8ce210f1dd445780cd
   languageName: node
   linkType: hard
 
@@ -12896,12 +12902,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:*, @types/node@npm:26.6.11, @types/node@npm:^26.6.6":
+"@types/node@npm:*, @types/node@npm:^26.6.6":
   version: 26.6.11
   resolution: "@types/node@npm:26.6.11"
   dependencies:
     undici-types: "npm:~8.9.0"
   checksum: 10c0/9771f1140557ee98f65de05fdc50a4da8d0e602bbbedf206b41f679f95fb52c9a39d854ad813dc3e4f1fb9a4c22f1b4d324607eb299670c515d3ab093701e815
+  languageName: node
+  linkType: hard
+
+"@types/node@npm:26.6.12":
+  version: 26.6.12
+  resolution: "@types/node@npm:26.6.12"
+  dependencies:
+    undici-types: "npm:~8.9.0"
+  checksum: 10c0/b14bf7f9c70115e5fb5d908e59546ec1573a3f04b3df49d49f35e1f439871361e52f585c7e4cb1c4d49e4246aa06f6909bce2570b63803eee13ccfa555786d31
   languageName: node
   linkType: hard
 
@@ -13119,6 +13134,15 @@ __metadata:
   version: 9.0.8
   resolution: "@types/uuid@npm:9.0.8"
   checksum: 10c0/b411b93054cb1d4361919579ef3508a1f12bf15b5fdd97337d3d351bece6c921b52b6daeef89b62340fd73fd60da407878432a1af777f40648cbe53a01723489
+  languageName: node
+  linkType: hard
+
+"@types/ws@npm:8.5.10":
+  version: 8.5.10
+  resolution: "@types/ws@npm:8.5.10"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10c0/e9af279b984c4a04ab53295a40aa95c3e9685f04888df5c6920860d1dd073fcc57c7bd33578a04b285b2c655a0b52258d34bee0a20569dca8defb8393e1e5d29
   languageName: node
   linkType: hard
 
@@ -15245,13 +15269,13 @@ __metadata:
   linkType: hard
 
 "canvas@npm:^3.2.3":
-  version: 3.2.4
-  resolution: "canvas@npm:3.2.4"
+  version: 3.2.5
+  resolution: "canvas@npm:3.2.5"
   dependencies:
     node-addon-api: "npm:^7.0.0"
     node-gyp: "npm:latest"
     prebuild-install: "npm:^7.1.3"
-  checksum: 10c0/78e7f5cf927935c1dfef8e03792186d4b8022c4bed679b6f5bdbb8c096a8e76e356cac9bebe49dc9f7a65cd27e009f7de8a1d226024f06575439378f41b84aa1
+  checksum: 10c0/89ee35237f68421cc35e09c351202650b963db94b9de6b26f17fec193e60ab57026acbaf7a374e9809ac620ba84823ceed5808dbfc766501b40beb58018dc0c9
   languageName: node
   linkType: hard
 
@@ -16858,7 +16882,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-scope@npm:^9.1.2":
+"eslint-scope@npm:^9.1.3":
   version: 9.1.3
   resolution: "eslint-scope@npm:9.1.3"
   dependencies:
@@ -16882,9 +16906,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint@npm:10.16.0":
-  version: 10.16.0
-  resolution: "eslint@npm:10.16.0"
+"eslint@npm:10.17.0":
+  version: 10.17.0
+  resolution: "eslint@npm:10.17.0"
   dependencies:
     "@eslint-community/eslint-utils": "npm:^4.8.0"
     "@eslint-community/regexpp": "npm:^4.12.2"
@@ -16900,7 +16924,7 @@ __metadata:
     cross-spawn: "npm:^7.0.6"
     debug: "npm:^4.3.2"
     escape-string-regexp: "npm:^4.0.0"
-    eslint-scope: "npm:^9.1.2"
+    eslint-scope: "npm:^9.1.3"
     eslint-visitor-keys: "npm:^5.0.1"
     espree: "npm:^11.2.0"
     esquery: "npm:^1.7.0"
@@ -16923,7 +16947,7 @@ __metadata:
       optional: true
   bin:
     eslint: bin/eslint.js
-  checksum: 10c0/64e67dc2e943a596987f4f7ed721b0de5fdc3dcbfbeef64866c6415bf3d21d0a69a0b0d9e26b4092e295a5020f6f3ddd8e98d074e25e6528e53288e5dc48f771
+  checksum: 10c0/82e8ff51ed4b36f98a80b337bf20995fccfe66b612aedf88e381204806429ce129460e34a0c0c7049ab61b9eb00bf76ae9a649f5ecc5c7632c01014361a8b327
   languageName: node
   linkType: hard
 
@@ -17786,20 +17810,20 @@ __metadata:
     "@tsconfig/node22": "npm:^22.0.7"
     "@tsconfig/strictest": "npm:2.0.9"
     "@types/bun": "npm:1.4.5"
-    "@types/node": "npm:26.6.11"
+    "@types/node": "npm:26.6.12"
     "@yarnpkg/cli": "npm:4.19.0"
     "@yarnpkg/core": "npm:4.9.3"
     "@yarnpkg/plugin-pack": "npm:4.0.5"
     babel-jest: "npm:30.5.2"
     bun: "npm:1.4.5"
     cross-env: "npm:10.1.0"
-    eslint: "npm:10.16.0"
+    eslint: "npm:10.17.0"
     eslint-plugin-import: "npm:2.32.0"
     eslint-plugin-n: "npm:18.6.0"
     get-tsconfig: "npm:^4.14.3"
     graphql: "npm:17.1.0"
     jest: "npm:30.5.2"
-    node-gyp: "npm:13.1.0"
+    node-gyp: "npm:13.2.0"
     prettier: "npm:3.10.2"
     prettier-plugin-pkg: "npm:0.22.1"
     prettier-plugin-sh: "npm:0.20.2"
@@ -18049,23 +18073,23 @@ __metadata:
   linkType: hard
 
 "glob@npm:^14.0.3":
-  version: 14.0.8
-  resolution: "glob@npm:14.0.8"
+  version: 14.0.9
+  resolution: "glob@npm:14.0.9"
   dependencies:
     minimatch: "npm:^11.0.8"
     minipass: "npm:^7.1.3"
     path-scurry: "npm:^3.0.0"
-  checksum: 10c0/c852e11935b3c1c28e2208633deeacebf1f1e3ee54edbd66c160ca706836e10804dfb1db2a524ec7ec3cad1cf08f2ad51a43bff774bf5bb72b3dd7cfc6da37a5
+  checksum: 10c0/61f17b5cdf8dc26d3e6a5d98a407bf97fcec862fb6c1fb06c3531b348a309431f6c9c1622ce499dee13ecf454e92a06507139f5e14ddad53caadd3ff7c0ed4ac
   languageName: node
   linkType: hard
 
 "glob@npm:^15.0.0":
-  version: 15.0.2
-  resolution: "glob@npm:15.0.2"
+  version: 15.0.3
+  resolution: "glob@npm:15.0.3"
   dependencies:
-    minimatch: "npm:^11.0.10"
+    minimatch: "npm:^11.0.12"
     path-scurry: "npm:^4.1.0"
-  checksum: 10c0/905b576172ba59957b7a00d26c5611db41d24cb319a7e7e617f52cb21cf3570abaae8ec6c81259a454da6c3c5cad6705c580ccaf7cff30e80ee01fe19cbc286f
+  checksum: 10c0/859b5a5e2d5d45528628feac59f018e3fbc92d140e2c8efe4e7f678047f141e294a2a39d9bfb1f4ba9bc6775a11d54336782ddd2fd1ad8a6e40ed95f1410de6c
   languageName: node
   linkType: hard
 
@@ -18300,6 +18324,17 @@ __metadata:
   peerDependencies:
     graphql: ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
   checksum: 10c0/c5b973b6b0477d3f734a0df7ebea2061790e268774d7fea310fde64820c1686c3b43f3e7262e4224d689917f42ae8e84c67f32772c003c308d38896ed960c5ec
+  languageName: node
+  linkType: hard
+
+"graphql-tag@npm:2.13.0":
+  version: 2.13.0
+  resolution: "graphql-tag@npm:2.13.0"
+  dependencies:
+    tslib: "npm:^2.1.0"
+  peerDependencies:
+    graphql: ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+  checksum: 10c0/604511ddd74d5ab5f1c3c4b9e45efaac41e18fc2d2ecf5da414efbce0acb65be888b8e0eb0cde00f1c0db67f46d505b055f2577c96ab661d97e857c116701df0
   languageName: node
   linkType: hard
 
@@ -21048,22 +21083,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"miniflare@npm:5.20261203.0-beta":
-  version: 5.20261203.0-beta
-  resolution: "miniflare@npm:5.20261203.0-beta"
+"miniflare@npm:5.20261208.1":
+  version: 5.20261208.1
+  resolution: "miniflare@npm:5.20261208.1"
   dependencies:
+    "@cloudflare/workers-types": "npm:5.20261208.1"
     "@cspotcode/source-map-support": "npm:0.8.1"
+    "@types/ws": "npm:8.5.10"
     sharp: "npm:0.35.5"
-    undici: "npm:7.30.2"
-    workerd: "npm:1.20261203.1"
+    undici: "npm:8.13.1"
+    workerd: "npm:1.20261208.1"
     ws: "npm:8.23.1"
     youch: "npm:4.1.0-beta.10"
+    zod: "npm:4.6.6"
   peerDependencies:
     kerberos: ^2.0.0
   peerDependenciesMeta:
     kerberos:
       optional: true
-  checksum: 10c0/a4f7aad2fb83746f4ebd7f0ef3115b36f0d9478c2356fd319cfd69c6f2a21e557f5623b850d54e2ca59244658319c8ef94e479eb76ee0904702a4642e94f0ccd
+  checksum: 10c0/5ca4f250a24e2fd1794f1a4208821c4ff064e8b7bca4f750d794d0f0b642de6406f434ed9667dd98e6c0e7d174721d9945d111684eeab6b2800b3aa4dc95fb9c
   languageName: node
   linkType: hard
 
@@ -21383,7 +21421,27 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-gyp@npm:13.1.0, node-gyp@npm:latest":
+"node-gyp@npm:13.2.0":
+  version: 13.2.0
+  resolution: "node-gyp@npm:13.2.0"
+  dependencies:
+    env-paths: "npm:^2.2.0"
+    exponential-backoff: "npm:^3.1.1"
+    graceful-fs: "npm:^4.2.6"
+    nopt: "npm:^10.0.0"
+    proc-log: "npm:^7.0.0"
+    semver: "npm:^7.3.5"
+    tar: "npm:^8.0.2"
+    tinyglobby: "npm:^0.2.12"
+    undici: "npm:^8.4.1"
+    which: "npm:^7.0.0"
+  bin:
+    node-gyp: bin/node-gyp.js
+  checksum: 10c0/b5fdf5faab02d40a058ebbcf42e50bb11f51a82353ac23d13c4ad80d188f003988d05887816043c2b1d269d67ab78c2ce772cd716a20bf64eebc04e9bb51176d
+  languageName: node
+  linkType: hard
+
+"node-gyp@npm:latest":
   version: 13.1.0
   resolution: "node-gyp@npm:13.1.0"
   dependencies:
@@ -25866,15 +25924,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"workerd@npm:1.20261203.1":
-  version: 1.20261203.1
-  resolution: "workerd@npm:1.20261203.1"
+"workerd@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "workerd@npm:1.20261208.1"
   dependencies:
-    "@cloudflare/workerd-darwin-64": "npm:1.20261203.1"
-    "@cloudflare/workerd-darwin-arm64": "npm:1.20261203.1"
-    "@cloudflare/workerd-linux-64": "npm:1.20261203.1"
-    "@cloudflare/workerd-linux-arm64": "npm:1.20261203.1"
-    "@cloudflare/workerd-windows-64": "npm:1.20261203.1"
+    "@cloudflare/workerd-darwin-64": "npm:1.20261208.1"
+    "@cloudflare/workerd-darwin-arm64": "npm:1.20261208.1"
+    "@cloudflare/workerd-linux-64": "npm:1.20261208.1"
+    "@cloudflare/workerd-linux-arm64": "npm:1.20261208.1"
+    "@cloudflare/workerd-windows-64": "npm:1.20261208.1"
   dependenciesMeta:
     "@cloudflare/workerd-darwin-64":
       optional: true
@@ -25888,41 +25946,37 @@ __metadata:
       optional: true
   bin:
     workerd: bin/workerd
-  checksum: 10c0/0ea9f4116310edbc88a846e4dcc988f4a6ef33cdd4638b865f056d4c1a572fd4b381d38fc30b006bab75d92c161192f4e9a041c3bb434f69505b13325695eb33
+  checksum: 10c0/d4843fc717aa259211a36b998cd84af236e2a0a32c6714eb13f7aac5ffbdee4d8cc91cdff4e3c6a4640a6032a8b086a04280716f4eff665614128cf3f579f017
   languageName: node
   linkType: hard
 
 "wrangler@npm:^4.166.0":
-  version: 4.171.1
-  resolution: "wrangler@npm:4.171.1"
+  version: 4.173.1
+  resolution: "wrangler@npm:4.173.1"
   dependencies:
     "@cloudflare/kv-asset-handler": "npm:0.5.1"
     "@cloudflare/unenv-preset": "npm:2.16.2"
-    "@cloudflare/workers-utils": "npm:0.62.0"
+    "@cloudflare/workers-types": "npm:5.20261208.1"
+    "@cloudflare/workers-utils": "npm:0.64.0"
     "@cspotcode/source-map-support": "npm:0.8.1"
     "@types/yargs": "npm:17.0.24"
     cloudflare: "npm:5.2.0"
     devtools-protocol: "npm:0.0.1182435"
     esbuild: "npm:0.28.2"
     fsevents: "npm:2.3.3"
-    miniflare: "npm:5.20261203.0-beta"
+    miniflare: "npm:5.20261208.1"
     path-to-regexp: "npm:6.3.0"
-    undici: "npm:7.30.2"
+    undici: "npm:8.13.1"
     unenv: "npm:2.0.0-rc.24"
-    workerd: "npm:1.20261203.1"
-  peerDependencies:
-    "@cloudflare/workers-types": ^5.20261203.1
+    workerd: "npm:1.20261208.1"
   dependenciesMeta:
     fsevents:
-      optional: true
-  peerDependenciesMeta:
-    "@cloudflare/workers-types":
       optional: true
   bin:
     cf-wrangler: bin/cf-wrangler.js
     wrangler: bin/wrangler.js
     wrangler2: bin/wrangler.js
-  checksum: 10c0/08c5f4824f44df64dca89e76726f5489070dcec65915324948955b7a35116d07d1e47fcd588cfdb06f0cce14381b638694aad12da9b65ebf9143913c820e66ee
+  checksum: 10c0/d993e0a1f8e60027912888cc6896826389ea2c333367ac5a6ae4d2e9b22c95f09b259679fa97eeeb0cd7462bcbb3e2abdc7ebc0060733f6d66577c4f897f9e37
   languageName: node
   linkType: hard
 
@@ -26012,7 +26066,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:8.23.1, ws@npm:^8.21.3, ws@npm:^8.23.0":
+"ws@npm:8.23.1":
   version: 8.23.1
   resolution: "ws@npm:8.23.1"
   peerDependencies:
@@ -26028,8 +26082,8 @@ __metadata:
   linkType: hard
 
 "ws@npm:^7, ws@npm:^7.5.5":
-  version: 7.5.14
-  resolution: "ws@npm:7.5.14"
+  version: 7.5.15
+  resolution: "ws@npm:7.5.15"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ^5.0.2
@@ -26038,7 +26092,22 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10c0/cdd7bf9a34d35d836c39992bfd22993d33c56c43c8bdbf523958b5517c5654aa500381a41fd71f164996b079fccba67ee60135e87c9c1a1d2fbf30127760e31e
+  checksum: 10c0/6ed42f65c38e08e1f190e24ced576831a87696cf0cc98a861de2cc0e55c678232665b22095a81238dcc0c868627b4538d94d949284c704c073d3b2c4f687bb8f
+  languageName: node
+  linkType: hard
+
+"ws@npm:^8.21.3, ws@npm:^8.23.0":
+  version: 8.23.2
+  resolution: "ws@npm:8.23.2"
+  peerDependencies:
+    bufferutil: ^4.0.1
+    utf-8-validate: ">=5.0.2"
+  peerDependenciesMeta:
+    bufferutil:
+      optional: true
+    utf-8-validate:
+      optional: true
+  checksum: 10c0/ed6dbe8af82a68ee3cd4229ad39cd2f292543e179d0625cdb937bcc7aa9ac1978c03379c62656ed1e70c9034ad87daa839b2e2bc835bf3249ec16800addf084e
   languageName: node
   linkType: hard
 
@@ -26186,6 +26255,13 @@ __metadata:
     cookie: "npm:^1.0.2"
     youch-core: "npm:^0.3.3"
   checksum: 10c0/588d65aa5837a46c8473cf57a9129115383f57aad5899915d37005950decfefc66bec85b8a1262dbefd623a122c279095074655889317311a554f9c2e290a5b3
+  languageName: node
+  linkType: hard
+
+"zod@npm:4.6.6":
+  version: 4.6.6
+  resolution: "zod@npm:4.6.6"
+  checksum: 10c0/447a3113bb743c54ab839213ff95e9e8c197cc1206f65270c18aac35aa70c47a5c8cab753be911b574df9a8a9801ea74ed6be776575232cae0084e51dab3e970
   languageName: node
   linkType: hard
 
