@@ -566,6 +566,7 @@ it('should consistently explain the query plan', async () => {
                   ... on User {
                     __typename
                     id
+                    username
                   }
                   reviews {
                     __typename
@@ -601,6 +602,7 @@ it('should consistently explain the query plan', async () => {
               ... on User {
                 __typename
                 id
+                username
               }
               reviews {
                 __typename
