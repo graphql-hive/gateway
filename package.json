@@ -72,6 +72,7 @@
   },
   "resolutions": {
     "@apollo/composition": "2.14.4",
+    "@apollo/gateway": "2.14.4",
     "@apollo/server": "5.5.2",
     "@babel/template@npm:^8.0.0": "patch:@babel/template@npm%3A8.0.0#~/.yarn/patches/@babel-template-npm-8.0.0-61679d7ac9.patch",
     "@graphql-hive/federation-gateway-audit/@apollo/subgraph": "2.14.4",
@@ -128,7 +129,6 @@
     "tmp": "0.2.7",
     "tsx": "patch:tsx@npm%3A4.20.3#~/.yarn/patches/tsx-npm-4.20.3-7de67a623f.patch",
     "undici": "7.30.2",
-    "vite": "8.4.2",
-    "@apollo/gateway": "2.14.4"
+    "vite": "8.4.2"
   }
 }
