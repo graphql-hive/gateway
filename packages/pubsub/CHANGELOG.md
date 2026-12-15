@@ -1,5 +1,14 @@
 # @graphql-hive/pubsub
 
+## 3.0.1
+### Patch Changes
+
+
+
+- [#2831](https://github.com/graphql-hive/gateway/pull/2831) [`2c7b7b6`](https://github.com/graphql-hive/gateway/commit/2c7b7b635b7183248522f1a8b38a1b90f7e32528) Thanks [@fauna5](https://github.com/fauna5)! - Keep Redis topics subscribed while other subscribers are listening
+  
+  `RedisPubSub` unsubscribed a topic's Redis channel whenever any subscriber to that topic stopped, so the other subscribers in the same process stopped receiving events. The channel is now unsubscribed only when the topic's last subscriber stops.
+
 ## 3.0.0
 ### Major Changes
 

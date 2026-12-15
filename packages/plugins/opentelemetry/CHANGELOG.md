@@ -1,5 +1,11 @@
 # @graphql-hive/plugin-opentelemetry
 
+## 2.0.4
+### Patch Changes
+
+- Updated dependencies [[`0152308`](https://github.com/graphql-hive/gateway/commit/015230816bac11f0f227136fb0686779163294e1)]:
+  - @graphql-hive/gateway-runtime@3.1.1
+
 ## 2.0.3
 ### Patch Changes
 
