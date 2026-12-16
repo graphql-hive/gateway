@@ -1,5 +1,23 @@
 # @graphql-hive/gateway
 
+## 3.1.2
+### Patch Changes
+
+
+
+- [#2843](https://github.com/graphql-hive/gateway/pull/2843) [`7c65ada`](https://github.com/graphql-hive/gateway/commit/7c65ada6ffcc1d1dc765461e33c46002e24ac008) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Recover Redis Cluster IAM caches from a failed first connection attempt or a failed first IAM token
+  
+  Previously a failed first `connect()` or a failed first token was kept around and returned by every later cache call until the process restarted. Now the failure is logged, cache calls go to the client that ioredis keeps reconnecting, and the token refresh timer starts even if the first token fails.
+  
+  Closes [#2842](https://github.com/graphql-hive/gateway/issues/2842)
+
+
+- [#2843](https://github.com/graphql-hive/gateway/pull/2843) [`7c65ada`](https://github.com/graphql-hive/gateway/commit/7c65ada6ffcc1d1dc765461e33c46002e24ac008) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Fix Redis Cluster IAM authentication with ioredis 6
+  
+  Since ioredis 6 the cluster's connection pool creates node connections from its own copy of `redisOptions`, so the IAM token password getter was never seen and every node got `AUTH` with an empty password. The getter is now installed on the pool's copy too.
+  
+  Closes [#2841](https://github.com/graphql-hive/gateway/issues/2841)
+
 ## 3.1.1
 ### Patch Changes
 
