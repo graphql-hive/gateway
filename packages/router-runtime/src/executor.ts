@@ -3301,19 +3301,62 @@ const supportsResponseTape = memoize1(function supportsResponseTape(
     return false;
   }
   const plainNode = (node: FetchNode | BatchFetchNode) =>
-    !node.customScalarPaths &&
     !(node as { entityReuse?: unknown }).entityReuse &&
     (node.operationKind ?? 'query') === 'query';
   const plainTarget = (target: EntityTarget) =>
     !target.inputRewrites?.length &&
     !target.context.names.length &&
     !target.reuse;
+  // the tape writes a custom scalar as its bytes, one value, but two fetches bringing the same
+  // custom scalar would merge its objects on the tape where `deepMerge` replaces it. The
+  // response key paths of the custom scalars of every fetch so far, to find such a plan
+  const customScalars = new Set<string>();
+  const ownCustomScalars = (
+    paths: CustomScalarPaths | undefined,
+    path: string,
+  ): boolean => {
+    if (!paths) {
+      return true;
+    }
+    if (paths.terminal) {
+      if (customScalars.has(path)) {
+        return false;
+      }
+      customScalars.add(path);
+      return true;
+    }
+    for (const key in paths.children) {
+      if (!ownCustomScalars(paths.children[key], path + '.' + key)) {
+        return false;
+      }
+    }
+    return true;
+  };
+  const ownTargetCustomScalars = (
+    target: EntityTarget,
+    paths: CustomScalarPaths | undefined,
+  ) =>
+    !paths ||
+    target.paths.every((flattenPath) =>
+      ownCustomScalars(
+        paths,
+        flattenPath
+          .map((segment) =>
+            segment.kind === 'Field' ? '.' + segment.name : '',
+          )
+          .join(''),
+      ),
+    );
   for (const fetch of schedule.fetches) {
     if (!plainNode(fetch.node)) {
       return false;
     }
+    const scalarPaths = fetch.node.customScalarPaths;
     if (fetch.kind === 'Fetch') {
-      if (fetch.node.outputRewrites?.length) {
+      if (
+        fetch.node.outputRewrites?.length ||
+        !ownCustomScalars(scalarPaths, '')
+      ) {
         return false;
       }
     } else if (fetch.kind === 'Flatten') {
@@ -3321,13 +3364,23 @@ const supportsResponseTape = memoize1(function supportsResponseTape(
       if (
         !fetch.node.requires ||
         fetch.node.outputRewrites?.length ||
-        !plainTarget(fetch.target)
+        !plainTarget(fetch.target) ||
+        !ownTargetCustomScalars(
+          fetch.target,
+          scalarPaths?.children?.['_entities'],
+        )
       ) {
         return false;
       }
     } else if (
       fetch.aliases.some(
-        (alias) => alias.alias.outputRewrites?.length || !plainTarget(alias),
+        (alias) =>
+          alias.alias.outputRewrites?.length ||
+          !plainTarget(alias) ||
+          !ownTargetCustomScalars(
+            alias,
+            scalarPaths?.children?.[alias.alias.alias],
+          ),
       )
     ) {
       return false;
