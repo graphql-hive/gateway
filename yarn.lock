@@ -5258,7 +5258,7 @@ __metadata:
     "@graphql-hive/signal": "workspace:^"
     "@graphql-mesh/cache-cfw-kv": "npm:^0.109.1"
     "@graphql-mesh/cache-localforage": "npm:^0.109.1"
-    "@graphql-mesh/cache-redis": "npm:^0.109.3"
+    "@graphql-mesh/cache-redis": "npm:^0.109.4"
     "@graphql-mesh/cache-upstash-redis": "npm:^0.5.1"
     "@graphql-mesh/cross-helpers": "npm:^0.4.19"
     "@graphql-mesh/hmac-upstream-signature": "workspace:^"
@@ -5672,9 +5672,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-mesh/cache-redis@npm:^0.109.3":
-  version: 0.109.3
-  resolution: "@graphql-mesh/cache-redis@npm:0.109.3"
+"@graphql-mesh/cache-redis@npm:^0.109.4":
+  version: 0.109.4
+  resolution: "@graphql-mesh/cache-redis@npm:0.109.4"
   dependencies:
     "@graphql-hive/logger": "npm:^2.0.0"
     "@graphql-mesh/cross-helpers": "npm:^0.4.19"
@@ -5703,7 +5703,7 @@ __metadata:
       optional: true
     "@smithy/signature-v4":
       optional: true
-  checksum: 10c0/6b619eeed1d8583ab8acb2217567497a0880f0a63a324252f802bbf705ff16de3bdea3a22429aff15f5fc126d24b0aa658d57dbfc61168173d6ce416c5f0aa12
+  checksum: 10c0/5823988c90fa337796fe383c72b47fc9312d69d9753ccde62a1b20506326627365abfdd3d762e8e6446244b4478e09065aaa154e2276f2a7fcac4749d2215b74
   languageName: node
   linkType: hard
 
