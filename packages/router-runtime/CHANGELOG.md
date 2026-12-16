@@ -1,5 +1,14 @@
 # @graphql-hive/router-runtime
 
+## 2.1.2
+### Patch Changes
+
+
+
+- [#2839](https://github.com/graphql-hive/gateway/pull/2839) [`003bbea`](https://github.com/graphql-hive/gateway/commit/003bbea01e173445e0126376a5412eeca3a41275) Thanks [@jhonDoe15](https://github.com/jhonDoe15)! - Keep queries with custom scalars on the response tape
+  
+  A plan with custom scalars, like a JSON scalar, used to run on parsed objects. The tape now writes a custom scalar's bytes as they are. Plans where two fetches bring the same custom scalar still run on parsed objects, because the later value replaces the earlier one there instead of merging into it.
+
 ## 2.1.1
 ### Patch Changes
 

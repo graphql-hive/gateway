@@ -1,5 +1,14 @@
 # @graphql-hive/gateway
 
+## 3.2.0
+### Minor Changes
+
+
+
+- [#2847](https://github.com/graphql-hive/gateway/pull/2847) [`d86db33`](https://github.com/graphql-hive/gateway/commit/d86db3330249084a914bbbe8efc6cf179fc9e860) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Minor release containing the Redis Cluster IAM fixes from 3.1.2
+  
+  Includes Redis Cluster IAM authentication with ioredis 6 and recovery of Redis Cluster IAM caches from a failed first connection attempt or a failed first IAM token. No other changes are included.
+
 ## 3.1.2
 ### Patch Changes
 
