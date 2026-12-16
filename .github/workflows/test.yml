@@ -198,13 +198,6 @@ jobs:
       - if: matrix.setup.gateway-runner == 'docker' || matrix.setup.gateway-runner == 'bun-docker'
         name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with:
-          # the buildx container builder ignores daemon.json mirrors, so docker hub pulls go through gcr here too.
-          # avoids the runner's preconfigured docker hub login getting rejected or rate limited
-          # see https://github.com/actions/runner-images/issues/15549
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
       - name: Set up env
         uses: the-guild-org/shared-config/setup@v1
         with:
@@ -276,13 +269,6 @@ jobs:
           sudo systemctl reload docker
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with:
-          # the buildx container builder ignores daemon.json mirrors, so docker hub pulls go through gcr here too.
-          # avoids the runner's preconfigured docker hub login getting rejected or rate limited
-          # see https://github.com/actions/runner-images/issues/15549
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
       - name: Set up env
         uses: the-guild-org/shared-config/setup@v1
         with:
