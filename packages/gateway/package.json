@@ -91,7 +91,6 @@
   "dependencies": {
     "@commander-js/extra-typings": "^15.1.0",
     "@envelop/core": "^6.0.2",
-    "@envelop/rate-limiter": "^11.0.2",
     "@escape.tech/graphql-armor-block-field-suggestions": "^3.0.1",
     "@escape.tech/graphql-armor-max-depth": "^2.4.2",
     "@escape.tech/graphql-armor-max-tokens": "^2.5.1",
@@ -113,6 +112,7 @@
     "@graphql-mesh/plugin-jit": "^0.6.1",
     "@graphql-mesh/plugin-jwt-auth": "workspace:^",
     "@graphql-mesh/plugin-prometheus": "workspace:^",
+    "@graphql-mesh/plugin-rate-limit": "^0.111.0",
     "@graphql-mesh/plugin-snapshot": "^0.108.1",
     "@graphql-mesh/string-interpolation": "^0.6.4",
     "@graphql-mesh/transport-http": "^2.0.6",

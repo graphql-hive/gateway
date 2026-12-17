@@ -137,7 +137,7 @@ export async function getBuiltinPluginsFromConfig(
       useRateLimiting({
         config:
           typeof config.rateLimiting === 'object'
-            ? config.rateLimiting.config
+            ? (config.rateLimiting.config ?? [])
             : [],
         cache: ctx.cache,
       }),
