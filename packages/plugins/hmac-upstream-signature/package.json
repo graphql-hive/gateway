@@ -44,7 +44,7 @@
   "dependencies": {
     "@graphql-mesh/cross-helpers": "^0.4.19",
     "@graphql-mesh/types": "^0.108.1",
-    "@graphql-mesh/utils": "^0.108.4",
+    "@graphql-mesh/utils": "npm:0.108.5",
     "@graphql-tools/executor-common": "^2.1.1",
     "@graphql-tools/utils": "^13.2.2",
     "@whatwg-node/promise-helpers": "^2.0.2",

@@ -78,7 +78,7 @@
     "@graphql-mesh/cross-helpers": "^0.4.19",
     "@graphql-mesh/transport-common": "^2.0.5",
     "@graphql-mesh/types": "^0.108.1",
-    "@graphql-mesh/utils": "^0.108.4",
+    "@graphql-mesh/utils": "npm:0.108.5",
     "@graphql-tools/utils": "^13.2.2",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/auto-instrumentations-node": "^0.83.1",

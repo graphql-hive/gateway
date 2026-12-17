@@ -119,7 +119,7 @@
     "@graphql-mesh/transport-http-callback": "^2.0.5",
     "@graphql-mesh/transport-ws": "^3.0.5",
     "@graphql-mesh/types": "^0.108.1",
-    "@graphql-mesh/utils": "^0.108.4",
+    "@graphql-mesh/utils": "npm:0.108.5",
     "@graphql-tools/code-file-loader": "^9.1.2",
     "@graphql-tools/graphql-file-loader": "^9.1.2",
     "@graphql-tools/load": "^9.1.3",

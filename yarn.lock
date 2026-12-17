@@ -3886,7 +3886,7 @@ __metadata:
     "@graphql-codegen/typescript-resolvers": "npm:^7.0.1"
     "@graphql-hive/gateway": "workspace:*"
     "@graphql-mesh/compose-cli": "npm:^2.0.0"
-    "@graphql-mesh/incontext-sdk-codegen": "npm:^0.4.13"
+    "@graphql-mesh/incontext-sdk-codegen": "npm:0.4.14"
     "@omnigraph/openapi": "npm:^0.113.2"
     graphql: "npm:^17.1.0"
     graphql-scalars: "npm:^2.0.1"
@@ -4010,7 +4010,7 @@ __metadata:
     "@graphql-codegen/typescript-resolvers": "npm:^7.0.1"
     "@graphql-hive/gateway": "workspace:*"
     "@graphql-mesh/compose-cli": "npm:^2.0.0"
-    "@graphql-mesh/incontext-sdk-codegen": "npm:^0.4.13"
+    "@graphql-mesh/incontext-sdk-codegen": "npm:0.4.14"
     "@omnigraph/openapi": "npm:^0.113.2"
     fets: "npm:^0.8.14"
     graphql: "npm:17.1.0"
@@ -5182,21 +5182,21 @@ __metadata:
     "@graphql-hive/yoga": "npm:^0.52.0"
     "@graphql-mesh/cross-helpers": "npm:^0.4.19"
     "@graphql-mesh/fusion-composition": "npm:^0.12.7"
-    "@graphql-mesh/fusion-runtime": "npm:^3.0.13"
+    "@graphql-mesh/fusion-runtime": "npm:3.0.14"
     "@graphql-mesh/hmac-upstream-signature": "workspace:^"
     "@graphql-mesh/plugin-response-cache": "npm:^0.108.1"
     "@graphql-mesh/subgraph": "npm:^0.1.6"
     "@graphql-mesh/transport-common": "npm:^2.0.5"
     "@graphql-mesh/transport-connect": "npm:^0.14.1"
     "@graphql-mesh/types": "npm:^0.108.1"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:0.108.5"
     "@graphql-tools/batch-delegate": "npm:^11.0.6"
     "@graphql-tools/delegate": "npm:^14.0.5"
     "@graphql-tools/executor-common": "npm:^2.1.1"
     "@graphql-tools/executor-http": "npm:^4.1.2"
-    "@graphql-tools/federation": "npm:^6.0.13"
+    "@graphql-tools/federation": "npm:6.0.14"
     "@graphql-tools/schema": "npm:^11.0.9"
-    "@graphql-tools/stitch": "npm:^12.0.12"
+    "@graphql-tools/stitch": "npm:12.0.13"
     "@graphql-tools/utils": "npm:^13.2.2"
     "@graphql-tools/wrap": "npm:^12.0.6"
     "@graphql-yoga/plugin-apollo-usage-report": "npm:^1.2.0"
@@ -5286,7 +5286,7 @@ __metadata:
     "@graphql-mesh/transport-soap": "npm:^0.13.3"
     "@graphql-mesh/transport-ws": "npm:^3.0.5"
     "@graphql-mesh/types": "npm:^0.108.1"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:0.108.5"
     "@graphql-tools/code-file-loader": "npm:^9.1.2"
     "@graphql-tools/executor": "npm:^4.1.10"
     "@graphql-tools/graphql-file-loader": "npm:^9.1.2"
@@ -5455,7 +5455,7 @@ __metadata:
     "@apollo/subgraph": "npm:^2.17.0"
     "@aws-sdk/client-sts": "npm:^3.1173.0"
     "@graphql-hive/gateway-runtime": "workspace:^"
-    "@graphql-mesh/fusion-runtime": "npm:^3.0.13"
+    "@graphql-mesh/fusion-runtime": "npm:3.0.14"
     "@types/aws4": "npm:^1.11.6"
     "@whatwg-node/promise-helpers": "npm:^2.0.2"
     aws4: "npm:1.13.2"
@@ -5474,7 +5474,7 @@ __metadata:
   dependencies:
     "@graphql-hive/gateway-runtime": "workspace:^"
     "@graphql-mesh/types": "npm:^0.108.1"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:0.108.5"
     "@graphql-tools/utils": "npm:^13.2.2"
     "@whatwg-node/fetch": "npm:^0.12.1"
     "@whatwg-node/promise-helpers": "npm:^2.0.2"
@@ -5523,7 +5523,7 @@ __metadata:
     "@graphql-mesh/cross-helpers": "npm:^0.4.19"
     "@graphql-mesh/transport-common": "npm:^2.0.5"
     "@graphql-mesh/types": "npm:^0.108.1"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:0.108.5"
     "@graphql-tools/utils": "npm:^13.2.2"
     "@opentelemetry/api": "npm:^1.10.0"
     "@opentelemetry/auto-instrumentations-node": "npm:^0.83.1"
@@ -5602,13 +5602,13 @@ __metadata:
   dependencies:
     "@envelop/core": "npm:^6.0.2"
     "@graphql-hive/router-query-planner": "npm:0.0.64"
-    "@graphql-mesh/fusion-runtime": "npm:^3.0.13"
+    "@graphql-mesh/fusion-runtime": "npm:3.0.14"
     "@graphql-mesh/transport-common": "npm:^2.0.5"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:0.108.5"
     "@graphql-tools/delegate": "npm:^14.0.5"
     "@graphql-tools/executor": "npm:^4.1.10"
     "@graphql-tools/executor-common": "npm:^2.1.1"
-    "@graphql-tools/federation": "npm:^6.0.13"
+    "@graphql-tools/federation": "npm:6.0.14"
     "@graphql-tools/utils": "npm:^13.2.2"
     "@whatwg-node/fetch": "npm:^0.12.1"
     "@whatwg-node/promise-helpers": "npm:^2.0.2"
@@ -5832,9 +5832,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-mesh/fusion-runtime@npm:^3.0.13":
-  version: 3.0.13
-  resolution: "@graphql-mesh/fusion-runtime@npm:3.0.13"
+"@graphql-mesh/fusion-runtime@npm:^3.0.14":
+  version: 3.0.14
+  resolution: "@graphql-mesh/fusion-runtime@npm:3.0.14"
   dependencies:
     "@envelop/core": "npm:^6.0.1"
     "@envelop/instrumentation": "npm:^2.0.1"
@@ -5844,13 +5844,13 @@ __metadata:
     "@graphql-mesh/string-interpolation": "npm:^0.6.4"
     "@graphql-mesh/transport-common": "npm:^2.0.5"
     "@graphql-mesh/types": "npm:^0.108.1"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:^0.108.5"
     "@graphql-tools/batch-execute": "npm:^11.0.4"
     "@graphql-tools/delegate": "npm:^14.0.5"
     "@graphql-tools/executor": "npm:^4.1.10"
-    "@graphql-tools/federation": "npm:^6.0.13"
+    "@graphql-tools/federation": "npm:^6.0.14"
     "@graphql-tools/merge": "npm:^10.0.10"
-    "@graphql-tools/stitch": "npm:^12.0.12"
+    "@graphql-tools/stitch": "npm:^12.0.13"
     "@graphql-tools/stitching-directives": "npm:^5.0.6"
     "@graphql-tools/utils": "npm:^13.2.3"
     "@graphql-tools/wrap": "npm:^12.0.6"
@@ -5861,7 +5861,7 @@ __metadata:
     tslib: "npm:^2.9.1"
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/f79a019d4c8aa82f32cb3bf8d8729966209a27ce8d89d70bc308e367108b2dcf5a1ae12253956d2c19fc9fae7dc3b60842a23c782ea90a5a63b65ed9e92a1a0a
+  checksum: 10c0/6060c0d2b7ba25c1bffcd8801e07ca0cb503c43806182fee1c86143e9782a99d0b3128762eab129df50d243a2b62235b71d84e544910a663b93e8110dc70ab4e
   languageName: node
   linkType: hard
 
@@ -5884,7 +5884,7 @@ __metadata:
     "@graphql-hive/gateway-runtime": "workspace:^"
     "@graphql-mesh/cross-helpers": "npm:^0.4.19"
     "@graphql-mesh/types": "npm:^0.108.1"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:0.108.5"
     "@graphql-tools/executor-common": "npm:^2.1.1"
     "@graphql-tools/utils": "npm:^13.2.2"
     "@whatwg-node/promise-helpers": "npm:^2.0.2"
@@ -5898,18 +5898,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@graphql-mesh/incontext-sdk-codegen@npm:^0.4.13":
-  version: 0.4.13
-  resolution: "@graphql-mesh/incontext-sdk-codegen@npm:0.4.13"
+"@graphql-mesh/incontext-sdk-codegen@npm:0.4.14":
+  version: 0.4.14
+  resolution: "@graphql-mesh/incontext-sdk-codegen@npm:0.4.14"
   dependencies:
     "@graphql-codegen/core": "npm:^7.0.0"
     "@graphql-codegen/plugin-helpers": "npm:^8.0.0"
     "@graphql-codegen/typescript": "npm:^7.0.1"
     "@graphql-mesh/cross-helpers": "npm:^0.4.19"
-    "@graphql-mesh/fusion-runtime": "npm:^3.0.13"
+    "@graphql-mesh/fusion-runtime": "npm:^3.0.14"
     "@graphql-mesh/transport-common": "npm:^2.0.5"
     "@graphql-mesh/types": "npm:^0.108.1"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:^0.108.5"
     "@graphql-tools/utils": "npm:^13.2.3"
     "@graphql-tools/wrap": "npm:^12.0.6"
     graphql-scalars: "npm:^2.0.1"
@@ -5917,7 +5917,7 @@ __metadata:
     tslib: "npm:^2.9.1"
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/6d8dac492b43de98b748b9a979f9c5913b778e49ce3f9a3c3db409c9f633b94181666453216223d3601ae799043a906f1fe3bef966abcd0bb3ae2bdd04f9d31b
+  checksum: 10c0/42cbdcf62864624c23f0f29e937539944975af0c62099dd7244a13e1e5fbb1e820b71cca63bdd7a3e0a6ff7cce1ea655d3cbd51671ac2f463c5b15ab80a304f8
   languageName: node
   linkType: hard
 
@@ -5996,7 +5996,7 @@ __metadata:
     "@envelop/core": "npm:^6.0.2"
     "@envelop/generic-auth": "npm:^12.0.3"
     "@graphql-mesh/types": "npm:^0.108.1"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:0.108.5"
     "@graphql-yoga/plugin-jwt": "npm:^4.2.0"
     graphql: "npm:^17.1.0"
     graphql-yoga: "npm:^6.2.0"
@@ -6037,7 +6037,7 @@ __metadata:
     "@graphql-hive/logger": "workspace:^"
     "@graphql-mesh/cross-helpers": "npm:^0.4.19"
     "@graphql-mesh/types": "npm:^0.108.1"
-    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-mesh/utils": "npm:0.108.5"
     "@graphql-tools/utils": "npm:^13.2.2"
     "@graphql-yoga/plugin-prometheus": "npm:^7.2.0"
     graphql: "npm:^17.1.0"
@@ -6327,9 +6327,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-mesh/utils@npm:^0.108.4":
-  version: 0.108.4
-  resolution: "@graphql-mesh/utils@npm:0.108.4"
+"@graphql-mesh/utils@npm:^0.108.5":
+  version: 0.108.5
+  resolution: "@graphql-mesh/utils@npm:0.108.5"
   dependencies:
     "@envelop/instrumentation": "npm:^2.0.1"
     "@graphql-hive/logger": "npm:^2.0.0"
@@ -6353,7 +6353,7 @@ __metadata:
     tslib: "npm:^2.9.1"
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/3452aec018bed124d5e2a92879f2e864068aaee9b31d839735aa1eb66c5061d74624ae992f3372f21b305ea8244627bdafa575e1012bf38ce16ab9f4472859f8
+  checksum: 10c0/e160e04d133c5f951a8af9651809af6f58dfda66ae5351e189fc459052d30f999e8033bdc1c0f17aef0fa72ef243b462802c3fe64aab742883baba7592ee67b8
   languageName: node
   linkType: hard
 
@@ -6555,9 +6555,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-tools/federation@npm:^6.0.13":
-  version: 6.0.13
-  resolution: "@graphql-tools/federation@npm:6.0.13"
+"@graphql-tools/federation@npm:^6.0.14":
+  version: 6.0.14
+  resolution: "@graphql-tools/federation@npm:6.0.14"
   dependencies:
     "@apollo/server-gateway-interface": "npm:^2.2.0"
     "@graphql-tools/delegate": "npm:^14.0.5"
@@ -6565,7 +6565,7 @@ __metadata:
     "@graphql-tools/executor-http": "npm:^4.1.2"
     "@graphql-tools/merge": "npm:^10.0.10"
     "@graphql-tools/schema": "npm:^11.0.10"
-    "@graphql-tools/stitch": "npm:^12.0.12"
+    "@graphql-tools/stitch": "npm:^12.0.13"
     "@graphql-tools/utils": "npm:^13.2.3"
     "@graphql-tools/wrap": "npm:^12.0.6"
     "@graphql-yoga/typed-event-target": "npm:^4.0.0"
@@ -6577,7 +6577,7 @@ __metadata:
     tslib: "npm:^2.9.1"
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/b7a25719742da715d57f15e13b6c167c5e56ae9397628d2a0785f359f5af14f7bf9d45b2a61b4b80b03830a837fdf3a95f77d27551fa86b1ace6af2fc4979620
+  checksum: 10c0/5cb16a9e375b53db2afacf701398b55b5b02a9bc019072fe6c5ae45ecea3ccea866ef36a4da3d49de323d9440a408446c7c395aa689f2a8308d55df9853abadb
   languageName: node
   linkType: hard
 
@@ -6838,9 +6838,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-tools/stitch@npm:^12.0.12":
-  version: 12.0.12
-  resolution: "@graphql-tools/stitch@npm:12.0.12"
+"@graphql-tools/stitch@npm:^12.0.13":
+  version: 12.0.13
+  resolution: "@graphql-tools/stitch@npm:12.0.13"
   dependencies:
     "@graphql-mesh/json-selection": "npm:^0.1.3"
     "@graphql-mesh/string-interpolation": "npm:^0.6.4"
@@ -6856,7 +6856,7 @@ __metadata:
     tslib: "npm:^2.9.1"
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/52770f6d117efc6d468670203384a286fa6061d028ed7fbe6a122e8711605de8cc8b141197ea07143af75ac08e2e70dd5d61cc1ca84b4562d1dc973df7892d5e
+  checksum: 10c0/2059322edcc14ae9067acca639859ed62e723f82552c9c1f0899f19dd30f2780414cba2302afe840a85b149acf697f97abfd975c12211e48ea6b3f1f26cdb6ee
   languageName: node
   linkType: hard
 
