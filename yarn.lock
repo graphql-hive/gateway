@@ -3322,9 +3322,9 @@ __metadata:
   linkType: hard
 
 "@cloudflare/workers-types@npm:^5.20261120.1":
-  version: 5.20261210.1
-  resolution: "@cloudflare/workers-types@npm:5.20261210.1"
-  checksum: 10c0/090ceb15ae67703f2885091d9ee81bfedddb551dab1a42021ca47cae0b4527c532335541bfab9a1521bf2332b1cd1dde4a689bef3aa75c766aff53cfffeb1a9d
+  version: 5.20261211.1
+  resolution: "@cloudflare/workers-types@npm:5.20261211.1"
+  checksum: 10c0/523d874ed3d4c71fdb15f5289343f4d63d4e40d07a5a0fd76e9edbef065d2e11d04de86e7d0b4d86afecddaf235598f24d7df3a2a41120d9c24fa8d2fdd748e2
   languageName: node
   linkType: hard
 
@@ -11909,8 +11909,8 @@ __metadata:
   linkType: hard
 
 "@rollup/plugin-commonjs@npm:^29.0.3":
-  version: 29.1.1
-  resolution: "@rollup/plugin-commonjs@npm:29.1.1"
+  version: 29.1.2
+  resolution: "@rollup/plugin-commonjs@npm:29.1.2"
   dependencies:
     "@rollup/pluginutils": "npm:^5.6.0"
     commondir: "npm:^1.0.1"
@@ -11924,7 +11924,7 @@ __metadata:
   peerDependenciesMeta:
     rollup:
       optional: true
-  checksum: 10c0/92c428654fa91c782703010eb3b5a7c86eb0ec57d499cb4db0fcaef3a3e34dd0ed85775e3786aaf433f336df742ef934b1ed864a98ac0b297babb64a9db8f506
+  checksum: 10c0/fa45cc9508571434c6bc0dc26a1be8edb73ad43ebdcb427b3fd39ca9637c0b164feda1803b6ffa137d9c34205dc0b32d34d79d22c348ad4298ba7971116cb866
   languageName: node
   linkType: hard
 
@@ -17888,14 +17888,14 @@ __metadata:
     graphql: "npm:17.1.0"
     jest: "npm:30.5.2"
     node-gyp: "npm:13.2.0"
-    prettier: "npm:3.10.2"
+    prettier: "npm:3.10.3"
     prettier-plugin-pkg: "npm:0.22.1"
     prettier-plugin-sh: "npm:0.20.2"
     ts-jest: "npm:29.4.15"
     ts-node: "npm:10.9.2"
     typescript: "npm:6.0.3"
     typescript-eslint: "npm:8.75.0"
-    vite: "npm:8.4.2"
+    vite: "npm:8.4.3"
     vitest: "patch:vitest@npm%3A5.1.0#~/.yarn/patches/vitest-npm-5.1.0-717be77e8f.patch"
   languageName: unknown
   linkType: soft
@@ -18963,15 +18963,15 @@ __metadata:
   linkType: hard
 
 "ioredis@npm:^6.0.0, ioredis@npm:^6.1.1":
-  version: 6.1.1
-  resolution: "ioredis@npm:6.1.1"
+  version: 6.2.0
+  resolution: "ioredis@npm:6.2.0"
   dependencies:
     "@ioredis/commands": "npm:2.4.0"
     debug: "npm:4.4.3"
     denque: "npm:2.1.0"
     redis-errors: "npm:1.2.0"
     standard-as-callback: "npm:2.1.0"
-  checksum: 10c0/994de9b9d88db5b790696b3955892fe8811bbede282835476b1dbeca96a73490597bdf8ee2f978ec7706410ebc425dd280a81ccffb754e5c588daf54a98e8674
+  checksum: 10c0/3fc0f96855f9c136aaf5a5dd01fcfc9fcb2756d1a202a7e42199b69df89fc675945c32411678f311a449b92ac7c66b1acadd987856bf277234302173198d1191
   languageName: node
   linkType: hard
 
@@ -22327,14 +22327,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss@npm:^8.5.34":
-  version: 8.5.34
-  resolution: "postcss@npm:8.5.34"
+"postcss@npm:^8.5.35":
+  version: 8.5.35
+  resolution: "postcss@npm:8.5.35"
   dependencies:
     nanoid: "npm:^3.3.20"
     picocolors: "npm:^1.1.1"
-    source-map-js: "npm:^1.2.4"
-  checksum: 10c0/8345019777ceeda8c4a9b8c3155840b591ebb63e1b659762f9ea88f897b3d29dd1d0915fca9359704a515b6d49c3a0761ec77a13d469090979c3b405699960d0
+    source-map-js: "npm:^1.3.0"
+  checksum: 10c0/18ccb23e09799740b784e8ed2d17c0a925f5f200b333da39527b6d97ffeac062eff782215c4421f38cfa7b9d1bc7fbe3e9a7a4f211429e62dd6b3b245d95f70a
   languageName: node
   linkType: hard
 
@@ -22429,12 +22429,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prettier@npm:3.10.2":
-  version: 3.10.2
-  resolution: "prettier@npm:3.10.2"
+"prettier@npm:3.10.3":
+  version: 3.10.3
+  resolution: "prettier@npm:3.10.3"
   bin:
     prettier: bin/prettier.cjs
-  checksum: 10c0/827f6f739cf44e9fda5ac2da2cb7da16687c236d92faefa6a4b7d655a6785b5f9d73b319567c4ef8c4626778a8b6a773f2324731b8f1391db83fdb808034b1dc
+  checksum: 10c0/28437b5b3df06d93413e9e058a831896d1489eb685007ce88305a859127ec756ca59d7a50869b4165b01b7f0d18c334d24976848c2f1a63259b2b94db83fa471
   languageName: node
   linkType: hard
 
@@ -24014,10 +24014,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"source-map-js@npm:^1.2.4":
-  version: 1.2.4
-  resolution: "source-map-js@npm:1.2.4"
-  checksum: 10c0/b0fb346b142e89a19fa3299a259d8c0dc66626321634c30df260b2e8a1d4c1e219a6a28e8d10617cc54e7816d94eff5c4edd96e208172e93efc2c6fd75b111c6
+"source-map-js@npm:^1.3.0":
+  version: 1.3.0
+  resolution: "source-map-js@npm:1.3.0"
+  checksum: 10c0/c74634dba914a96d6da21a7adb0a9830f5c42d23e9f63ab7d07d13c1668ea152544ae5ea84de0b111e8c7f1830beb6293587c5649c7e896cb06743b23aba4545
   languageName: node
   linkType: hard
 
@@ -25598,15 +25598,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vite@npm:8.4.2":
-  version: 8.4.2
-  resolution: "vite@npm:8.4.2"
+"vite@npm:8.4.3":
+  version: 8.4.3
+  resolution: "vite@npm:8.4.3"
   dependencies:
     fsevents: "npm:~2.3.3"
     lightningcss: "npm:^1.33.0"
     napi-windows-process-start-time: "npm:^0.1.0"
     picomatch: "npm:^4.0.7"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     rolldown: "npm:~1.4.0"
     tinyglobby: "npm:^0.2.17"
   peerDependencies:
@@ -25654,7 +25654,7 @@ __metadata:
       optional: true
   bin:
     vite: bin/vite.js
-  checksum: 10c0/9611054ef118f9dc8ff1799ed3a3fe596620d2b7c976bd3df4ba6ea2ae88c4a3ff4fa1f15e4b6b520a04893101c231152a8eec85c8584d14300cb760ace669a0
+  checksum: 10c0/7e0c7b1e83d0389c26e00b24f68c1c368f3cc3913c29027eee030a1f79e29f134893c7acfe8acefb24c559585f1d6fb22f1858a2b84d0749b272e0b97f3774c8
   languageName: node
   linkType: hard
 
