@@ -411,6 +411,144 @@ it('writes repeated shared responses as bytes without parsing their data', async
   expect(second.buffer).toBe(first.buffer);
 });
 
+it('writes custom scalars as their bytes, around an entity join', async () => {
+  const supergraphSchema = buildSchema(/* GraphQL */ `
+    scalar JSON
+
+    type Query {
+      products: [Product]
+    }
+
+    type Product {
+      id: ID!
+      meta: JSON
+      name: String
+      extra: [JSON]
+    }
+  `);
+  const queryPlan: QueryPlan = {
+    kind: 'QueryPlan',
+    node: {
+      kind: 'Sequence',
+      nodes: [
+        {
+          kind: 'Fetch',
+          serviceName: 'a',
+          operationKind: 'query',
+          operation: '{products{__typename id meta}}',
+          customScalarPaths: {
+            children: {
+              products: { children: { meta: { terminal: true } } },
+            },
+          },
+          id: 1,
+          dependsOn: [],
+        },
+        {
+          kind: 'Flatten',
+          path: [{ Field: 'products' }, '@'],
+          node: {
+            kind: 'Fetch',
+            serviceName: 'b',
+            operationKind: 'query',
+            operation:
+              'query($representations:[_Any!]!){_entities(representations: $representations){...on Product{name extra}}}',
+            customScalarPaths: {
+              children: {
+                _entities: { children: { extra: { terminal: true } } },
+              },
+            },
+            requires: [
+              {
+                kind: 'InlineFragment',
+                typeCondition: 'Product',
+                selections: [
+                  { kind: 'Field', name: '__typename' },
+                  { kind: 'Field', name: 'id' },
+                ],
+              },
+            ],
+            id: 2,
+            dependsOn: [1],
+          },
+        },
+      ],
+    },
+    projection: {
+      rootType: 'Query',
+      fields: [
+        {
+          name: 'products',
+          itemNonNull: [false],
+          selections: [
+            { name: 'id', nonNull: true },
+            { name: 'meta' },
+            { name: 'name' },
+            { name: 'extra', itemNonNull: [false] },
+          ],
+        },
+      ],
+    },
+  };
+  // objects and lists inside the scalars, with keys the projection selects and escapes that
+  // JSON.parse and stringify would rewrite
+  const products = [
+    {
+      __typename: 'Product',
+      id: '1',
+      meta: {
+        id: 'x',
+        name: 'h\\u00e9',
+        list: [1, { a: null }],
+        __typename: 'T',
+      },
+    },
+    { __typename: 'Product', id: '2', meta: [{ k: 'v' }, [], 3] },
+    { __typename: 'Product', id: '3', meta: null },
+  ];
+  const entities = [
+    { name: 'one', extra: [{ name: 'nested' }, null, 'h\\u00e9'] },
+    { name: 'two', extra: null },
+    { name: 'three', extra: [[1, 2], { b: true }] },
+  ];
+  const raw = (body: string) =>
+    createRawExecutionResult(encoder.encode(body), () => {
+      throw new Error('the subgraph data should stay on the tape');
+    });
+  const result = (await executeQueryPlan({
+    queryPlan,
+    supergraphSchema,
+    entityKeys: {},
+    possibleTypes: {},
+    executionRequest: {
+      document: parse('{ products { id meta name extra } }'),
+    },
+    onSubgraphExecute(subgraphName) {
+      // the escapes are written into the bytes as they are, not escaped again
+      return raw(
+        JSON.stringify({
+          data: subgraphName === 'a' ? { products } : { _entities: entities },
+        }).replaceAll('\\\\u00e9', '\\u00e9'),
+      );
+    },
+  })) as ExecutionResult & {
+    stringify(result: ExecutionResult): Uint8Array;
+  };
+
+  const expected = JSON.stringify({
+    data: {
+      products: products.map(({ id, meta }, i) => ({
+        id,
+        meta,
+        name: entities[i]!.name,
+        extra: entities[i]!.extra,
+      })),
+    },
+  }).replaceAll('\\\\u00e9', '\\u00e9');
+  expect(decoder.decode(result.stringify(result))).toBe(expected);
+  expect(result.data).toEqual(JSON.parse(expected).data);
+});
+
 it('merges a deduplicated entity into independent response locations', async () => {
   const requires = [
     { kind: 'Field' as const, name: '__typename' },
