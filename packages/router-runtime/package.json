@@ -44,13 +44,13 @@
   "dependencies": {
     "@envelop/core": "^6.0.2",
     "@graphql-hive/router-query-planner": "0.0.64",
-    "@graphql-mesh/fusion-runtime": "npm:3.0.14",
+    "@graphql-mesh/fusion-runtime": "npm:3.0.15",
     "@graphql-mesh/transport-common": "^2.0.5",
     "@graphql-mesh/utils": "npm:0.108.5",
     "@graphql-tools/delegate": "^14.0.5",
     "@graphql-tools/executor": "^4.1.10",
     "@graphql-tools/executor-common": "^2.1.1",
-    "@graphql-tools/federation": "npm:6.0.14",
+    "@graphql-tools/federation": "npm:6.0.15",
     "@graphql-tools/utils": "^13.2.2",
     "@whatwg-node/fetch": "^0.12.1",
     "@whatwg-node/promise-helpers": "^2.0.2"
