@@ -4042,6 +4042,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@e2e/raw-forward@workspace:e2e/raw-forward":
+  version: 0.0.0-use.local
+  resolution: "@e2e/raw-forward@workspace:e2e/raw-forward"
+  dependencies:
+    "@apollo/subgraph": "npm:^2.17.0"
+    "@graphql-hive/gateway": "workspace:*"
+    graphql: "npm:^17.1.0"
+    graphql-yoga: "npm:^6.2.0"
+    tslib: "npm:^2.9.1"
+  languageName: unknown
+  linkType: soft
+
 "@e2e/regular-subgraph@workspace:e2e/regular-subgraph":
   version: 0.0.0-use.local
   resolution: "@e2e/regular-subgraph@workspace:e2e/regular-subgraph"
