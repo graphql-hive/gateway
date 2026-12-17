@@ -2,7 +2,7 @@
   "name": "@e2e/config-syntax-error",
   "private": true,
   "dependencies": {
-    "@graphql-mesh/compose-cli": "^1.8.4",
+    "@graphql-mesh/compose-cli": "^2.0.0",
     "@graphql-tools/utils": "^13.2.2",
     "graphql": "^17.1.0",
     "tslib": "^2.9.1"

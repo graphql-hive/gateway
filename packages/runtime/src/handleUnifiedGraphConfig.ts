@@ -1,4 +1,3 @@
-import { LegacyLogger } from '@graphql-hive/logger';
 import type {
   UnifiedGraphManagerOptions,
   UnifiedGraphWithMetadata,
@@ -53,15 +52,12 @@ export function handleUnifiedGraphSchema(
     typeof unifiedGraphSchema === 'string' &&
     (isValidPath(unifiedGraphSchema) || isUrl(unifiedGraphSchema))
   ) {
-    // Prefer Hive `log` (Mesh tip `@graphql-mesh/utils`); keep `logger` for
-    // published utils that still require the legacy key.
     return readFileOrUrl<string>(unifiedGraphSchema, {
       fetch: configContext.fetch,
       cwd: configContext.cwd,
-      logger: LegacyLogger.from(configContext.log),
+      log: configContext.log,
       allowUnknownExtensions: true,
       importFn: defaultImportFn,
-      ...({ log: configContext.log } as object),
     });
   }
   return unifiedGraphSchema;

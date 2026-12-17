@@ -120,6 +120,14 @@ export function useAWSSigv4<TContext extends Record<string, any>>(
     if (incomingOptions == null) {
       return;
     }
+    function rejectRequest(
+      callback: 'onMissingHeaders' | 'onExpired' | 'onSignatureMismatch',
+    ) {
+      return handleMaybePromise(
+        () => incomingOptions?.[callback]?.(request, serverContext),
+        () => DEFAULT_INCOMING_OPTIONS[callback](request, serverContext),
+      );
+    }
     return handleMaybePromise(
       () => incomingOptions.enabled(request, serverContext),
       (ifEnabled) => {
@@ -150,10 +158,7 @@ export function useAWSSigv4<TContext extends Record<string, any>>(
                 const bodyHash = contentSha256;
                 // Check if the required headers are present
                 if (!authorization || !xAmzDate) {
-                  return incomingOptions.onMissingHeaders?.(
-                    request,
-                    serverContext,
-                  );
+                  return rejectRequest('onMissingHeaders');
                 }
                 // Expires? use xAmzExpires [seconds] to calculate
                 // if xAmzExpires not set will be ignored.
@@ -174,7 +179,7 @@ export function useAWSSigv4<TContext extends Record<string, any>>(
                   expired = localDateTime < new Date();
                 }
                 if (expired) {
-                  return incomingOptions.onExpired?.(request, serverContext);
+                  return rejectRequest('onExpired');
                 }
 
                 // Extract the necessary information from the authorization header
@@ -214,10 +219,7 @@ export function useAWSSigv4<TContext extends Record<string, any>>(
                   !signedHeaders ||
                   !xAmzDate
                 ) {
-                  return incomingOptions.onSignatureMismatch?.(
-                    request,
-                    serverContext,
-                  );
+                  return rejectRequest('onSignatureMismatch');
                 }
                 const payload: AWSSignv4PluginIncomingPayload = {
                   accessKey,
@@ -239,10 +241,7 @@ export function useAWSSigv4<TContext extends Record<string, any>>(
                   () => incomingOptions.secretAccessKey?.(payload),
                   (secretKey) => {
                     if (!secretKey) {
-                      return incomingOptions.onSignatureMismatch?.(
-                        request,
-                        serverContext,
-                      );
+                      return rejectRequest('onSignatureMismatch');
                     }
                     payload.secretAccessKey = secretKey;
                     return handleMaybePromise(
@@ -347,10 +346,7 @@ export function useAWSSigv4<TContext extends Record<string, any>>(
               'Signature=' + signature,
             ].join(', ');
             if (calculatedAuthorization !== payload?.authorization) {
-              return incomingOptions.onSignatureMismatch?.(
-                request,
-                serverContext,
-              );
+              return rejectRequest('onSignatureMismatch');
             }
             // unsigned payloads opt out explicitly; otherwise bind the signature to the actual body
             if (
@@ -360,10 +356,7 @@ export function useAWSSigv4<TContext extends Record<string, any>>(
                   .update(Buffer.from(await request.clone().arrayBuffer()))
                   .digest('hex')
             ) {
-              return incomingOptions.onSignatureMismatch?.(
-                request,
-                serverContext,
-              );
+              return rejectRequest('onSignatureMismatch');
             }
             return incomingOptions.onSuccess?.(payload);
           },

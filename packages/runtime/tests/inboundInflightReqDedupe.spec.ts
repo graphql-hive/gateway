@@ -265,6 +265,36 @@ describe('useInboundInflightReqDedupeEnvelop', () => {
     expect(helloCnt).toBe(2);
   });
 
+  it('does not deduplicate requests with distinct custom keys', async () => {
+    let i = 0;
+    const getEnveloped = envelop({
+      plugins: [
+        useEngine({ parse, execute: graphqlExecute }),
+        useSchema(schema),
+        useInboundInflightReqDedupeEnvelop({
+          enabled: () => true,
+          getDeduplicationKeys: () => (i++ ? ['a', 'b'] : ['a|b']),
+        }),
+      ],
+    });
+
+    const document = parse(/* GraphQL */ `
+      query {
+        hello
+      }
+    `);
+
+    const { execute: execute1 } = getEnveloped();
+    const { execute: execute2 } = getEnveloped();
+
+    await Promise.all([
+      execute1({ schema, document }),
+      execute2({ schema, document }),
+    ]);
+
+    expect(helloCnt).toBe(2);
+  });
+
   it('cleans up inflight requests after completion', async () => {
     const getEnveloped = envelop({
       plugins: [
@@ -532,6 +562,49 @@ describe('useInboundInflightReqDedupeForYoga', () => {
 
     // Should execute twice due to different headers
     expect(helloCnt).toBe(2);
+  });
+
+  it('does not deduplicate requests with distinct header sets', async () => {
+    let cnt = 0;
+    await using yoga = createYoga({
+      logging: false,
+      schema: createSchema<{ request: Request }>({
+        typeDefs: 'type Query { headers: String }',
+        resolvers: {
+          Query: {
+            async headers(_root, _args, { request }) {
+              cnt++;
+              await setTimeout(100);
+              return JSON.stringify([
+                request.headers.get('x-a'),
+                request.headers.get('x-b'),
+              ]);
+            },
+          },
+        },
+      }),
+      plugins: [useInboundInflightReqDedupeForYoga()],
+    });
+    const body = JSON.stringify({ query: '{ headers }' });
+    const [res1, res2] = await Promise.all([
+      yoga.fetch('http://localhost:4000/graphql', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-a': '1|x-b:2' },
+        body,
+      }),
+      yoga.fetch('http://localhost:4000/graphql', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-a': '1', 'x-b': '2' },
+        body,
+      }),
+    ]);
+    await expect(res1.json()).resolves.toEqual({
+      data: { headers: JSON.stringify(['1|x-b:2', null]) },
+    });
+    await expect(res2.json()).resolves.toEqual({
+      data: { headers: JSON.stringify(['1', '2']) },
+    });
+    expect(cnt).toBe(2);
   });
 
   it('filters headers with shouldIncludeHeader', async () => {

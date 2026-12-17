@@ -1,9 +1,9 @@
 import { defineConfig } from '@graphql-hive/gateway';
-import rest from '@graphql-mesh/transport-rest';
+import connect from '@graphql-mesh/transport-connect';
 
 export const gatewayConfig = defineConfig({
   transports: {
-    rest,
+    connect,
     http: import('@graphql-mesh/transport-http'),
   },
 });

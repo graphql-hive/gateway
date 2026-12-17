@@ -153,12 +153,12 @@ export class RedisPubSub<
         listeners.set(push, () => (stop(), settled));
         await stop;
         listeners.delete(push);
-        if (listeners.size === 0) {
-          this.#subscribers.delete(topic);
-        }
         try {
-          await this.#redis.pub.srem(...setArgs);
-          await this.#redis.sub.unsubscribe(this.#topicToChannel(topic));
+          if (listeners.size === 0) {
+            this.#subscribers.delete(topic);
+            await this.#redis.sub.unsubscribe(this.#topicToChannel(topic));
+            await this.#redis.pub.srem(...setArgs);
+          }
         } finally {
           done();
         }
@@ -171,9 +171,9 @@ export class RedisPubSub<
       if (l) listeners!.delete(l);
       if (listeners!.size === 0) {
         this.#subscribers.delete(topic);
+        await this.#redis.sub.unsubscribe(this.#topicToChannel(topic));
+        await this.#redis.pub.srem(...setArgs);
       }
-      await this.#redis.pub.srem(...setArgs);
-      await this.#redis.sub.unsubscribe(this.#topicToChannel(topic));
     };
     listeners.set(listener, unsubscribe);
 

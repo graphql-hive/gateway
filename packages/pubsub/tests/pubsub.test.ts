@@ -223,6 +223,69 @@ for (const PubSub of PubSubCtors) {
       expect(helloCb).toHaveBeenCalledTimes(1);
     });
 
+    it('should keep publishing to other listeners after one stops (callbacks)', async () => {
+      await using pubsub = await createPubSub();
+
+      const stayingCb = vi.fn();
+      await pubsub.subscribe('hello', stayingCb);
+      const leavingCb = vi.fn();
+      const unsub = await pubsub.subscribe('hello', leavingCb);
+
+      await unsub();
+
+      await pubsub.publish('hello', 'world');
+
+      // let the events flush before checking
+      await flush();
+
+      expect(leavingCb).not.toHaveBeenCalled();
+      expect(stayingCb).toHaveBeenCalledWith('world');
+    });
+
+    it('should keep publishing to other listeners after one stops (iterators)', async () => {
+      await using pubsub = await createPubSub();
+
+      const staying = pubsub.subscribe('hello')[Symbol.asyncIterator]();
+      const leaving = pubsub.subscribe('hello')[Symbol.asyncIterator]();
+      // iterators subscribe on their first next()
+      const stayingFirst = staying.next();
+      const leavingFirst = leaving.next();
+
+      // let the subscriptions settle
+      await flush();
+
+      await pubsub.publish('hello', 'one');
+      await expect(stayingFirst).resolves.toMatchObject({ done: false });
+      await expect(leavingFirst).resolves.toMatchObject({ done: false });
+
+      await leaving.return?.();
+
+      await pubsub.publish('hello', 'two');
+
+      await expect(
+        Promise.race([staying.next(), setTimeout(1_000, 'no event')]),
+      ).resolves.toMatchObject({ done: false });
+
+      await staying.return?.();
+    });
+
+    it('should publish to a subscriber that joins while the last one leaves', async () => {
+      await using pubsub = await createPubSub();
+
+      const leaving = await pubsub.subscribe('hello', () => {});
+
+      const joiningCb = vi.fn();
+      // no await in between, so the leave and the join interleave
+      await Promise.all([leaving(), pubsub.subscribe('hello', joiningCb)]);
+
+      await pubsub.publish('hello', 'world');
+
+      // let the events flush before checking
+      await flush();
+
+      expect(joiningCb).toHaveBeenCalledWith('world');
+    });
+
     it('should not receive topics after dispose', async () => {
       const pubsub = await createPubSub();
 

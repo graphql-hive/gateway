@@ -27,6 +27,7 @@ import {
   type SubscriptionConfig,
 } from '@nestjs/graphql';
 import { handleMaybePromise } from '@whatwg-node/promise-helpers';
+import { normalizeNodeRequest } from '@whatwg-node/server';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { lexicographicSortSchema } from 'graphql';
 import { __decorate } from 'tslib';
@@ -124,46 +125,42 @@ export class HiveGatewayDriver<
         options.introspection === false
           ? { disableIf: () => options.introspection || false }
           : undefined,
-      ...(options.context || options.transformSchema || options.sortSchema
-        ? {
-            plugins: (ctx) => {
-              const existingPlugins = options.plugins?.(ctx) || [];
-              if (options.context) {
-                const contextPlugin: GatewayPlugin = {
-                  onContextBuilding: ({ context, extendContext }) =>
-                    handleMaybePromise(
-                      () =>
-                        typeof options.context === 'function'
-                          ? options.context(context)
-                          : options.context,
-                      extendContext,
-                    ),
-                };
-                existingPlugins.push(contextPlugin);
-              }
-              if (options.transformSchema) {
-                const schemaTransformPlugin: GatewayPlugin = {
-                  onSchemaChange({ schema, replaceSchema }) {
-                    return handleMaybePromise(
-                      () => options.transformSchema!(schema),
-                      replaceSchema,
-                    );
-                  },
-                };
-                existingPlugins.push(schemaTransformPlugin);
-              }
-              if (options.sortSchema) {
-                const schemaSortPlugin: GatewayPlugin = {
-                  onSchemaChange({ schema, replaceSchema }) {
-                    replaceSchema(lexicographicSortSchema(schema));
-                  },
-                };
-                existingPlugins.push(schemaSortPlugin);
-              }
-              return [...builtinPlugins, ...existingPlugins];
+      plugins: (ctx) => {
+        const plugins = [...builtinPlugins, ...(options.plugins?.(ctx) || [])];
+        if (options.context) {
+          const contextPlugin: GatewayPlugin = {
+            onContextBuilding: ({ context, extendContext }) =>
+              handleMaybePromise(
+                () =>
+                  typeof options.context === 'function'
+                    ? options.context(context)
+                    : options.context,
+                extendContext,
+              ),
+          };
+          plugins.push(contextPlugin);
+        }
+        if (options.transformSchema) {
+          const schemaTransformPlugin: GatewayPlugin = {
+            onSchemaChange({ schema, replaceSchema }) {
+              return handleMaybePromise(
+                () => options.transformSchema!(schema),
+                replaceSchema,
+              );
             },
-          }
-        : {}),
+          };
+          plugins.push(schemaTransformPlugin);
+        }
+        if (options.sortSchema) {
+          const schemaSortPlugin: GatewayPlugin = {
+            onSchemaChange({ schema, replaceSchema }) {
+              replaceSchema(lexicographicSortSchema(schema));
+            },
+          };
+          plugins.push(schemaSortPlugin);
+        }
+        return plugins;
+      },
     });
 
     return this._gatewayRuntime;
@@ -191,6 +188,12 @@ export class HiveGatewayDriver<
           (ctx) => ({
             req: ctx.extra?.request,
             socket: ctx.extra?.socket,
+            // the gateway and Yoga read `request` (its url, headers and signal) for every
+            // operation, so give WebSocket operations one like HTTP operations get
+            request: normalizeNodeRequest(
+              ctx.extra?.request,
+              gatewayRuntime.fetchAPI,
+            ),
           }),
         );
         subscriptionsOptions['graphql-ws'] = {

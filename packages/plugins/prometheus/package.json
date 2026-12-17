@@ -1,6 +1,6 @@
 {
   "name": "@graphql-mesh/plugin-prometheus",
-  "version": "3.0.0",
+  "version": "3.0.4",
   "type": "module",
   "repository": {
     "type": "git",
@@ -14,7 +14,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -45,17 +45,17 @@
   "dependencies": {
     "@graphql-hive/gateway-runtime": "workspace:^",
     "@graphql-hive/logger": "workspace:^",
-    "@graphql-mesh/cross-helpers": "^0.4.18",
-    "@graphql-mesh/types": "^0.107.3",
-    "@graphql-mesh/utils": "^0.107.3",
+    "@graphql-mesh/cross-helpers": "^0.4.19",
+    "@graphql-mesh/types": "^0.108.1",
+    "@graphql-mesh/utils": "^0.108.3",
     "@graphql-tools/utils": "^13.2.2",
-    "@graphql-yoga/plugin-prometheus": "^7.1.1",
+    "@graphql-yoga/plugin-prometheus": "^7.2.0",
     "prom-client": "^15.1.3",
     "tslib": "^2.9.1"
   },
   "devDependencies": {
     "graphql": "^17.1.0",
-    "graphql-yoga": "^6.1.1",
+    "graphql-yoga": "^6.2.0",
     "pkgroll": "2.29.1",
     "prom-client": "15.1.3"
   },

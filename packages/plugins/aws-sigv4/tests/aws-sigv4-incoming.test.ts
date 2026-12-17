@@ -2,13 +2,38 @@ import { buildSubgraphSchema } from '@apollo/subgraph';
 import { createInlineSigningKeyProvider, useJWT } from '@graphql-hive/gateway';
 import { getGraphQLWSOptions } from '@graphql-hive/gateway-runtime';
 import { createGatewayTester } from '@graphql-hive/gateway-testing';
-import aws4 from 'aws4';
-import { parse } from 'graphql';
+import aws4, { type Request as AWS4Request } from 'aws4';
+import { GraphQLError, parse } from 'graphql';
 import { describe, expect, it } from 'vitest';
 import { useAWSSigv4 } from '../src';
 
 describe('AWS Sigv4 Incoming requests', () => {
   let mutationCalls = 0;
+  const credentials = {
+    accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
+    secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+  };
+  const expiredError = new GraphQLError('Signature has expired', {
+    extensions: { http: { status: 403 }, code: 'EXPIRED' },
+  });
+
+  function signExpired(request: AWS4Request) {
+    return aws4.sign(
+      {
+        ...request,
+        host: 'localhost:4000',
+        path: '/',
+        service: 's3',
+        region: 'eu-central-1',
+        headers: {
+          ...request.headers,
+          'X-Amz-Date': '20151229T000000Z',
+          'X-Amz-Expires': '1',
+        },
+      },
+      credentials,
+    ).headers as Record<string, string>;
+  }
   const subgraphSchema = buildSubgraphSchema([
     {
       typeDefs: parse(/* GraphQL */ `
@@ -140,6 +165,150 @@ describe('AWS Sigv4 Incoming requests', () => {
     expect(response.status).toBe(401);
     expect(mutationCalls).toBe(0);
   });
+  it.each([
+    { name: 'the default callback' },
+    { name: 'a synchronous callback', callback: () => {} },
+    { name: 'an asynchronous callback', callback: async () => {} },
+    {
+      name: 'a callback that throws',
+      callback: () => {
+        throw expiredError;
+      },
+      error: expiredError,
+    },
+    {
+      name: 'a callback that rejects',
+      callback: async () => {
+        throw expiredError;
+      },
+      error: expiredError,
+    },
+  ])('rejects expired requests with $name', async ({ callback, error }) => {
+    let callbackCalls = 0;
+    const onExpired =
+      callback &&
+      (() => {
+        callbackCalls++;
+        return callback();
+      });
+    await using gw = createGatewayTester({
+      subgraphs: [{ name: 'subgraph', schema: subgraphSchema }],
+      landingPage: false,
+      graphqlEndpoint: '/',
+      plugins: () => [
+        useAWSSigv4({
+          incoming: {
+            secretAccessKey: () => credentials.secretAccessKey,
+            ...(onExpired && { onExpired }),
+          },
+        }),
+      ],
+    });
+
+    mutationCalls = 0;
+    const body = JSON.stringify({ query: 'mutation { flip }' });
+    const response = await gw.fetch('http://localhost:4000/', {
+      method: 'POST',
+      headers: signExpired({
+        method: 'POST',
+        headers: {
+          accept: 'application/graphql-response+json',
+          'content-type': 'application/json',
+        },
+        body,
+      }),
+      body,
+    });
+
+    expect(response.status).toBe(error ? 403 : 401);
+    expect(await response.json()).toEqual({
+      errors: [
+        {
+          message: error?.message ?? 'Request is expired',
+          extensions: { code: error?.extensions['code'] ?? 'UNAUTHORIZED' },
+        },
+      ],
+    });
+    expect(mutationCalls).toBe(0);
+    expect(callbackCalls).toBe(callback ? 1 : 0);
+  });
+  it.each([
+    {
+      name: 'onMissingHeaders',
+      option: 'onMissingHeaders',
+      message: 'Required headers are missing',
+      secret: credentials.secretAccessKey,
+      signedBody: undefined,
+    },
+    {
+      name: 'onSignatureMismatch',
+      option: 'onSignatureMismatch',
+      message: 'The signature does not match',
+      secret: 'wrong',
+      signedBody: undefined,
+    },
+    {
+      name: 'onSignatureMismatch with a different body',
+      option: 'onSignatureMismatch',
+      message: 'The signature does not match',
+      secret: credentials.secretAccessKey,
+      signedBody: JSON.stringify({ query: '{ hello }' }),
+    },
+  ] as const)(
+    'rejects requests when $name callback returns',
+    async ({ option, message, secret, signedBody }) => {
+      let callbackCalls = 0;
+      await using gw = createGatewayTester({
+        subgraphs: [{ name: 'subgraph', schema: subgraphSchema }],
+        landingPage: false,
+        graphqlEndpoint: '/',
+        plugins: () => [
+          useAWSSigv4({
+            incoming: {
+              secretAccessKey: () => secret,
+              [option]: async () => {
+                callbackCalls++;
+              },
+            },
+          }),
+        ],
+      });
+
+      mutationCalls = 0;
+      const body = JSON.stringify({ query: 'mutation { flip }' });
+      const baseHeaders = {
+        accept: 'application/graphql-response+json',
+        'content-type': 'application/json',
+      };
+      const headers =
+        option === 'onMissingHeaders'
+          ? baseHeaders
+          : (aws4.sign(
+              {
+                method: 'POST',
+                host: 'localhost:4000',
+                path: '/',
+                service: 's3',
+                region: 'eu-central-1',
+                headers: baseHeaders,
+                body: signedBody ?? body,
+              },
+              credentials,
+            ).headers as Record<string, string>);
+      const response = await gw.fetch('http://localhost:4000/', {
+        method: 'POST',
+        headers,
+        body,
+      });
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({
+        errors: [{ message, extensions: { code: 'UNAUTHORIZED' } }],
+      });
+      expect(mutationCalls).toBe(0);
+      expect(callbackCalls).toBe(1);
+    },
+  );
   it('validates operations over websockets', async () => {
     await using gw = createGatewayTester({
       subgraphs: [
@@ -153,7 +322,8 @@ describe('AWS Sigv4 Incoming requests', () => {
       plugins: () => [
         useAWSSigv4({
           incoming: {
-            secretAccessKey: () => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+            secretAccessKey: () => credentials.secretAccessKey,
+            onExpired: () => {},
           },
         }),
       ],
@@ -185,6 +355,13 @@ describe('AWS Sigv4 Incoming requests', () => {
       'Required headers are missing',
     );
 
+    await expect(
+      executeOverWS(signExpired({ method: 'GET', headers: upgradeHeaders })),
+    ).rejects.toMatchObject({
+      message: 'Request is expired',
+      extensions: { http: { status: 401 }, code: 'UNAUTHORIZED' },
+    });
+
     const signed = aws4.sign(
       {
         host: 'localhost:4000',
@@ -194,10 +371,7 @@ describe('AWS Sigv4 Incoming requests', () => {
         region: 'eu-central-1',
         headers: { ...upgradeHeaders },
       },
-      {
-        accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
-        secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
-      },
+      credentials,
     );
     await expect(
       executeOverWS(signed.headers as Record<string, string>),

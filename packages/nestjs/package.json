@@ -1,6 +1,6 @@
 {
   "name": "@graphql-hive/nestjs",
-  "version": "3.0.0",
+  "version": "3.0.6",
   "type": "module",
   "repository": {
     "type": "git",
@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -47,12 +47,14 @@
   "dependencies": {
     "@graphql-hive/gateway": "workspace:^",
     "@graphql-hive/logger": "workspace:^",
-    "@graphql-mesh/types": "^0.107.3",
+    "@graphql-mesh/types": "^0.108.1",
     "@graphql-tools/utils": "^13.2.2",
     "@whatwg-node/promise-helpers": "^2.0.2",
+    "@whatwg-node/server": "^0.13.3",
     "tslib": "^2.9.1"
   },
   "devDependencies": {
+    "@graphql-mesh/plugin-jwt-auth": "workspace:^",
     "@nestjs/common": "^12.6.0",
     "@nestjs/core": "^12.6.0",
     "@nestjs/graphql": "^14.2.1",
@@ -63,6 +65,7 @@
     "fastify": "^5.12.8",
     "file-type": "^22.3.0",
     "graphql": "^17.1.0",
+    "jsonwebtoken": "9.0.3",
     "pkgroll": "2.29.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",

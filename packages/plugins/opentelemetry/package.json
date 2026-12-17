@@ -1,6 +1,6 @@
 {
   "name": "@graphql-hive/plugin-opentelemetry",
-  "version": "2.0.0",
+  "version": "2.0.4",
   "type": "module",
   "repository": {
     "type": "git",
@@ -14,7 +14,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -72,13 +72,13 @@
     "graphql": "^16.9.0 || ^17.0.0"
   },
   "dependencies": {
-    "@graphql-hive/core": "^0.24.0",
+    "@graphql-hive/core": "^0.26.0",
     "@graphql-hive/gateway-runtime": "workspace:^",
     "@graphql-hive/logger": "workspace:^",
-    "@graphql-mesh/cross-helpers": "^0.4.18",
-    "@graphql-mesh/transport-common": "workspace:^",
-    "@graphql-mesh/types": "^0.107.3",
-    "@graphql-mesh/utils": "^0.107.3",
+    "@graphql-mesh/cross-helpers": "^0.4.19",
+    "@graphql-mesh/transport-common": "^2.0.4",
+    "@graphql-mesh/types": "^0.108.1",
+    "@graphql-mesh/utils": "^0.108.3",
     "@graphql-tools/utils": "^13.2.2",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/auto-instrumentations-node": "^0.83.1",
@@ -99,7 +99,7 @@
     "@types/opossum": "^8.1.9",
     "@whatwg-node/server": "^0.13.3",
     "graphql": "^17.1.0",
-    "graphql-yoga": "^6.1.1",
+    "graphql-yoga": "^6.2.0",
     "opossum": "patch:opossum@npm%3A9.0.0#~/.yarn/patches/opossum-npm-9.0.0-a0de5b75b9.patch",
     "pkgroll": "2.29.1",
     "rimraf": "^6.1.4",

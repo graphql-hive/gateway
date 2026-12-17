@@ -1,5 +1,105 @@
 # @graphql-hive/router-runtime
 
+## 2.1.2
+### Patch Changes
+
+
+
+- [#2839](https://github.com/graphql-hive/gateway/pull/2839) [`003bbea`](https://github.com/graphql-hive/gateway/commit/003bbea01e173445e0126376a5412eeca3a41275) Thanks [@jhonDoe15](https://github.com/jhonDoe15)! - Keep queries with custom scalars on the response tape
+  
+  A plan with custom scalars, like a JSON scalar, used to run on parsed objects. The tape now writes a custom scalar's bytes as they are. Plans where two fetches bring the same custom scalar still run on parsed objects, because the later value replaces the earlier one there instead of merging into it.
+
+## 2.1.1
+### Patch Changes
+
+
+
+- [#2832](https://github.com/graphql-hive/gateway/pull/2832) [`0152308`](https://github.com/graphql-hive/gateway/commit/015230816bac11f0f227136fb0686779163294e1) Thanks [@ardatan](https://github.com/ardatan)! - Update Mesh-published workspace dependencies (`@graphql-mesh/*`, `@omnigraph/*`, and Mesh-owned `@graphql-tools/*`) to the latest age-gate eligible releases. Pin `@apollo/gateway` to `2.14.4` so the in-process federation bench keeps working under GraphQL 17.
+
+## 2.1.0
+### Minor Changes
+
+
+
+- [#2816](https://github.com/graphql-hive/gateway/pull/2816) [`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Reuse Entities From Earlier Fetches
+  
+  Use `createUnifiedGraphHandler({ entityReuse: true })` from `@graphql-hive/router-runtime` to copy eligible entity fields from earlier fetches and omit redundant subgraph requests. The option is off by default and requires a `@graphql-hive/router-query-planner` version that emits entity reuse metadata.
+  
+  When using the Hive Router runtime through the Gateway CLI, set `HIVE_ROUTER_RUNTIME_ENTITY_REUSE=1` to enable entity reuse for the CLI's router handler.
+
+
+- [#2821](https://github.com/graphql-hive/gateway/pull/2821) [`fbb314a`](https://github.com/graphql-hive/gateway/commit/fbb314a7a8de3c968241e1d2a357a153f2ef962f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Write Router Runtime Responses From Subgraph Bytes
+  
+  For supported queries, the router runtime merges subgraph response bytes on a response tape and writes the projected response directly from those bytes. Plans that use entity reuse, context variables, rewrites, or other unsupported features still run on parsed objects. Subgraph errors retain their service names and error codes on either path.
+
+### Patch Changes
+
+
+
+- [#2816](https://github.com/graphql-hive/gateway/pull/2816) [`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Reduce Router Execution Overhead
+  
+  The router deduplicates entity representations by key, tracks entities in parallel arrays, and compiles response projections once per plan. Subgraph transforms are cached for each schema, and a failed plan is retried on the next request.
+
+
+- [#2823](https://github.com/graphql-hive/gateway/pull/2823) [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Upgrade the Mesh and GraphQL Tools dependencies from [Mesh release #10111](https://github.com/ardatan/graphql-mesh/pull/10111), including `@graphql-tools/executor-common@^2.1.0` and `@graphql-tools/executor-http@^4.1.0`. The gateway does not opt in to raw HTTP responses.
+
+
+- [#2808](https://github.com/graphql-hive/gateway/pull/2808) [`8df54d4`](https://github.com/graphql-hive/gateway/commit/8df54d4b7249b198c4e5d5fb068c69c96153cea2) Thanks [@ardatan](https://github.com/ardatan)! - Upgrade to Mesh v2 and the latest Stitching dependencies
+  
+  - Hive Gateway now runs on the new Stitching Runtime
+  - The connector directives `@connect` and `@source` automatically resolve to `@graphql-mesh/transport-connect`
+  - Subgraph mode (`serveSubgraph`) now builds the executable schema with Mesh `buildSubgraphSchema` from `@graphql-mesh/subgraph`, covering Connect directives, `@source` transforms, Federation `_entities` / `_service`, `@lookup` and pubsub
+  - The legacy `logger` wrapper has been dropped since Mesh v2 no longer needs it
+  - Federation `@fromContext` is now supported by the Stitching Runtime
+  
+  ## Migration steps for operators
+  
+  1. Raise Node to `>=22.18.0`.
+  
+  2. Replace REST transport with Connect.
+  
+     Before:
+  
+     ```ts
+     import transportRest from '@graphql-mesh/transport-rest';
+  
+     defineConfig({
+       transports: {
+         rest: transportRest,
+       },
+     });
+     ```
+  
+     After:
+  
+     ```ts
+     import transportConnect from '@graphql-mesh/transport-connect';
+  
+     defineConfig({
+       transports: {
+         connect: transportConnect,
+       },
+     });
+     ```
+  
+     In composed SDL, replace `kind: "rest"` transport entries with `kind: "connect"`.
+  
+  3. Recompose Mesh OpenAPI / REST-family subgraphs with compose-cli 2.x so SDL uses Connect `@connect` / `@source` instead of the old REST transport shapes.
+  
+  4. Move pubsub directive `@link` imports.
+  
+     Before: `https://specs.graphql-mesh.dev/core/v0.1` (or other core/v0.1 pubsub stamps)
+  
+     After: `https://specs.graphql-mesh.dev/pubsub/v0.1`
+  
+  5. Regenerate composed SDL (no `@extraSchemaDefinitionDirective` packing). `restoreExtraDirectives` remains a no-op for compatibility.
+  
+  6. Prefer `@resolveTo(subgraph:, coordinate:, args:)` with `$this` / `$batch` JSONSelection. Keep `@merge` for list/batch Type Merging; use Federation `@lookup` / `@is` / `@internal` for single-object Query entity entries when you own the SDL.
+  
+  Closes [#2812](https://github.com/graphql-hive/gateway/issues/2812)
+
 ## 2.0.0
 ### Major Changes
 

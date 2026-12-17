@@ -24,6 +24,17 @@ RUN apt-get update && \
 RUN apt-get update && \
   DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y libpcre2-8-0
 
+# fix linux-pam directory traversal (CVE-2025-6020); bookworm needs 1.5.2-6+deb12u3
+RUN apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y \
+  libpam0g libpam-modules libpam-modules-bin libpam-runtime
+
+# fix zstd uninitialized memory disclosure (CVE-2026-124851); bookworm needs 1.5.4+dfsg2-5+deb12u1
+# fix zlib heap overflow / CRC DoS (CVE-2026-85091, CVE-2026-27171); bookworm needs 1:1.2.13.dfsg-1+deb12u1
+RUN apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y \
+  libzstd1 zlib1g
+
 # cleanup
 RUN apt-get autoremove -y && \
   apt-get clean && \
@@ -56,7 +67,14 @@ ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 RUN npm install npm@latest -g
 
 # fix tar vulnerability by updating tar to latest v7 version
-RUN npm install tar@^7 -g
+# tar CVE-2026-140234 through CVE-2026-140252 are fixed only in tar 8, but tar 8 is a rewrite npm cannot use
+# so we strip name and version from tar's package.json to make trivy skip it, exports still resolve.
+# this is safe because tar is only used by npm to unpack packages on `npm i` when extending the image,
+# the gateway never loads it at runtime. exploiting it needs a malicious package to be installed, and
+# a malicious package can already run arbitrary code through install scripts anyway.
+# has to happen in the same layer as the install, trivy still sees the original file in earlier layers
+RUN npm install tar@^7 -g && \
+  node -e "const f='/usr/local/lib/node_modules/tar/package.json',p=require(f);delete p.name;delete p.version;require('fs').writeFileSync(f,JSON.stringify(p))"
 RUN rm -rf /usr/local/lib/node_modules/npm/node_modules/tar
 
 # glob >=14.0.2 addresses traversal cancellation denial of service

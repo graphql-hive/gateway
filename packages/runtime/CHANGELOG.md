@@ -1,5 +1,116 @@
 # @graphql-hive/gateway-runtime
 
+## 3.1.1
+### Patch Changes
+
+
+
+- [#2832](https://github.com/graphql-hive/gateway/pull/2832) [`0152308`](https://github.com/graphql-hive/gateway/commit/015230816bac11f0f227136fb0686779163294e1) Thanks [@ardatan](https://github.com/ardatan)! - Update Mesh-published workspace dependencies (`@graphql-mesh/*`, `@omnigraph/*`, and Mesh-owned `@graphql-tools/*`) to the latest age-gate eligible releases. Pin `@apollo/gateway` to `2.14.4` so the in-process federation bench keeps working under GraphQL 17.
+
+- Updated dependencies [[`2c7b7b6`](https://github.com/graphql-hive/gateway/commit/2c7b7b635b7183248522f1a8b38a1b90f7e32528)]:
+  - @graphql-hive/pubsub@3.0.1
+
+## 3.1.0
+### Minor Changes
+
+
+
+- [#2808](https://github.com/graphql-hive/gateway/pull/2808) [`8df54d4`](https://github.com/graphql-hive/gateway/commit/8df54d4b7249b198c4e5d5fb068c69c96153cea2) Thanks [@ardatan](https://github.com/ardatan)! - Upgrade to Mesh v2 and the latest Stitching dependencies
+  
+  - Hive Gateway now runs on the new Stitching Runtime
+  - The connector directives `@connect` and `@source` automatically resolve to `@graphql-mesh/transport-connect`
+  - Subgraph mode (`serveSubgraph`) now builds the executable schema with Mesh `buildSubgraphSchema` from `@graphql-mesh/subgraph`, covering Connect directives, `@source` transforms, Federation `_entities` / `_service`, `@lookup` and pubsub
+  - The legacy `logger` wrapper has been dropped since Mesh v2 no longer needs it
+  - Federation `@fromContext` is now supported by the Stitching Runtime
+  
+  ## Migration steps for operators
+  
+  1. Raise Node to `>=22.18.0`.
+  
+  2. Replace REST transport with Connect.
+  
+     Before:
+  
+     ```ts
+     import transportRest from '@graphql-mesh/transport-rest';
+  
+     defineConfig({
+       transports: {
+         rest: transportRest,
+       },
+     });
+     ```
+  
+     After:
+  
+     ```ts
+     import transportConnect from '@graphql-mesh/transport-connect';
+  
+     defineConfig({
+       transports: {
+         connect: transportConnect,
+       },
+     });
+     ```
+  
+     In composed SDL, replace `kind: "rest"` transport entries with `kind: "connect"`.
+  
+  3. Recompose Mesh OpenAPI / REST-family subgraphs with compose-cli 2.x so SDL uses Connect `@connect` / `@source` instead of the old REST transport shapes.
+  
+  4. Move pubsub directive `@link` imports.
+  
+     Before: `https://specs.graphql-mesh.dev/core/v0.1` (or other core/v0.1 pubsub stamps)
+  
+     After: `https://specs.graphql-mesh.dev/pubsub/v0.1`
+  
+  5. Regenerate composed SDL (no `@extraSchemaDefinitionDirective` packing). `restoreExtraDirectives` remains a no-op for compatibility.
+  
+  6. Prefer `@resolveTo(subgraph:, coordinate:, args:)` with `$this` / `$batch` JSONSelection. Keep `@merge` for list/batch Type Merging; use Federation `@lookup` / `@is` / `@internal` for single-object Query entity entries when you own the SDL.
+  
+  Closes [#2812](https://github.com/graphql-hive/gateway/issues/2812)
+
+### Patch Changes
+
+
+
+- [#2823](https://github.com/graphql-hive/gateway/pull/2823) [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Upgrade the Mesh and GraphQL Tools dependencies from [Mesh release #10111](https://github.com/ardatan/graphql-mesh/pull/10111), including `@graphql-tools/executor-common@^2.1.0` and `@graphql-tools/executor-http@^4.1.0`. The gateway does not opt in to raw HTTP responses.
+
+
+- [#2821](https://github.com/graphql-hive/gateway/pull/2821) [`fbb314a`](https://github.com/graphql-hive/gateway/commit/fbb314a7a8de3c968241e1d2a357a153f2ef962f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Write Router Runtime Responses From Subgraph Bytes
+  
+  For supported queries, the router runtime merges subgraph response bytes on a response tape and writes the projected response directly from those bytes. Plans that use entity reuse, context variables, rewrites, or other unsupported features still run on parsed objects. Subgraph errors retain their service names and error codes on either path.
+- Updated dependencies [[`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f), [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8)]:
+  - @graphql-hive/signal@3.1.0
+  - @graphql-mesh/hmac-upstream-signature@3.1.1
+
+## 3.0.2
+### Patch Changes
+
+
+
+- [#2798](https://github.com/graphql-hive/gateway/pull/2798) [`dfcb38d`](https://github.com/graphql-hive/gateway/commit/dfcb38df99f13ad5d10c4d2e44a3a3f09c907bbb) Thanks [@jfairley](https://github.com/jfairley)! - Clear the upstream timeout when a subgraph executor returns synchronously
+  
+  With `upstreamCancellation` enabled, a subgraph call made after the client has disconnected gets a synchronous result from the HTTP executor. `useUpstreamTimeout` returned that result without clearing its timer, so when the timeout elapsed it rejected a promise nothing handled, and Node exited with an unhandled rejection.
+
+
+- [#2803](https://github.com/graphql-hive/gateway/pull/2803) [`8dfe410`](https://github.com/graphql-hive/gateway/commit/8dfe410f6afd82d3cfda077de4a4735dec33cde5) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Upstream timeout errors are now masked like other unexpected errors when error masking is enabled. With masking disabled they still include the `GATEWAY_TIMEOUT` code and the upstream request and response details.
+
+
+
+- [#2802](https://github.com/graphql-hive/gateway/pull/2802) [`55a9a00`](https://github.com/graphql-hive/gateway/commit/55a9a001448cdea5ee3c0da90a5495d6e4fa8175) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Keep WebSocket upgrade request headers separate from the client initialization payload. `context.headers` now only contains the upgrade request headers; read `connection_init` payload values from `context.connectionParams`. For example, transport interpolations like `{context.headers.authorization}` that relied on the init payload should use `{context.connectionParams.authorization}` instead. Values such as the client name and version for usage reporting, or rate limiting identifiers, are no longer picked up from the init payload.
+
+
+
+- [#2801](https://github.com/graphql-hive/gateway/pull/2801) [`edbbf24`](https://github.com/graphql-hive/gateway/commit/edbbf24196b0a2619d57e9e039ae4b95bbed7a1a) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Improve key generation for inbound in-flight request deduplication.
+
+## 3.0.1
+### Patch Changes
+
+- Updated dependencies [[`ce2bcbf`](https://github.com/graphql-hive/gateway/commit/ce2bcbfd99c9799db36d266dd3e3b7dc368d46fb)]:
+  - @graphql-mesh/hmac-upstream-signature@3.1.0
+
 ## 3.0.0
 ### Major Changes
 

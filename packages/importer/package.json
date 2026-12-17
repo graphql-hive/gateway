@@ -14,7 +14,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -50,7 +50,7 @@
   },
   "devDependencies": {
     "get-tsconfig": "^4.14.3",
-    "glob": "^14.0.6",
+    "glob": "^15.0.0",
     "pkgroll": "2.29.1",
     "sucrase": "^3.35.1"
   },

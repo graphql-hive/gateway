@@ -1,6 +1,6 @@
 {
   "name": "@graphql-mesh/plugin-jwt-auth",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "type": "module",
   "repository": {
     "type": "git",
@@ -14,7 +14,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -42,16 +42,16 @@
     "graphql": "^16.9.0 || ^17.0.0"
   },
   "dependencies": {
-    "@graphql-mesh/types": "^0.107.3",
-    "@graphql-mesh/utils": "^0.107.3",
-    "@graphql-yoga/plugin-jwt": "^4.1.1",
+    "@graphql-mesh/types": "^0.108.1",
+    "@graphql-mesh/utils": "^0.108.3",
+    "@graphql-yoga/plugin-jwt": "^4.2.0",
     "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@envelop/core": "^6.0.1",
-    "@envelop/generic-auth": "^12.0.2",
+    "@envelop/core": "^6.0.2",
+    "@envelop/generic-auth": "^12.0.3",
     "graphql": "^17.1.0",
-    "graphql-yoga": "^6.1.1",
+    "graphql-yoga": "^6.2.0",
     "jsonwebtoken": "9.0.3",
     "pkgroll": "2.29.1"
   },

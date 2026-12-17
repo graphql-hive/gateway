@@ -1,6 +1,6 @@
 {
   "name": "@graphql-hive/router-runtime",
-  "version": "2.0.0",
+  "version": "2.1.2",
   "type": "module",
   "repository": {
     "type": "git",
@@ -14,7 +14,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.18.0"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -42,15 +42,15 @@
     "graphql": "^16.0.0 || ^17.0.0"
   },
   "dependencies": {
-    "@envelop/core": "^6.0.1",
-    "@graphql-hive/router-query-planner": "0.0.56",
-    "@graphql-mesh/fusion-runtime": "workspace:^",
-    "@graphql-mesh/transport-common": "workspace:^",
-    "@graphql-mesh/utils": "^0.107.3",
-    "@graphql-tools/delegate": "workspace:^",
-    "@graphql-tools/executor": "^4.1.8",
-    "@graphql-tools/executor-common": "workspace:^",
-    "@graphql-tools/federation": "workspace:^",
+    "@envelop/core": "^6.0.2",
+    "@graphql-hive/router-query-planner": "0.0.64",
+    "@graphql-mesh/fusion-runtime": "^3.0.8",
+    "@graphql-mesh/transport-common": "^2.0.4",
+    "@graphql-mesh/utils": "^0.108.3",
+    "@graphql-tools/delegate": "^14.0.3",
+    "@graphql-tools/executor": "^4.1.10",
+    "@graphql-tools/executor-common": "^2.1.0",
+    "@graphql-tools/federation": "^6.0.8",
     "@graphql-tools/utils": "^13.2.2",
     "@whatwg-node/fetch": "^0.12.1",
     "@whatwg-node/promise-helpers": "^2.0.2"

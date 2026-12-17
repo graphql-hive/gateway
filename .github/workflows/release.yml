@@ -83,7 +83,6 @@ jobs:
         with:
           tag: ${{ needs.snapshot-npm-tag.outputs.value }}
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
 
   stable:
@@ -102,7 +101,6 @@ jobs:
       versionScript: changeset version
     secrets:
       githubToken: ${{ secrets.BOT_GITHUB_TOKEN }}
-      npmToken: ${{ secrets.NPM_TOKEN }}
   ghcr:
     runs-on: ubuntu-latest
     strategy:
@@ -181,7 +179,7 @@ jobs:
           push: true
       - if: github.event_name == 'pull_request'
         name: Comment on PR
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         with:
           # match pr comment like with changesets-snapshot-action from the guild's shared-config
           GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
@@ -274,7 +272,7 @@ jobs:
           retention-days: 7
       - if: github.event_name == 'pull_request'
         name: Comment on PR
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         with:
           # match pr comment like with changesets-snapshot-action from the guild's shared-config
           GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}

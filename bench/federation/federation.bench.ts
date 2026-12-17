@@ -1,7 +1,9 @@
 import { ApolloGateway, LocalGraphQLDataSource } from '@apollo/gateway';
+import { createUnifiedGraphHandler } from '@graphql-hive/router-runtime';
 import { createDefaultExecutor } from '@graphql-tools/delegate';
 import { normalizedExecutor } from '@graphql-tools/executor';
 import { getStitchedSchemaFromSupergraphSdl } from '@graphql-tools/federation';
+import { getBackboneExecutorBySchema } from '@graphql-tools/stitch';
 import {
   accounts,
   createExampleSetup,
@@ -12,7 +14,7 @@ import {
 } from '@internal/e2e';
 import { benchConfig } from '@internal/testing';
 import { fakePromise, handleMaybePromise } from '@whatwg-node/promise-helpers';
-import { getOperationAST, GraphQLSchema, parse } from 'graphql';
+import { buildSchema, getOperationAST, GraphQLSchema, parse } from 'graphql';
 import { expect, test, vi } from 'vitest';
 import monolith from './monolith';
 
@@ -139,7 +141,8 @@ test('Federation', async ({ bench }) => {
     },
   });
 
-  const stitchingBench = bench('Stitching', () =>
+  // graphql-js execute + root proxies (outer completeValue walk)
+  const stitchingClassicBench = bench('Stitching (classic)', () =>
     handleMaybePromise(
       () =>
         normalizedExecutor({
@@ -154,5 +157,67 @@ test('Federation', async ({ bench }) => {
     ),
   );
 
-  await bench.compare(apolloGWBench, stitchingBench, benchConfig);
+  // Direct backbone path (no outer normalizedExecutor completeValue walk)
+  const backboneExecutor = getBackboneExecutorBySchema(stitchedSchema);
+  const stitchingBackboneBench = bench('Stitching (backbone)', () =>
+    handleMaybePromise(
+      () =>
+        backboneExecutor({
+          document: parsedQuery,
+          operationName,
+          context: {},
+        }),
+      (response) => {
+        expect(response).toEqual(result);
+      },
+    ),
+  );
+
+  // run both router configurations against the same local schemas, without http overhead
+  const unifiedGraph = buildSchema(supergraphSdl, { assumeValid: true });
+  const subgraphExecutors = new Map(
+    Object.entries(services).map(([name, { schema }]) => [
+      name,
+      createDefaultExecutor(schema),
+    ]),
+  );
+  const routerBenches = [];
+  for (const entityReuse of [false, true]) {
+    const handleUnifiedGraph = createUnifiedGraphHandler({ entityReuse });
+    const { executor } = await handleUnifiedGraph({
+      unifiedGraph,
+      getUnifiedGraphSDL: () => supergraphSdl,
+      onSubgraphExecute(name, request) {
+        const execute = subgraphExecutors.get(name.toLowerCase());
+        if (!execute) {
+          throw new Error(`Service ${name} not found`);
+        }
+        return execute(request);
+      },
+    });
+    if (!executor) {
+      throw new Error('Hive Router runtime did not provide an executor');
+    }
+    routerBenches.push(
+      bench(
+        entityReuse
+          ? 'Hive Router Runtime With Entity Reuse'
+          : 'Hive Router Runtime',
+        () =>
+          handleMaybePromise(
+            () =>
+              executor({ document: parsedQuery, operationName, context: {} }),
+            (response) => expect(response).toEqual(result),
+          ),
+      ),
+    );
+  }
+
+  await bench.compare(
+    apolloGWBench,
+    stitchingClassicBench,
+    stitchingBackboneBench,
+    ...routerBenches,
+    benchConfig,
+  );
 });

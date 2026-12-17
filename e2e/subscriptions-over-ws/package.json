@@ -2,7 +2,7 @@
   "name": "@e2e/subscriptions-over-ws",
   "private": true,
   "dependencies": {
-    "@graphql-mesh/compose-cli": "^1.8.4",
+    "@graphql-mesh/compose-cli": "^2.0.0",
     "graphql": "^17.1.0",
     "graphql-ws": "^6.4.3",
     "tslib": "^2.9.1",

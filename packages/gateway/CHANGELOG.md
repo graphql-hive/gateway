@@ -1,5 +1,145 @@
 # @graphql-hive/gateway
 
+## 3.2.0
+### Minor Changes
+
+
+
+- [#2847](https://github.com/graphql-hive/gateway/pull/2847) [`d86db33`](https://github.com/graphql-hive/gateway/commit/d86db3330249084a914bbbe8efc6cf179fc9e860) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Minor release containing the Redis Cluster IAM fixes from 3.1.2
+  
+  Includes Redis Cluster IAM authentication with ioredis 6 and recovery of Redis Cluster IAM caches from a failed first connection attempt or a failed first IAM token. No other changes are included.
+
+## 3.1.2
+### Patch Changes
+
+
+
+- [#2843](https://github.com/graphql-hive/gateway/pull/2843) [`7c65ada`](https://github.com/graphql-hive/gateway/commit/7c65ada6ffcc1d1dc765461e33c46002e24ac008) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Recover Redis Cluster IAM caches from a failed first connection attempt or a failed first IAM token
+  
+  Previously a failed first `connect()` or a failed first token was kept around and returned by every later cache call until the process restarted. Now the failure is logged, cache calls go to the client that ioredis keeps reconnecting, and the token refresh timer starts even if the first token fails.
+  
+  Closes [#2842](https://github.com/graphql-hive/gateway/issues/2842)
+
+
+- [#2843](https://github.com/graphql-hive/gateway/pull/2843) [`7c65ada`](https://github.com/graphql-hive/gateway/commit/7c65ada6ffcc1d1dc765461e33c46002e24ac008) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Fix Redis Cluster IAM authentication with ioredis 6
+  
+  Since ioredis 6 the cluster's connection pool creates node connections from its own copy of `redisOptions`, so the IAM token password getter was never seen and every node got `AUTH` with an empty password. The getter is now installed on the pool's copy too.
+  
+  Closes [#2841](https://github.com/graphql-hive/gateway/issues/2841)
+
+## 3.1.1
+### Patch Changes
+
+
+
+- [#2832](https://github.com/graphql-hive/gateway/pull/2832) [`0152308`](https://github.com/graphql-hive/gateway/commit/015230816bac11f0f227136fb0686779163294e1) Thanks [@ardatan](https://github.com/ardatan)! - Update Mesh-published workspace dependencies (`@graphql-mesh/*`, `@omnigraph/*`, and Mesh-owned `@graphql-tools/*`) to the latest age-gate eligible releases. Pin `@apollo/gateway` to `2.14.4` so the in-process federation bench keeps working under GraphQL 17.
+
+- Updated dependencies [[`2c7b7b6`](https://github.com/graphql-hive/gateway/commit/2c7b7b635b7183248522f1a8b38a1b90f7e32528), [`0152308`](https://github.com/graphql-hive/gateway/commit/015230816bac11f0f227136fb0686779163294e1)]:
+  - @graphql-hive/pubsub@3.0.1
+  - @graphql-hive/gateway-runtime@3.1.1
+  - @graphql-hive/plugin-opentelemetry@2.0.4
+  - @graphql-mesh/plugin-prometheus@3.0.4
+
+## 3.1.0
+### Minor Changes
+
+
+
+- [#2816](https://github.com/graphql-hive/gateway/pull/2816) [`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Reuse Entities From Earlier Fetches
+  
+  Use `createUnifiedGraphHandler({ entityReuse: true })` from `@graphql-hive/router-runtime` to copy eligible entity fields from earlier fetches and omit redundant subgraph requests. The option is off by default and requires a `@graphql-hive/router-query-planner` version that emits entity reuse metadata.
+  
+  When using the Hive Router runtime through the Gateway CLI, set `HIVE_ROUTER_RUNTIME_ENTITY_REUSE=1` to enable entity reuse for the CLI's router handler.
+
+
+- [#2808](https://github.com/graphql-hive/gateway/pull/2808) [`8df54d4`](https://github.com/graphql-hive/gateway/commit/8df54d4b7249b198c4e5d5fb068c69c96153cea2) Thanks [@ardatan](https://github.com/ardatan)! - Upgrade to Mesh v2 and the latest Stitching dependencies
+  
+  - Hive Gateway now runs on the new Stitching Runtime
+  - The connector directives `@connect` and `@source` automatically resolve to `@graphql-mesh/transport-connect`
+  - Subgraph mode (`serveSubgraph`) now builds the executable schema with Mesh `buildSubgraphSchema` from `@graphql-mesh/subgraph`, covering Connect directives, `@source` transforms, Federation `_entities` / `_service`, `@lookup` and pubsub
+  - The legacy `logger` wrapper has been dropped since Mesh v2 no longer needs it
+  - Federation `@fromContext` is now supported by the Stitching Runtime
+  
+  ## Migration steps for operators
+  
+  1. Raise Node to `>=22.18.0`.
+  
+  2. Replace REST transport with Connect.
+  
+     Before:
+  
+     ```ts
+     import transportRest from '@graphql-mesh/transport-rest';
+  
+     defineConfig({
+       transports: {
+         rest: transportRest,
+       },
+     });
+     ```
+  
+     After:
+  
+     ```ts
+     import transportConnect from '@graphql-mesh/transport-connect';
+  
+     defineConfig({
+       transports: {
+         connect: transportConnect,
+       },
+     });
+     ```
+  
+     In composed SDL, replace `kind: "rest"` transport entries with `kind: "connect"`.
+  
+  3. Recompose Mesh OpenAPI / REST-family subgraphs with compose-cli 2.x so SDL uses Connect `@connect` / `@source` instead of the old REST transport shapes.
+  
+  4. Move pubsub directive `@link` imports.
+  
+     Before: `https://specs.graphql-mesh.dev/core/v0.1` (or other core/v0.1 pubsub stamps)
+  
+     After: `https://specs.graphql-mesh.dev/pubsub/v0.1`
+  
+  5. Regenerate composed SDL (no `@extraSchemaDefinitionDirective` packing). `restoreExtraDirectives` remains a no-op for compatibility.
+  
+  6. Prefer `@resolveTo(subgraph:, coordinate:, args:)` with `$this` / `$batch` JSONSelection. Keep `@merge` for list/batch Type Merging; use Federation `@lookup` / `@is` / `@internal` for single-object Query entity entries when you own the SDL.
+  
+  Closes [#2812](https://github.com/graphql-hive/gateway/issues/2812)
+
+### Patch Changes
+
+
+
+- [#2823](https://github.com/graphql-hive/gateway/pull/2823) [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Upgrade the Mesh and GraphQL Tools dependencies from [Mesh release #10111](https://github.com/ardatan/graphql-mesh/pull/10111), including `@graphql-tools/executor-common@^2.1.0` and `@graphql-tools/executor-http@^4.1.0`. The gateway does not opt in to raw HTTP responses.
+- Updated dependencies [[`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f), [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8), [`8df54d4`](https://github.com/graphql-hive/gateway/commit/8df54d4b7249b198c4e5d5fb068c69c96153cea2), [`fbb314a`](https://github.com/graphql-hive/gateway/commit/fbb314a7a8de3c968241e1d2a357a153f2ef962f)]:
+  - @graphql-hive/signal@3.1.0
+  - @graphql-hive/gateway-runtime@3.1.0
+  - @graphql-hive/plugin-aws-sigv4@3.0.2
+  - @graphql-hive/plugin-opentelemetry@2.0.3
+  - @graphql-mesh/hmac-upstream-signature@3.1.1
+  - @graphql-mesh/plugin-jwt-auth@3.0.1
+  - @graphql-mesh/plugin-prometheus@3.0.3
+
+## 3.0.2
+### Patch Changes
+
+- Updated dependencies [[`dfcb38d`](https://github.com/graphql-hive/gateway/commit/dfcb38df99f13ad5d10c4d2e44a3a3f09c907bbb), [`8dfe410`](https://github.com/graphql-hive/gateway/commit/8dfe410f6afd82d3cfda077de4a4735dec33cde5), [`55a9a00`](https://github.com/graphql-hive/gateway/commit/55a9a001448cdea5ee3c0da90a5495d6e4fa8175), [`9db2abf`](https://github.com/graphql-hive/gateway/commit/9db2abf342979f1f710b3677b9d5e0bd9c3452da), [`edbbf24`](https://github.com/graphql-hive/gateway/commit/edbbf24196b0a2619d57e9e039ae4b95bbed7a1a)]:
+  - @graphql-hive/gateway-runtime@3.0.2
+  - @graphql-hive/plugin-aws-sigv4@3.0.1
+  - @graphql-hive/plugin-opentelemetry@2.0.2
+  - @graphql-mesh/plugin-prometheus@3.0.2
+
+## 3.0.1
+### Patch Changes
+
+- Updated dependencies [[`ce2bcbf`](https://github.com/graphql-hive/gateway/commit/ce2bcbfd99c9799db36d266dd3e3b7dc368d46fb)]:
+  - @graphql-mesh/hmac-upstream-signature@3.1.0
+  - @graphql-hive/gateway-runtime@3.0.1
+  - @graphql-hive/plugin-opentelemetry@2.0.1
+  - @graphql-mesh/plugin-prometheus@3.0.1
+
 ## 3.0.0
 ### Major Changes
 
