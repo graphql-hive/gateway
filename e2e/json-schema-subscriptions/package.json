@@ -5,7 +5,7 @@
     "@graphql-mesh/compose-cli": "^2.0.0",
     "@graphql-mesh/cross-helpers": "^0.4.19",
     "@graphql-mesh/plugin-live-query": "^0.108.1",
-    "@omnigraph/json-schema": "^0.113.1",
+    "@omnigraph/json-schema": "^0.114.2",
     "fets": "^0.8.14",
     "graphql": "^17.1.0",
     "graphql-sse": "^2.6.4",

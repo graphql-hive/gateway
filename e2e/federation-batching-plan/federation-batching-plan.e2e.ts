@@ -474,16 +474,11 @@ it('should consistently explain the query plan', async () => {
           {
             "query": "query TestQuery {
       topProducts {
-        ... on Product {
-          upc
-          name
-          price
-          weight
-        }
-        __typename
         upc
+        name
         price
         weight
+        __typename
       }
     }",
             "subgraphName": "products",
@@ -491,13 +486,10 @@ it('should consistently explain the query plan', async () => {
           {
             "query": "query TestQuery {
       users {
-        ... on User {
-          id
-          username
-          name
-        }
-        __typename
         id
+        username
+        name
+        __typename
       }
     }",
             "subgraphName": "accounts",
@@ -506,7 +498,6 @@ it('should consistently explain the query plan', async () => {
             "query": "query TestQuery($representations: [_Any!]!) {
       _entities(representations: $representations) {
         ... on Product {
-          __typename
           inStock
           shippingEstimate
         }
@@ -540,47 +531,25 @@ it('should consistently explain the query plan', async () => {
             "query": "query TestQuery($representations: [_Any!]!) {
       _entities(representations: $representations) {
         ... on User {
-          __typename
           reviews {
-            __typename
-            ... on Review {
-              __typename
-              id
-              body
-            }
+            id
+            body
             product {
               __typename
-              ... on Product {
-                __typename
-                upc
-              }
+              upc
               reviews {
-                __typename
-                ... on Review {
-                  __typename
-                  id
-                  body
-                }
+                id
+                body
                 author {
                   __typename
-                  ... on User {
-                    __typename
-                    id
-                    username
-                  }
+                  id
+                  username
                   reviews {
-                    __typename
-                    ... on Review {
-                      __typename
-                      id
-                      body
-                    }
+                    id
+                    body
                     product {
                       __typename
-                      ... on Product {
-                        __typename
-                        upc
-                      }
+                      upc
                     }
                   }
                 }
@@ -589,34 +558,19 @@ it('should consistently explain the query plan', async () => {
           }
         }
         ... on Product {
-          __typename
           reviews {
-            __typename
-            ... on Review {
-              __typename
-              id
-              body
-            }
+            id
+            body
             author {
               __typename
-              ... on User {
-                __typename
-                id
-                username
-              }
+              id
+              username
               reviews {
-                __typename
-                ... on Review {
-                  __typename
-                  id
-                  body
-                }
+                id
+                body
                 product {
                   __typename
-                  ... on Product {
-                    __typename
-                    upc
-                  }
+                  upc
                 }
               }
             }
