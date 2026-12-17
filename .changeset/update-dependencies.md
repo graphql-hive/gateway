@@ -4,4 +4,4 @@
 '@graphql-hive/router-runtime': patch
 ---
 
-Update Mesh-published workspace dependencies (`@graphql-mesh/*`, `@omnigraph/*`, and Mesh-owned `@graphql-tools/*`) to the latest age-gate eligible releases, including `@graphql-tools/stitch@12.0.11`, `@graphql-tools/federation@6.0.12`, and `@graphql-mesh/fusion-runtime@3.0.12`.
+Update Mesh-published workspace dependencies (`@graphql-mesh/*`, `@omnigraph/*`, and Mesh-owned `@graphql-tools/*`) to the latest age-gate eligible releases, including `@graphql-tools/stitch@12.0.12`, `@graphql-tools/federation@6.0.13`, and `@graphql-mesh/fusion-runtime@3.0.13`.
