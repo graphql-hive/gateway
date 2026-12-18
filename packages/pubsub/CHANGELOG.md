@@ -1,5 +1,91 @@
 # @graphql-hive/pubsub
 
+## 3.0.1
+### Patch Changes
+
+
+
+- [#2831](https://github.com/graphql-hive/gateway/pull/2831) [`2c7b7b6`](https://github.com/graphql-hive/gateway/commit/2c7b7b635b7183248522f1a8b38a1b90f7e32528) Thanks [@fauna5](https://github.com/fauna5)! - Keep Redis topics subscribed while other subscribers are listening
+  
+  `RedisPubSub` unsubscribed a topic's Redis channel whenever any subscriber to that topic stopped, so the other subscribers in the same process stopped receiving events. The channel is now unsubscribed only when the topic's last subscriber stops.
+
+## 3.0.0
+### Major Changes
+
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop Node.js 20 support. The minimum supported Node.js version is now 22.15.0.
+  
+  Upgrade to Node.js 22.15.0 or later.
+
+### Patch Changes
+
+
+
+- [#2756](https://github.com/graphql-hive/gateway/pull/2756) [`75d12e5`](https://github.com/graphql-hive/gateway/commit/75d12e51fc84d13991a78349ad563329fb292459) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Support `ioredis` v6 in the optional peer dependency range
+
+## 2.2.1
+### Patch Changes
+
+
+
+- [`96a19f2`](https://github.com/graphql-hive/gateway/commit/96a19f2dc63be7ff1c9a1c6d2d239d153b82153b) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Accept a `JetStreamClient` in `NATSJetStreamPubSub` so the optional NATS dependencies remain type-only imports
+  
+  ```diff
+  -import { NATSJetStreamPubSub } from '@graphql-hive/pubsub/nats-jetstream';
+  +import { NATSJetStreamPubSub } from '@graphql-hive/pubsub/nats-jetstream';
+  +import { jetstream } from '@nats-io/jetstream';
+  
+  -const pubsub = new NATSJetStreamPubSub(nats, options);
+  +const pubsub = new NATSJetStreamPubSub(jetstream(nats), options);
+  ```
+
+## 2.2.0
+### Minor Changes
+
+
+
+- [#2473](https://github.com/graphql-hive/gateway/pull/2473) [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Add `NATSJetStreamPubSub`, a NATS JetStream transport with optional cursor-based replay
+  
+  Subscribe like any other Hive PubSub, or pass subscribe options to receive each message with an opaque `cursor`. Pass that cursor on a later subscription to resume right after it and recover events missed while disconnected. Without a cursor, only messages published after the subscription starts are delivered.
+  
+  The JetStream stream is not created or configured by this transport; it must already exist and capture the subjects used by the pubsub (`${subjectPrefix}:${topic}`).
+  
+  ```ts
+  import { connect } from '@nats-io/transport-node';
+  import { NATSJetStreamPubSub } from '@graphql-hive/pubsub/nats-jetstream';
+  
+  const nats = await connect({ servers: 'localhost:4222' });
+  const pubsub = new NATSJetStreamPubSub(nats, {
+    subjectPrefix: 'my-service',
+    stream: 'EVENTS',
+  });
+  
+  // live-only: no cursor, only messages published after subscribe starts
+  const live = pubsub.subscribe('personCreated', { cursor: undefined });
+  const first = await live.next();
+  // first.value => { data: { id: '1' }, cursor: '...' }
+  await live.return?.();
+  
+  // published while disconnected is retained by JetStream
+  await pubsub.publish('personCreated', { id: '2' });
+  
+  // resume right after the last seen cursor — gets { id: '2' }, not a repeat of '1'
+  for await (const { data, cursor } of pubsub.subscribe('personCreated', {
+    cursor: first.value.cursor,
+  })) {
+    // persist `cursor` so the next reconnect can resume again
+  }
+  ```
+
+### Patch Changes
+
+
+
+- [#2473](https://github.com/graphql-hive/gateway/pull/2473) [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Added dependency [`@nats-io/jetstream@^3` ↗︎](https://www.npmjs.com/package/@nats-io/jetstream/v/3.0.0) (to `peerDependencies`)
+
 ## 2.1.1
 ### Patch Changes
 

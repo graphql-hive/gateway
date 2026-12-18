@@ -20,29 +20,34 @@ jobs:
       fail-fast: false
       matrix:
         node-version:
-          - 20
           - 22
           - 24
           - 26
         hive-router-runtime:
           - 0
           - 1
-    name: Unit / Node v${{matrix.node-version}} / ${{matrix.hive-router-runtime == 1 && 'Router' || 'Stitching'}} Runtime
+        graphql-version:
+          - 16
+          - 17
+    name: Unit / Node v${{matrix.node-version}} / ${{matrix.hive-router-runtime == 1 && 'Router' || 'Stitching'}} Runtime / GraphQL v${{matrix.graphql-version}}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up env
         uses: the-guild-org/shared-config/setup@v1
         with:
           node-version: ${{matrix.node-version}}
+      - if: matrix.graphql-version != 17
+        name: Use GraphQL v${{matrix.graphql-version}}
+        run: yarn match-graphql ^${{matrix.graphql-version}}.0.0 && yarn install --no-immutable
       - name: Test
         run: yarn test
         env:
           HIVE_ROUTER_RUNTIME: ${{matrix.hive-router-runtime}}
 
   unit-bun:
-    name: Unit / Bun / ${{matrix.hive-router-runtime == 1 && 'Router' || 'Stitching'}} Runtime
+    name: Unit / Bun / ${{matrix.hive-router-runtime == 1 && 'Router' || 'Stitching'}} Runtime / GraphQL v${{matrix.graphql-version}}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -50,19 +55,25 @@ jobs:
         hive-router-runtime:
           - 0
           - 1
+        graphql-version:
+          - 16
+          - 17
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up env
         uses: the-guild-org/shared-config/setup@v1
         with:
           node-version-file: .node-version
+      - if: matrix.graphql-version != 17
+        name: Use GraphQL v${{matrix.graphql-version}}
+        run: yarn match-graphql ^${{matrix.graphql-version}}.0.0 && yarn install --no-immutable
       - name: Test with Stitching Runtime
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
         env:
           HIVE_ROUTER_RUNTIME: ${{matrix.hive-router-runtime}}
         with:
-          timeout_minutes: 10
+          timeout_minutes: 15
           max_attempts: 3
           command: yarn test:bun
 
@@ -71,29 +82,34 @@ jobs:
       fail-fast: false
       matrix:
         node-version:
-          - 20
           - 22
           - 24
           - 26
         hive-router-runtime:
           - 0
           - 1
-    name: Leaks / Node v${{matrix.node-version}} / ${{matrix.hive-router-runtime == 1 && 'Router' || 'Stitching'}} Runtime
+        graphql-version:
+          - 16
+          - 17
+    name: Leaks / Node v${{matrix.node-version}} / ${{matrix.hive-router-runtime == 1 && 'Router' || 'Stitching'}} Runtime / GraphQL v${{matrix.graphql-version}}
     needs: [unit] # leak tests run unit tests but check for leaks; if unit tests fail, leaks will fail too - avoid confusion by running them in series
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up env
         uses: the-guild-org/shared-config/setup@v1
         with:
           node-version: ${{matrix.node-version}}
+      - if: matrix.graphql-version != 17
+        name: Use GraphQL v${{matrix.graphql-version}}
+        run: yarn match-graphql ^${{matrix.graphql-version}}.0.0 && yarn install --no-immutable
       - name: Test
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
         env:
           HIVE_ROUTER_RUNTIME: ${{matrix.hive-router-runtime}}
         with:
-          timeout_minutes: 10
+          timeout_minutes: 15
           max_attempts: 3
           command: yarn test:leaks
 
@@ -104,11 +120,6 @@ jobs:
       matrix:
         setup:
           # Node
-          - workflow-name: Node 20 on Ubuntu
-            os: ubuntu-latest
-            gateway-runner: node
-            hive-router-runtime: 0
-            node-version: 20
           - workflow-name: Node 22 on Ubuntu
             os: ubuntu-latest
             gateway-runner: node
@@ -157,10 +168,6 @@ jobs:
           #   os: macos-15 # MacOS Arm64
           #   gateway-runner: bin
           #   hive-router-runtime: 0
-          # - workflow-name: Node Binary on MacOS x86_64
-          #   os: macos-15-intel # MacOS x86_64
-          #   gateway-runner: bin
-          #   hive-router-runtime: 0
 
           # Bun
           - workflow-name: Bun on Ubuntu
@@ -175,11 +182,14 @@ jobs:
             os: ubuntu-latest
             gateway-runner: bun-docker
             hive-router-runtime: 0
+        graphql-version:
+          - 16
+          - 17
 
-    name: E2E / ${{matrix.setup.workflow-name}}
+    name: E2E / ${{matrix.setup.workflow-name}} / GraphQL v${{matrix.graphql-version}}
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: matrix.setup.gateway-runner == 'docker' || matrix.setup.gateway-runner == 'bun-docker'
         name: Configure Docker daemon mirror
         run: |
@@ -187,12 +197,15 @@ jobs:
           sudo systemctl reload docker
       - if: matrix.setup.gateway-runner == 'docker' || matrix.setup.gateway-runner == 'bun-docker'
         name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Set up env
         uses: the-guild-org/shared-config/setup@v1
         with:
           node-version-file: .node-version # if matrix.setup.node-version is not provided, the version from the file will be used
           node-version: ${{matrix.setup.node-version}}
+      - if: matrix.graphql-version != 17
+        name: Use GraphQL v${{matrix.graphql-version}}
+        run: yarn match-graphql ^${{matrix.graphql-version}}.0.0 && yarn install --no-immutable
       - if: runner.os == 'Linux'
         name: Hash Docker Images
         id: hash-docker-images
@@ -204,8 +217,10 @@ jobs:
         continue-on-error: true
         with:
           key: docker-images-${{ runner.os }}-${{ steps.hash-docker-images.outputs.result }}
+      # node/bun e2e stay buildless: gateway runs from src (tsx + workspace-paths-hook,
+      # or bun tsconfig paths). docker/bin need a built workspace + bundle image/binary.
       - if: matrix.setup.gateway-runner == 'docker' || matrix.setup.gateway-runner == 'bun-docker' || matrix.setup.gateway-runner == 'bin'
-        name: Build # TODO: necessary only because rollup does not use tsconfig paths within node_modules and we have packages scattered between Mesh and Hive GW repos
+        name: Build
         run: yarn build
       - if: matrix.setup.gateway-runner == 'docker' || matrix.setup.gateway-runner == 'bun-docker' || matrix.setup.gateway-runner == 'bin'
         name: Bundle
@@ -214,7 +229,7 @@ jobs:
         run: yarn workspace @graphql-hive/gateway bundle
       - if: matrix.setup.gateway-runner == 'docker' || matrix.setup.gateway-runner == 'bun-docker'
         name: Bake
-        uses: docker/bake-action@6614cfa25eff9a0b2b2697efb0b6159e7680d584 # v7.2.0
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
           source: .
           targets: e2e${{ matrix.setup.gateway-runner == 'bun-docker' && '_bun' || '' }}
@@ -229,7 +244,7 @@ jobs:
       - name: Test
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
         with:
-          timeout_minutes: 10
+          timeout_minutes: 15
           max_attempts: 3
           command: yarn test:e2e
         env:
@@ -247,13 +262,13 @@ jobs:
     name: Security / ${{matrix.runtime}} Docker Image
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Configure Docker daemon mirror
         run: |
           echo '{"registry-mirrors":["https://mirror.gcr.io"]}' | sudo tee /etc/docker/daemon.json
           sudo systemctl reload docker
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Set up env
         uses: the-guild-org/shared-config/setup@v1
         with:
@@ -265,7 +280,7 @@ jobs:
           E2E_GATEWAY_RUNNER: ${{ matrix.runtime == 'Bun' && 'bun-docker' || 'docker' }}
         run: yarn workspace @graphql-hive/gateway bundle
       - name: Bake
-        uses: docker/bake-action@6614cfa25eff9a0b2b2697efb0b6159e7680d584 # v7.2.0
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
           source: .
           # we build the e2e image because the release image cant be loaded due to annotations and platforms

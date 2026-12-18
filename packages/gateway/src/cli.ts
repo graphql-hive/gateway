@@ -30,6 +30,7 @@ import parseDuration from 'parse-duration';
 import { addCommands } from './commands/index';
 import { createDefaultConfigPaths } from './config';
 import { getMaxConcurrency } from './getMaxConcurrency';
+import { RateLimitingOptions } from './plugins/useRateLimiting';
 import type { ServerConfig } from './servers/types';
 
 export type GatewayCLIConfig<
@@ -87,13 +88,13 @@ export interface GatewayCLIHiveReportingOptions extends Omit<
   /**
    * The target to which the usage data should be reported to.
    *
-   * @default env.HIVE_USAGE_TARGET
+   * @default env.HIVE_TARGET
    */
   target?: GatewayHiveReportingOptions['target'];
   /**
    * Hive registry access token for usage metrics reporting.
    *
-   * @default env.HIVE_USAGE_ACCESS_TOKEN || env.HIVE_REGISTRY_TOKEN
+   * @default env.HIVE_ACCESS_TOKEN || env.HIVE_USAGE_ACCESS_TOKEN
    */
   token?: GatewayHiveReportingOptions['token'];
 }
@@ -154,10 +155,7 @@ export interface GatewayCLIBuiltinPluginConfig {
    *
    * @see https://graphql-hive.com/docs/gateway/other-features/security/rate-limiting
    */
-  rateLimiting?:
-    | boolean
-    | YamlConfig.RateLimitPluginConfig['config']
-    | YamlConfig.RateLimitPluginConfig; // deprecated
+  rateLimiting?: boolean | Omit<RateLimitingOptions, 'cache'>;
   /**
    * Enable and configure AWS Sigv4 signing
    */
@@ -208,25 +206,41 @@ export interface GatewayCLIBuiltinPluginConfig {
   blockFieldSuggestions?: boolean;
 }
 
-export type GatewayCLILocalforageCacheConfig = YamlConfig.LocalforageConfig & {
-  type: 'localforage';
-};
+export interface GatewayCLICacheKeyPrefixConfig {
+  /**
+   * Prefix prepended to every key used by this cache, for all get/set/delete
+   * operations. Useful for namespacing cache records when sharing a single
+   * backend (e.g. a Redis instance) across multiple gateways or environments.
+   *
+   * @default ''
+   */
+  keyPrefix?: string;
+}
+
+export type GatewayCLILocalforageCacheConfig = YamlConfig.LocalforageConfig &
+  GatewayCLICacheKeyPrefixConfig & {
+    type: 'localforage';
+  };
 
 export type GatewayCLIRedisCacheConfig = (
   | YamlConfig.RedisConfigSingle
   | YamlConfig.RedisConfigSentinel
-) & {
-  type: 'redis';
-};
+  | YamlConfig.RedisConfigCluster
+) &
+  GatewayCLICacheKeyPrefixConfig & {
+    type: 'redis';
+  };
 
 export type GatewayCLICloudflareKVCacheConfig =
-  YamlConfig.CFWorkersKVCacheConfig & {
-    type: 'cfw-kv';
-  };
+  YamlConfig.CFWorkersKVCacheConfig &
+    GatewayCLICacheKeyPrefixConfig & {
+      type: 'cfw-kv';
+    };
 
 export type GatewayCLIUpstashRedisCacheConfig = {
   type: 'upstash-redis';
-} & ConstructorParameters<typeof UpstashRedisCache>[0];
+} & GatewayCLICacheKeyPrefixConfig &
+  ConstructorParameters<typeof UpstashRedisCache>[0];
 
 /**
  * Type helper for defining the config.
@@ -331,7 +345,7 @@ let cli = new Command()
     new Option(
       '-h, --host <hostname>',
       `host to use for serving (default: ${defaultOptions.host})`,
-    ),
+    ).env('HOST'),
   )
   .addOption(
     new Option(
@@ -393,26 +407,14 @@ let cli = new Command()
   )
   .addOption(
     new Option(
-      '--hive-registry-token <token>',
-      '[DEPRECATED] please use "--hive-target" and "--hive-access-token"',
-    ).env('HIVE_REGISTRY_TOKEN'),
-  )
-  .addOption(
-    new Option(
-      '--hive-usage-target <target>',
-      '[DEPRECATED] please use --hive-target instead.',
-    ).env('HIVE_USAGE_TARGET'),
-  )
-  .addOption(
-    new Option(
       '--hive-target <target>',
-      'Hive registry target to which the usage and tracing data should be reported to. Requires either "--hive-access-token <token>", "--hive-usage-access-token <token>" or "--hive-trace-access-token" option',
+      'Hive registry target to which the usage and tracing data should be reported to, and against which a dev supergraph source is composed remotely (see "--dev-remote"). Requires either "--hive-access-token <token>", "--hive-usage-access-token <token>" or "--hive-trace-access-token" option',
     ).env('HIVE_TARGET'),
   )
   .addOption(
     new Option(
       '--hive-access-token <token>',
-      'Hive registry access token for usage metrics reporting and tracing. Enables both usage reporting and tracing. Requires the "--hive-target <target>" option',
+      'Hive registry access token for usage metrics reporting and tracing. Enables both usage reporting and tracing. Also used for remote composition of a dev supergraph source (see "--dev-remote"). Requires the "--hive-target <target>" option',
     ).env('HIVE_ACCESS_TOKEN'),
   )
   .addOption(

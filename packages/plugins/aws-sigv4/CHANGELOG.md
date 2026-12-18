@@ -1,5 +1,287 @@
 # @graphql-hive/plugin-aws-sigv4
 
+## 3.0.2
+### Patch Changes
+
+
+
+- [#2823](https://github.com/graphql-hive/gateway/pull/2823) [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Upgrade the Mesh and GraphQL Tools dependencies from [Mesh release #10111](https://github.com/ardatan/graphql-mesh/pull/10111), including `@graphql-tools/executor-common@^2.1.0` and `@graphql-tools/executor-http@^4.1.0`. The gateway does not opt in to raw HTTP responses.
+
+
+- [#2808](https://github.com/graphql-hive/gateway/pull/2808) [`8df54d4`](https://github.com/graphql-hive/gateway/commit/8df54d4b7249b198c4e5d5fb068c69c96153cea2) Thanks [@ardatan](https://github.com/ardatan)! - Upgrade to Mesh v2 and the latest Stitching dependencies
+  
+  - Hive Gateway now runs on the new Stitching Runtime
+  - The connector directives `@connect` and `@source` automatically resolve to `@graphql-mesh/transport-connect`
+  - Subgraph mode (`serveSubgraph`) now builds the executable schema with Mesh `buildSubgraphSchema` from `@graphql-mesh/subgraph`, covering Connect directives, `@source` transforms, Federation `_entities` / `_service`, `@lookup` and pubsub
+  - The legacy `logger` wrapper has been dropped since Mesh v2 no longer needs it
+  - Federation `@fromContext` is now supported by the Stitching Runtime
+  
+  ## Migration steps for operators
+  
+  1. Raise Node to `>=22.18.0`.
+  
+  2. Replace REST transport with Connect.
+  
+     Before:
+  
+     ```ts
+     import transportRest from '@graphql-mesh/transport-rest';
+  
+     defineConfig({
+       transports: {
+         rest: transportRest,
+       },
+     });
+     ```
+  
+     After:
+  
+     ```ts
+     import transportConnect from '@graphql-mesh/transport-connect';
+  
+     defineConfig({
+       transports: {
+         connect: transportConnect,
+       },
+     });
+     ```
+  
+     In composed SDL, replace `kind: "rest"` transport entries with `kind: "connect"`.
+  
+  3. Recompose Mesh OpenAPI / REST-family subgraphs with compose-cli 2.x so SDL uses Connect `@connect` / `@source` instead of the old REST transport shapes.
+  
+  4. Move pubsub directive `@link` imports.
+  
+     Before: `https://specs.graphql-mesh.dev/core/v0.1` (or other core/v0.1 pubsub stamps)
+  
+     After: `https://specs.graphql-mesh.dev/pubsub/v0.1`
+  
+  5. Regenerate composed SDL (no `@extraSchemaDefinitionDirective` packing). `restoreExtraDirectives` remains a no-op for compatibility.
+  
+  6. Prefer `@resolveTo(subgraph:, coordinate:, args:)` with `$this` / `$batch` JSONSelection. Keep `@merge` for list/batch Type Merging; use Federation `@lookup` / `@is` / `@internal` for single-object Query entity entries when you own the SDL.
+  
+  Closes [#2812](https://github.com/graphql-hive/gateway/issues/2812)
+
+## 3.0.1
+### Patch Changes
+
+
+
+- [#2800](https://github.com/graphql-hive/gateway/pull/2800) [`9db2abf`](https://github.com/graphql-hive/gateway/commit/9db2abf342979f1f710b3677b9d5e0bd9c3452da) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Respond with an error after the `onMissingHeaders`, `onExpired` and `onSignatureMismatch` callbacks return. Use `enabled` or `onBeforeParse` to skip validation for specific requests.
+
+## 3.0.0
+### Major Changes
+
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop GraphQL v15 (and older) support. Only GraphQL v16 and v17 are supported now.
+  
+  Upgrade to `graphql@^16` or `graphql@^17`. Hive Gateway packages require `graphql@^16.9.0` or later.
+  
+  `@graphql-tools/stitch` no longer reads legacy `#` comment descriptions (`commentDescriptions`, removed in GraphQL v16) from type definitions; use string descriptions (`"""..."""`) instead.
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop Node.js 20 support. The minimum supported Node.js version is now 22.15.0.
+  
+  Upgrade to Node.js 22.15.0 or later.
+
+### Patch Changes
+
+- Updated dependencies [[`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`abde25d`](https://github.com/graphql-hive/gateway/commit/abde25d02f1cf0494210121b0aa6426513ac90e3), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2)]:
+  - @graphql-mesh/fusion-runtime@2.0.0
+
+## 2.0.80
+### Patch Changes
+
+
+
+- [#2779](https://github.com/graphql-hive/gateway/pull/2779) [`923f786`](https://github.com/graphql-hive/gateway/commit/923f786ebe6c2c158ecab3e65ee1039240815a5d) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Validate incoming AWS SigV4 signatures for GraphQL operations over WebSockets
+  
+  WebSocket operations do not go through the request parsing phase, so the plugin validates the WebSocket upgrade request before executing each operation. Unsigned WebSocket clients are rejected the same way unsigned HTTP requests are.
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.15.1
+
+## 2.0.79
+### Patch Changes
+
+- Updated dependencies [[`5cb2482`](https://github.com/graphql-hive/gateway/commit/5cb2482881397af69c81111f04797ff8adbc12c8)]:
+  - @graphql-mesh/fusion-runtime@1.15.0
+
+## 2.0.78
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.14.2
+
+## 2.0.77
+### Patch Changes
+
+- Updated dependencies [[`5e70bc4`](https://github.com/graphql-hive/gateway/commit/5e70bc4a40a265ef5750fcd4b695474627d3bc46)]:
+  - @graphql-mesh/fusion-runtime@1.14.1
+
+## 2.0.76
+### Patch Changes
+
+- Updated dependencies [[`c3d7794`](https://github.com/graphql-hive/gateway/commit/c3d77944aea67b53a18cd3688dc3a5dd6aae75be)]:
+  - @graphql-mesh/fusion-runtime@1.14.0
+
+## 2.0.75
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.13.5
+
+## 2.0.74
+### Patch Changes
+
+- Updated dependencies [[`e288224`](https://github.com/graphql-hive/gateway/commit/e28822460e2189e3b1e112bf2ad9072d68c01f90)]:
+  - @graphql-mesh/fusion-runtime@1.13.4
+
+## 2.0.73
+### Patch Changes
+
+- Updated dependencies [[`cc5870d`](https://github.com/graphql-hive/gateway/commit/cc5870de856effe1e277b79ee2cd87bd046179a2)]:
+  - @graphql-mesh/fusion-runtime@1.13.3
+
+## 2.0.72
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.13.2
+
+## 2.0.71
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.13.1
+
+## 2.0.70
+### Patch Changes
+
+
+
+- [`62175b8`](https://github.com/graphql-hive/gateway/commit/62175b81b04237825372370de04dbdc11c239a01) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Use semver dependencies matched by minor
+
+- Updated dependencies [[`befdb8e`](https://github.com/graphql-hive/gateway/commit/befdb8e3e352650c9f6c4e5fbeadfcf3615ee6ae)]:
+  - @graphql-mesh/fusion-runtime@1.13.0
+
+## 2.0.69
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.12.3
+
+## 2.0.68
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.12.2
+
+## 2.0.67
+### Patch Changes
+
+
+
+- [`fd2a194`](https://github.com/graphql-hive/gateway/commit/fd2a194f309c6e7e2b52cd82c0e3aee28e1d79e4) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Verify incoming AWS SigV4 request bodies against the signed `x-amz-content-sha256` value
+
+## 2.0.66
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.12.1
+
+## 2.0.65
+### Patch Changes
+
+- Updated dependencies [[`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830)]:
+  - @graphql-mesh/fusion-runtime@1.12.0
+
+## 2.0.64
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.11.10
+
+## 2.0.63
+### Patch Changes
+
+- Updated dependencies [[`48e4ab3`](https://github.com/graphql-hive/gateway/commit/48e4ab36ac50dbd29c4855bb8087989b128e4351)]:
+  - @graphql-mesh/fusion-runtime@1.11.9
+
+## 2.0.62
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.11.8
+
+## 2.0.61
+### Patch Changes
+
+- Updated dependencies [[`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2)]:
+  - @graphql-mesh/fusion-runtime@1.11.7
+
+## 2.0.60
+### Patch Changes
+
+- Updated dependencies [[`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c)]:
+  - @graphql-mesh/fusion-runtime@1.11.6
+
+## 2.0.59
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.11.5
+
+## 2.0.58
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.11.4
+
+## 2.0.57
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.11.3
+
+## 2.0.56
+### Patch Changes
+
+- Updated dependencies [[`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc)]:
+  - @graphql-mesh/fusion-runtime@1.11.2
+
+## 2.0.55
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.11.1
+
+## 2.0.54
+### Patch Changes
+
+- Updated dependencies [[`65ecf28`](https://github.com/graphql-hive/gateway/commit/65ecf2829c379e1d3758b6ee61e83728ba9dd99f)]:
+  - @graphql-mesh/fusion-runtime@1.11.0
+
+## 2.0.53
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.10.10
+
+## 2.0.52
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.10.9
+
+## 2.0.51
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.10.8
+
 ## 2.0.50
 ### Patch Changes
 

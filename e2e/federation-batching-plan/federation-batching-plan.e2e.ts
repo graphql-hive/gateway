@@ -473,126 +473,56 @@ it('should consistently explain the query plan', async () => {
         "plan": [
           {
             "query": "query TestQuery {
-      users {
+      topProducts {
+        upc
+        name
+        price
+        weight
         __typename
-        ...User
-        id
       }
-    }
-
-    fragment User on User {
-      id
-      username
-      name
     }",
-            "subgraphName": "accounts",
-            "variables": {},
+            "subgraphName": "products",
           },
           {
-            "query": "query TestQuery($_v0_representations: [_Any!]!, $_v1_representations: [_Any!]!) {
-      _v0__entities: _entities(representations: $_v0_representations) {
+            "query": "query TestQuery {
+      users {
+        id
+        username
+        name
         __typename
+      }
+    }",
+            "subgraphName": "accounts",
+          },
+          {
+            "query": "query TestQuery($representations: [_Any!]!) {
+      _entities(representations: $representations) {
         ... on Product {
           inStock
-        }
-      }
-      _v1__entities: _entities(representations: $_v1_representations) {
-        __typename
-        ... on Product {
           shippingEstimate
         }
       }
     }",
             "subgraphName": "inventory",
             "variables": {
-              "_v0_representations": [
-                {
-                  "__typename": "Product",
-                  "price": 899,
-                  "upc": "1",
-                  "weight": 100,
-                },
-                {
-                  "__typename": "Product",
-                  "price": 1299,
-                  "upc": "2",
-                  "weight": 1000,
-                },
-                {
-                  "__typename": "Product",
-                  "price": 54,
-                  "upc": "3",
-                  "weight": 50,
-                },
-              ],
-              "_v1_representations": [
-                {
-                  "__typename": "Product",
-                  "price": 899,
-                  "upc": "1",
-                  "weight": 100,
-                },
-                {
-                  "__typename": "Product",
-                  "price": 1299,
-                  "upc": "2",
-                  "weight": 1000,
-                },
-                {
-                  "__typename": "Product",
-                  "price": 54,
-                  "upc": "3",
-                  "weight": 50,
-                },
-              ],
-            },
-          },
-          {
-            "query": "query TestQuery($first: Int) {
-      topProducts(first: $first) {
-        __typename
-        ...Product
-        upc
-      }
-    }
-
-    fragment Product on Product {
-      __typename
-      upc
-      name
-      price
-      weight
-    }",
-            "subgraphName": "products",
-            "variables": {
-              "first": 5,
-            },
-          },
-          {
-            "query": "query TestQuery($representations: [_Any!]!) {
-      _entities(representations: $representations) {
-        __typename
-        ... on Product {
-          name
-          price
-          weight
-        }
-      }
-    }",
-            "subgraphName": "products",
-            "variables": {
               "representations": [
                 {
                   "__typename": "Product",
+                  "price": 899,
                   "upc": "1",
+                  "weight": 100,
                 },
                 {
                   "__typename": "Product",
+                  "price": 1299,
                   "upc": "2",
+                  "weight": 1000,
                 },
                 {
                   "__typename": "Product",
+                  "price": 54,
                   "upc": "3",
+                  "weight": 50,
                 },
               ],
             },
@@ -600,141 +530,53 @@ it('should consistently explain the query plan', async () => {
           {
             "query": "query TestQuery($representations: [_Any!]!) {
       _entities(representations: $representations) {
-        __typename
-        ... on Product {
+        ... on User {
           reviews {
-            __typename
-            ...Review
-            author {
-              username
-              __typename
-              __typename
-              ...User
-              reviews {
-                __typename
-                ...Review
-                product {
-                  ...Product
-                }
-                id
-              }
-              id
-            }
             id
-          }
-          upc
-        }
-      }
-    }
-
-    fragment Product on Product {
-      __typename
-      upc
-    }
-
-    fragment User on User {
-      __typename
-      id
-    }
-
-    fragment Review on Review {
-      id
-      body
-    }",
-            "subgraphName": "reviews",
-            "variables": {
-              "representations": [
-                {
-                  "__typename": "Product",
-                  "upc": "1",
-                },
-                {
-                  "__typename": "Product",
-                  "upc": "2",
-                },
-                {
-                  "__typename": "Product",
-                  "upc": "3",
-                },
-              ],
-            },
-          },
-          {
-            "query": "query TestQuery($representations: [_Any!]!) {
-      _entities(representations: $representations) {
-        __typename
-        ... on User {
-          name
-        }
-      }
-    }",
-            "subgraphName": "accounts",
-            "variables": {
-              "representations": [
-                {
-                  "__typename": "User",
-                  "id": "1",
-                },
-                {
-                  "__typename": "User",
-                  "id": "2",
-                },
-              ],
-            },
-          },
-          {
-            "query": "query TestQuery($representations: [_Any!]!) {
-      _entities(representations: $representations) {
-        __typename
-        ... on User {
-          reviews {
-            __typename
-            ...Review
+            body
             product {
               __typename
-              ...Product
-              reviews {
-                __typename
-                ...Review
-                author {
-                  username
-                  __typename
-                  __typename
-                  ...User
-                  reviews {
-                    __typename
-                    ...Review
-                    product {
-                      ...Product
-                    }
-                    id
-                  }
-                  id
-                }
-                id
-              }
               upc
+              reviews {
+                id
+                body
+                author {
+                  __typename
+                  id
+                  username
+                  reviews {
+                    id
+                    body
+                    product {
+                      __typename
+                      upc
+                    }
+                  }
+                }
+              }
             }
-            id
           }
-          id
+        }
+        ... on Product {
+          reviews {
+            id
+            body
+            author {
+              __typename
+              id
+              username
+              reviews {
+                id
+                body
+                product {
+                  __typename
+                  upc
+                }
+              }
+            }
+          }
         }
       }
-    }
-
-    fragment User on User {
-      __typename
-      id
-    }
-
-    fragment Product on Product {
-      __typename
-      upc
-    }
-
-    fragment Review on Review {
-      id
-      body
     }",
             "subgraphName": "reviews",
             "variables": {
@@ -746,6 +588,18 @@ it('should consistently explain the query plan', async () => {
                 {
                   "__typename": "User",
                   "id": "2",
+                },
+                {
+                  "__typename": "Product",
+                  "upc": "1",
+                },
+                {
+                  "__typename": "Product",
+                  "upc": "2",
+                },
+                {
+                  "__typename": "Product",
+                  "upc": "3",
                 },
               ],
             },

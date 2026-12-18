@@ -7,7 +7,9 @@ import {
   getResourceDetectors,
 } from '@opentelemetry/auto-instrumentations-node';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
-import { NodeSDK, resources, tracing } from '@opentelemetry/sdk-node';
+import { resourceFromAttributes } from '@opentelemetry/resources';
+import { NodeSDK } from '@opentelemetry/sdk-node';
+import { BatchSpanProcessor } from '@opentelemetry/sdk-trace';
 
 // The following plugin is used to trace the fetch calls made by Mesh.
 const useOnFetchTracer = (): GatewayPlugin => {
@@ -35,11 +37,16 @@ if (process.env['DISABLE_OPENTELEMETRY_SETUP'] !== '1') {
       ? await import(`@opentelemetry/exporter-trace-otlp-http`)
       : await import(`@opentelemetry/exporter-trace-otlp-grpc`);
 
+  // Router + http auto-instrumentation emits many parallel spans. SimpleSpanProcessor
+  // exports each span immediately; the OTLP exporter's default concurrencyLimit (30)
+  // is then exceeded and the Hive roots (which end last) are dropped with
+  // "Concurrent export limit reached". BatchSpanProcessor matches openTelemetrySetup's
+  // default and keeps pending exports under the limit.
   const exporter = new OTLPTraceExporter({
     url: process.env['OTLP_EXPORTER_URL'],
   });
 
-  const resource = resources.resourceFromAttributes({
+  const resource = resourceFromAttributes({
     'custom.resource': 'custom value',
   });
 
@@ -52,16 +59,14 @@ if (process.env['DISABLE_OPENTELEMETRY_SETUP'] !== '1') {
   ) {
     const sdk = new NodeSDK({
       spanProcessors: [
-        // In memtests, use BatchSpanProcessor to avoid false-positive memory leak detection.
-        // SimpleSpanProcessor triggers a separate async export for every span, which under high
-        // load (100 VUs) accumulates many in-flight export requests whose closures retain span
-        // Object references that outlive the calmdown phase's GC sweep.
-        // BatchSpanProcessor collects spans into batches before exporting, so far fewer
-        // in-flight requests exist at any given time and their lifecycle is well-defined.
-        // For regular e2e tests, SimpleSpanProcessor is still preferred for faster span visibility.
-        process.env['MEMTEST']
-          ? new tracing.BatchSpanProcessor(exporter)
-          : new tracing.SimpleSpanProcessor(exporter),
+        // Memtests: BatchSpanProcessor also avoids the SimpleSpanProcessor leak false-positive.
+        // Regular e2e: BatchSpanProcessor so Router roots are not dropped under auto-instr load.
+        new BatchSpanProcessor({
+          exporter,
+          // Flush quickly so Jaeger assertions do not time out.
+          scheduledDelayMillis: 50,
+          maxExportBatchSize: 512,
+        }),
       ],
       resource,
       // In memtests, disable auto-instrumentations entirely to prevent the OTLP exporter's own

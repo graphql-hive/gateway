@@ -1,5 +1,1118 @@
 # @graphql-hive/gateway
 
+## 3.2.1
+### Patch Changes
+
+
+
+- [#2845](https://github.com/graphql-hive/gateway/pull/2845) [`07f6901`](https://github.com/graphql-hive/gateway/commit/07f69016ea61897fbb6c7ceaf9503dd956998371) Thanks [@ardatan](https://github.com/ardatan)! - Update Mesh-published workspace dependencies (`@graphql-mesh/*`, `@omnigraph/*`, and Mesh-owned `@graphql-tools/*`) to the latest age-gate eligible releases, including `@graphql-tools/stitch@12.0.14`, `@graphql-tools/federation@6.0.15`, `@graphql-mesh/fusion-runtime@3.0.15`, and `@graphql-mesh/incontext-sdk-codegen@0.4.15` (stitch reentry back-edge keeps nested User.reviews; utils remains `@graphql-mesh/utils@0.108.5`).
+
+- Updated dependencies [[`07f6901`](https://github.com/graphql-hive/gateway/commit/07f69016ea61897fbb6c7ceaf9503dd956998371)]:
+  - @graphql-hive/gateway-runtime@3.1.2
+  - @graphql-hive/plugin-opentelemetry@2.0.5
+  - @graphql-mesh/plugin-prometheus@3.0.5
+
+## 3.2.0
+### Minor Changes
+
+
+
+- [#2847](https://github.com/graphql-hive/gateway/pull/2847) [`d86db33`](https://github.com/graphql-hive/gateway/commit/d86db3330249084a914bbbe8efc6cf179fc9e860) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Minor release containing the Redis Cluster IAM fixes from 3.1.2
+  
+  Includes Redis Cluster IAM authentication with ioredis 6 and recovery of Redis Cluster IAM caches from a failed first connection attempt or a failed first IAM token. No other changes are included.
+
+## 3.1.2
+### Patch Changes
+
+
+
+- [#2843](https://github.com/graphql-hive/gateway/pull/2843) [`7c65ada`](https://github.com/graphql-hive/gateway/commit/7c65ada6ffcc1d1dc765461e33c46002e24ac008) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Recover Redis Cluster IAM caches from a failed first connection attempt or a failed first IAM token
+  
+  Previously a failed first `connect()` or a failed first token was kept around and returned by every later cache call until the process restarted. Now the failure is logged, cache calls go to the client that ioredis keeps reconnecting, and the token refresh timer starts even if the first token fails.
+  
+  Closes [#2842](https://github.com/graphql-hive/gateway/issues/2842)
+
+
+- [#2843](https://github.com/graphql-hive/gateway/pull/2843) [`7c65ada`](https://github.com/graphql-hive/gateway/commit/7c65ada6ffcc1d1dc765461e33c46002e24ac008) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Fix Redis Cluster IAM authentication with ioredis 6
+  
+  Since ioredis 6 the cluster's connection pool creates node connections from its own copy of `redisOptions`, so the IAM token password getter was never seen and every node got `AUTH` with an empty password. The getter is now installed on the pool's copy too.
+  
+  Closes [#2841](https://github.com/graphql-hive/gateway/issues/2841)
+
+## 3.1.1
+### Patch Changes
+
+
+
+- [#2832](https://github.com/graphql-hive/gateway/pull/2832) [`0152308`](https://github.com/graphql-hive/gateway/commit/015230816bac11f0f227136fb0686779163294e1) Thanks [@ardatan](https://github.com/ardatan)! - Update Mesh-published workspace dependencies (`@graphql-mesh/*`, `@omnigraph/*`, and Mesh-owned `@graphql-tools/*`) to the latest age-gate eligible releases. Pin `@apollo/gateway` to `2.14.4` so the in-process federation bench keeps working under GraphQL 17.
+
+- Updated dependencies [[`2c7b7b6`](https://github.com/graphql-hive/gateway/commit/2c7b7b635b7183248522f1a8b38a1b90f7e32528), [`0152308`](https://github.com/graphql-hive/gateway/commit/015230816bac11f0f227136fb0686779163294e1)]:
+  - @graphql-hive/pubsub@3.0.1
+  - @graphql-hive/gateway-runtime@3.1.1
+  - @graphql-hive/plugin-opentelemetry@2.0.4
+  - @graphql-mesh/plugin-prometheus@3.0.4
+
+## 3.1.0
+### Minor Changes
+
+
+
+- [#2816](https://github.com/graphql-hive/gateway/pull/2816) [`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Reuse Entities From Earlier Fetches
+  
+  Use `createUnifiedGraphHandler({ entityReuse: true })` from `@graphql-hive/router-runtime` to copy eligible entity fields from earlier fetches and omit redundant subgraph requests. The option is off by default and requires a `@graphql-hive/router-query-planner` version that emits entity reuse metadata.
+  
+  When using the Hive Router runtime through the Gateway CLI, set `HIVE_ROUTER_RUNTIME_ENTITY_REUSE=1` to enable entity reuse for the CLI's router handler.
+
+
+- [#2808](https://github.com/graphql-hive/gateway/pull/2808) [`8df54d4`](https://github.com/graphql-hive/gateway/commit/8df54d4b7249b198c4e5d5fb068c69c96153cea2) Thanks [@ardatan](https://github.com/ardatan)! - Upgrade to Mesh v2 and the latest Stitching dependencies
+  
+  - Hive Gateway now runs on the new Stitching Runtime
+  - The connector directives `@connect` and `@source` automatically resolve to `@graphql-mesh/transport-connect`
+  - Subgraph mode (`serveSubgraph`) now builds the executable schema with Mesh `buildSubgraphSchema` from `@graphql-mesh/subgraph`, covering Connect directives, `@source` transforms, Federation `_entities` / `_service`, `@lookup` and pubsub
+  - The legacy `logger` wrapper has been dropped since Mesh v2 no longer needs it
+  - Federation `@fromContext` is now supported by the Stitching Runtime
+  
+  ## Migration steps for operators
+  
+  1. Raise Node to `>=22.18.0`.
+  
+  2. Replace REST transport with Connect.
+  
+     Before:
+  
+     ```ts
+     import transportRest from '@graphql-mesh/transport-rest';
+  
+     defineConfig({
+       transports: {
+         rest: transportRest,
+       },
+     });
+     ```
+  
+     After:
+  
+     ```ts
+     import transportConnect from '@graphql-mesh/transport-connect';
+  
+     defineConfig({
+       transports: {
+         connect: transportConnect,
+       },
+     });
+     ```
+  
+     In composed SDL, replace `kind: "rest"` transport entries with `kind: "connect"`.
+  
+  3. Recompose Mesh OpenAPI / REST-family subgraphs with compose-cli 2.x so SDL uses Connect `@connect` / `@source` instead of the old REST transport shapes.
+  
+  4. Move pubsub directive `@link` imports.
+  
+     Before: `https://specs.graphql-mesh.dev/core/v0.1` (or other core/v0.1 pubsub stamps)
+  
+     After: `https://specs.graphql-mesh.dev/pubsub/v0.1`
+  
+  5. Regenerate composed SDL (no `@extraSchemaDefinitionDirective` packing). `restoreExtraDirectives` remains a no-op for compatibility.
+  
+  6. Prefer `@resolveTo(subgraph:, coordinate:, args:)` with `$this` / `$batch` JSONSelection. Keep `@merge` for list/batch Type Merging; use Federation `@lookup` / `@is` / `@internal` for single-object Query entity entries when you own the SDL.
+  
+  Closes [#2812](https://github.com/graphql-hive/gateway/issues/2812)
+
+### Patch Changes
+
+
+
+- [#2823](https://github.com/graphql-hive/gateway/pull/2823) [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Upgrade the Mesh and GraphQL Tools dependencies from [Mesh release #10111](https://github.com/ardatan/graphql-mesh/pull/10111), including `@graphql-tools/executor-common@^2.1.0` and `@graphql-tools/executor-http@^4.1.0`. The gateway does not opt in to raw HTTP responses.
+- Updated dependencies [[`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f), [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8), [`8df54d4`](https://github.com/graphql-hive/gateway/commit/8df54d4b7249b198c4e5d5fb068c69c96153cea2), [`fbb314a`](https://github.com/graphql-hive/gateway/commit/fbb314a7a8de3c968241e1d2a357a153f2ef962f)]:
+  - @graphql-hive/signal@3.1.0
+  - @graphql-hive/gateway-runtime@3.1.0
+  - @graphql-hive/plugin-aws-sigv4@3.0.2
+  - @graphql-hive/plugin-opentelemetry@2.0.3
+  - @graphql-mesh/hmac-upstream-signature@3.1.1
+  - @graphql-mesh/plugin-jwt-auth@3.0.1
+  - @graphql-mesh/plugin-prometheus@3.0.3
+
+## 3.0.2
+### Patch Changes
+
+- Updated dependencies [[`dfcb38d`](https://github.com/graphql-hive/gateway/commit/dfcb38df99f13ad5d10c4d2e44a3a3f09c907bbb), [`8dfe410`](https://github.com/graphql-hive/gateway/commit/8dfe410f6afd82d3cfda077de4a4735dec33cde5), [`55a9a00`](https://github.com/graphql-hive/gateway/commit/55a9a001448cdea5ee3c0da90a5495d6e4fa8175), [`9db2abf`](https://github.com/graphql-hive/gateway/commit/9db2abf342979f1f710b3677b9d5e0bd9c3452da), [`edbbf24`](https://github.com/graphql-hive/gateway/commit/edbbf24196b0a2619d57e9e039ae4b95bbed7a1a)]:
+  - @graphql-hive/gateway-runtime@3.0.2
+  - @graphql-hive/plugin-aws-sigv4@3.0.1
+  - @graphql-hive/plugin-opentelemetry@2.0.2
+  - @graphql-mesh/plugin-prometheus@3.0.2
+
+## 3.0.1
+### Patch Changes
+
+- Updated dependencies [[`ce2bcbf`](https://github.com/graphql-hive/gateway/commit/ce2bcbfd99c9799db36d266dd3e3b7dc368d46fb)]:
+  - @graphql-mesh/hmac-upstream-signature@3.1.0
+  - @graphql-hive/gateway-runtime@3.0.1
+  - @graphql-hive/plugin-opentelemetry@2.0.1
+  - @graphql-mesh/plugin-prometheus@3.0.1
+
+## 3.0.0
+### Major Changes
+
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Enable `executionCancellation` and `upstreamCancellation` by default
+  
+  When the client disconnects or aborts the request, the gateway now stops executing the operation and aborts the in-flight upstream subgraph requests by default.
+  
+  To restore the previous behaviour, explicitly disable them:
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway';
+  
+  export const gatewayConfig = defineConfig({
+    executionCancellation: false,
+    upstreamCancellation: false,
+  });
+  ```
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop GraphQL v15 (and older) support. Only GraphQL v16 and v17 are supported now.
+  
+  Upgrade to `graphql@^16` or `graphql@^17`. Hive Gateway packages require `graphql@^16.9.0` or later.
+  
+  `@graphql-tools/stitch` no longer reads legacy `#` comment descriptions (`commentDescriptions`, removed in GraphQL v16) from type definitions; use string descriptions (`"""..."""`) instead.
+
+
+- [#2765](https://github.com/graphql-hive/gateway/pull/2765) [`84aec50`](https://github.com/graphql-hive/gateway/commit/84aec505a6623155781b91b764d39abeea301434) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop the OpenTelemetry Jaeger exporter and propagator
+  
+  The Hive Gateway package doesn't depend on `@opentelemetry/exporter-jaeger` and `@opentelemetry/propagator-jaeger`, and the Docker images and the binary don't bundle `@opentelemetry/propagator-jaeger`. OpenTelemetry JS SDK 3 removed both packages: Jaeger deprecated its Thrift protocol in favour of OTLP, and the OpenTelemetry specification deprecated the Jaeger propagator in favour of W3C Trace Context.
+  
+  ## Exporting traces to Jaeger
+  
+  Jaeger receives OTLP natively. Use the OTLP exporters, for example with the `--opentelemetry` CLI option pointing to Jaeger's OTLP HTTP endpoint:
+  
+  ```sh
+  hive-gateway supergraph --opentelemetry "http://jaeger:4318/v1/traces"
+  ```
+  
+  Or in the configuration:
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway';
+  import { openTelemetrySetup } from '@graphql-hive/gateway/opentelemetry/setup';
+  import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
+  import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
+  
+  openTelemetrySetup({
+    contextManager: new AsyncLocalStorageContextManager(),
+    traces: {
+      exporter: new OTLPTraceExporter({ url: 'http://jaeger:4318/v1/traces' }),
+    },
+  });
+  
+  export const gatewayConfig = defineConfig({
+    openTelemetry: { traces: true },
+  });
+  ```
+  
+  ## Propagating trace context
+  
+  The gateway propagates the W3C Trace Context (`traceparent`) and W3C Baggage headers by default. Services that still send or expect the `uber-trace-id` header have to switch to W3C Trace Context, otherwise their traces aren't correlated with the gateway's. The `jaeger` value of the `OTEL_PROPAGATORS` environment variable is not recognised by the OpenTelemetry Node SDK anymore, use `tracecontext` instead.
+
+
+- [#2765](https://github.com/graphql-hive/gateway/pull/2765) [`84aec50`](https://github.com/graphql-hive/gateway/commit/84aec505a6623155781b91b764d39abeea301434) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Upgrade to OpenTelemetry JS SDK 3
+  
+  The OpenTelemetry plugin and Hive Gateway use OpenTelemetry JS SDK 3: the stable packages like `@opentelemetry/core`, `@opentelemetry/resources`, `@opentelemetry/sdk-trace` and `@opentelemetry/sdk-logs` at 3.x, the experimental packages like `@opentelemetry/sdk-node` and the OTLP exporters at 0.301.x, and `@opentelemetry/api` 1.10. SDK 2.x packages can't be used together with `@opentelemetry/api` 1.10, so custom code using OpenTelemetry packages has to upgrade to SDK 3 too. The [OpenTelemetry JS 3.x migration guide](https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md) describes all changes, the ones affecting the gateway are listed below.
+  
+  ## `@opentelemetry/sdk-trace` replaces `@opentelemetry/sdk-trace-base`
+  
+  OpenTelemetry removed `@opentelemetry/sdk-trace-base` and `@opentelemetry/sdk-trace-node` in favour of `@opentelemetry/sdk-trace`. The Hive Gateway package depends on `@opentelemetry/sdk-trace` instead of `@opentelemetry/sdk-trace-base`, and the Docker images and the binary bundle it instead. Import the samplers, processors and exporters from `@opentelemetry/sdk-trace`. `BasicTracerProvider` is called `TracerProvider`, and the span processors take the exporter as an option:
+  
+  ```ts
+  import { openTelemetrySetup } from '@graphql-hive/gateway/opentelemetry/setup';
+  import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
+  import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
+  import { SimpleSpanProcessor } from '@opentelemetry/sdk-trace';
+  
+  openTelemetrySetup({
+    contextManager: new AsyncLocalStorageContextManager(),
+    traces: {
+      processors: [
+        // instead of new SimpleSpanProcessor(new OTLPTraceExporter())
+        new SimpleSpanProcessor({ exporter: new OTLPTraceExporter() }),
+      ],
+    },
+  });
+  ```
+  
+  The batching options of `openTelemetrySetup` and `hiveTracingSetup` (`BufferConfig`) are exported from `@graphql-hive/plugin-opentelemetry/setup` and `@graphql-hive/gateway/opentelemetry/setup`.
+  
+  ## Environment variables for batching and limits
+  
+  `openTelemetrySetup`, `hiveTracingSetup` and the `--opentelemetry` CLI option don't read the `OTEL_BSP_*` environment variables (`OTEL_BSP_SCHEDULE_DELAY`, `OTEL_BSP_EXPORT_TIMEOUT`, `OTEL_BSP_MAX_QUEUE_SIZE` and `OTEL_BSP_MAX_EXPORT_BATCH_SIZE`) and the attribute, span, event and link limit environment variables (like `OTEL_ATTRIBUTE_COUNT_LIMIT` or `OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT`), because the trace SDK doesn't read environment variables anymore. Configure batching with the `traces.batching` option and limits with the `traces.spanLimits` option, or set up the SDK with `NodeSDK` from `@opentelemetry/sdk-node`, which still reads the OpenTelemetry environment variables.
+  
+  ## `generalLimits` option removed
+  
+  The tracer provider of SDK 3 doesn't accept general limits. The `generalLimits` option of `openTelemetrySetup` is removed, set `attributeCountLimit` and `attributeValueLengthLimit` in `traces.spanLimits` instead.
+  
+  ```ts
+  openTelemetrySetup({
+    contextManager: new AsyncLocalStorageContextManager(),
+    traces: {
+      exporter: new OTLPTraceExporter(),
+      // instead of generalLimits: { attributeCountLimit: 64 }
+      spanLimits: { attributeCountLimit: 64 },
+    },
+  });
+  ```
+  
+  ## Logs API is part of `@opentelemetry/api`
+  
+  OpenTelemetry moved the Logs API into `@opentelemetry/api` and removed `@opentelemetry/api-logs`. The Hive Gateway package doesn't depend on `@opentelemetry/api-logs`, and the Docker images and the binary don't bundle it. Import `logs`, `SeverityNumber` and the `Logger` types from `@opentelemetry/api`, or from `@graphql-hive/gateway/opentelemetry/api` which re-exports it.
+  
+  ```ts
+  // instead of import { logs, SeverityNumber } from '@opentelemetry/api-logs';
+  import { logs, SeverityNumber } from '@opentelemetry/api';
+  ```
+  
+  ## `@opentelemetry/sdk-node` in the Docker images and the binary
+  
+  The bundled `@opentelemetry/sdk-node` exports `NodeSDK`, `startNodeSdk` and the configuration types. It has no default export and no namespace re-exports anymore (`api`, `contextBase`, `core`, `logs`, `metrics`, `node`, `resources` and `tracing`). Import from the packages directly, they're bundled too:
+  
+  ```ts
+  // instead of import { NodeSDK, resources, tracing } from '@opentelemetry/sdk-node';
+  import { resourceFromAttributes } from '@opentelemetry/resources';
+  import { NodeSDK } from '@opentelemetry/sdk-node';
+  import { BatchSpanProcessor } from '@opentelemetry/sdk-trace';
+  ```
+  
+  ## `AsyncHooksContextManager` removed
+  
+  The bundled `@opentelemetry/context-async-hooks` exports only `AsyncLocalStorageContextManager`, OpenTelemetry removed `AsyncHooksContextManager`.
+  
+  ## Deep imports
+  
+  OpenTelemetry packages declare their entry points with `exports`, so imports of files inside a package, like `@opentelemetry/core/build/src/...`, don't resolve anymore. Import from the package name instead.
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop Node.js 20 support. The minimum supported Node.js version is now 22.15.0.
+  
+  Upgrade to Node.js 22.15.0 or later.
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Remove deprecated gateway options and CLI flags:
+  
+  - Persisted documents: `allowArbitraryOperations` → use `allowArbitraryDocuments`
+  - Rate limiting: bare `rateLimiting: [...]` → `rateLimiting: { config: [...] }`
+  - Hive Console `usage.clientInfo`: object form removed; pass `(context) => ClientInfo | null`
+  - CLI: `--hive-registry-token` / `--hive-usage-target` removed; use `--hive-access-token` with `--hive-target` (or usage/trace-specific tokens)
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Do not trust the incoming `x-request-id` header by default
+  
+  The request ID is taken from the ID the server framework already assigned to the request (for example Fastify's `request.id`), otherwise a new one is generated. The incoming `x-request-id` header is ignored, so clients reaching the gateway directly cannot pick request IDs that collide with other requests in the logs.
+  
+  If the gateway is reachable only through a proxy or another gateway that sets the header itself, trust the header:
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway';
+  
+  export const gatewayConfig = defineConfig({
+    requestId: {
+      trustHeader: true,
+    },
+  });
+  ```
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Align with GraphQL Yoga 6 / GraphQL Tools majors / whatwg-node: stop using removed helpers.
+  
+  | Removed | Replacement |
+  | --- | --- |
+  | `createGraphQLError` | `new GraphQLError(...)` |
+  | `YogaLogger` / `createLogger` / `yoga.logger` | `Logger` / `yoga.log` |
+  | `crypto` from `@whatwg-node/fetch` | platform `crypto` (Node >=22.15); Gateway still exposes it on `fetchAPI` for Yoga 5 peers |
+  | `mapMaybePromise` and related utils re-exports | `@whatwg-node/promise-helpers` (`handleMaybePromise`, …) |
+  | `createDeferred` / `createDeferredPromise` | `Promise.withResolvers()` |
+  
+  See [graphql-tools#8515](https://github.com/ardatan/graphql-tools/pull/8515) and [yoga#4623](https://github.com/graphql-hive/graphql-yoga/pull/4623).
+
+### Minor Changes
+
+
+
+- [#2763](https://github.com/graphql-hive/gateway/pull/2763) [`4eb4a6c`](https://github.com/graphql-hive/gateway/commit/4eb4a6c89176a04a38ced9cd99608e6c639fd5ee) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Support GraphQL v17
+  
+  Hive Gateway and the stitching, wrapping and federation packages work with GraphQL v17 alongside v16. The `graphql` peer dependency range stays `^16 || ^17`, so projects that install the packages themselves keep the GraphQL version they already use.
+  
+  Schema stitching, schema wrapping (including `TransformEnumValues` with defaults defined in SDL), `federationToStitchingSDL` and demand control behave the same on both versions.
+  
+  ## Docker images and binary ship GraphQL v17
+  
+  The Hive Gateway Docker images and the standalone binary come with `graphql@17.1.0`. Custom code loaded by the gateway configuration, like plugins, additional resolvers, transforms and hooks, runs against GraphQL v17. Code that only uses the gateway APIs needs no changes. Code that uses GraphQL internals directly might, see the [GraphQL.js v16 to v17 upgrade guide](https://www.graphql-js.org/upgrade-guides/v16-v17/) for all changes.
+  
+  ### Variable values in resolver info
+  
+  `info.variableValues` is an object of `{ sources, coerced }` instead of a flat map of variable names to values. Read the variable values from `info.variableValues.coerced`, or use `getCoercedVariableValues` from `@graphql-tools/delegate` to support both versions.
+  
+  ```ts
+  import { getCoercedVariableValues } from '@graphql-tools/delegate';
+  
+  const variables = getCoercedVariableValues(info.variableValues);
+  ```
+  
+  ### Calling `getArgumentValues` and `getDirectiveValues`
+  
+  The `variableValues` argument of `getArgumentValues` and `getDirectiveValues` from `graphql` expects the `{ sources, coerced }` shape too. Wrap a flat map of variables with `asGetArgumentValuesVariables` from `@graphql-tools/utils`, which works with both versions.
+  
+  ```ts
+  import { asGetArgumentValuesVariables } from '@graphql-tools/utils';
+  import { getArgumentValues } from 'graphql';
+  
+  const args = getArgumentValues(
+    field,
+    fieldNode,
+    asGetArgumentValuesVariables(variables),
+  );
+  ```
+  
+  ### Empty lists in parsed documents
+  
+  Parsed documents leave out empty lists. For example, a field without arguments has `arguments` set to `undefined` instead of `[]`, and the same goes for `directives`, `variableDefinitions`, `interfaces` and `fields`. Use optional chaining or a fallback like `node.directives ?? []` when reading them.
+  
+  ### Default values defined in SDL
+  
+  Default values of arguments and input fields defined in SDL are kept as an AST node in `default.literal`, and `defaultValue` is `undefined`. Read `default` first and fall back to `defaultValue` to support both versions. When mapping a schema and changing a default, set `default` to `undefined` next to the new `defaultValue`, otherwise the literal from SDL is still used.
+  
+  ### Custom scalars
+  
+  Scalars have the `coerceOutputValue`, `coerceInputValue`, `coerceInputLiteral` and `valueToLiteral` functions next to the deprecated `serialize`, `parseValue` and `parseLiteral`. When building a scalar from another scalar's `toConfig()` and replacing its coercion, replace the new functions too, otherwise they keep coercing with the original implementation.
+  
+  ### Errors
+  
+  `GraphQLError` sets the standard `cause` property to its original error. Errors from subgraphs that the gateway relays to clients have the subgraph error as `cause`. What clients receive stays the same.
+  
+  ### Printing and introspection
+  
+  `print` formats object values with spaces, like `{ a: 1 }` instead of `{a: 1}`, and breaks long ones over several lines. The `reason` argument of `@deprecated` and the `includeDeprecated` argument of introspection fields are non-nullable. Update snapshots or string comparisons of printed documents and introspection results.
+  
+  Closes [#2750](https://github.com/graphql-hive/gateway/issues/2750)
+
+### Patch Changes
+
+
+
+- [#2777](https://github.com/graphql-hive/gateway/pull/2777) [`5144835`](https://github.com/graphql-hive/gateway/commit/51448354ac5c0a3369b051a6fc0708a2461cd212) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Deduplicate dependencies in yarn.lock of Docker image
+  
+  Closes [#2760](https://github.com/graphql-hive/gateway/issues/2760)
+- Updated dependencies [[`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`4eb4a6c`](https://github.com/graphql-hive/gateway/commit/4eb4a6c89176a04a38ced9cd99608e6c639fd5ee), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`84aec50`](https://github.com/graphql-hive/gateway/commit/84aec505a6623155781b91b764d39abeea301434), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`75d12e5`](https://github.com/graphql-hive/gateway/commit/75d12e51fc84d13991a78349ad563329fb292459), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`abde25d`](https://github.com/graphql-hive/gateway/commit/abde25d02f1cf0494210121b0aa6426513ac90e3), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`5144835`](https://github.com/graphql-hive/gateway/commit/51448354ac5c0a3369b051a6fc0708a2461cd212), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2)]:
+  - @graphql-hive/gateway-runtime@3.0.0
+  - @graphql-hive/plugin-aws-sigv4@3.0.0
+  - @graphql-mesh/hmac-upstream-signature@3.0.0
+  - @graphql-mesh/plugin-jwt-auth@3.0.0
+  - @graphql-hive/plugin-opentelemetry@2.0.0
+  - @graphql-mesh/plugin-prometheus@3.0.0
+  - @graphql-mesh/transport-http-callback@2.0.0
+  - @graphql-mesh/transport-http@2.0.0
+  - @graphql-mesh/transport-ws@3.0.0
+  - @graphql-hive/importer@3.0.0
+  - @graphql-hive/logger@2.0.0
+  - @graphql-hive/pubsub@3.0.0
+  - @graphql-hive/signal@3.0.0
+
+## 2.15.13
+### Patch Changes
+
+- Updated dependencies [[`923f786`](https://github.com/graphql-hive/gateway/commit/923f786ebe6c2c158ecab3e65ee1039240815a5d)]:
+  - @graphql-hive/plugin-aws-sigv4@2.0.80
+  - @graphql-hive/gateway-runtime@2.14.4
+  - @graphql-hive/plugin-opentelemetry@1.5.15
+  - @graphql-mesh/plugin-prometheus@2.2.15
+
+## 2.15.12
+### Patch Changes
+
+- Updated dependencies [[`5cb2482`](https://github.com/graphql-hive/gateway/commit/5cb2482881397af69c81111f04797ff8adbc12c8)]:
+  - @graphql-hive/gateway-runtime@2.14.3
+  - @graphql-mesh/transport-http-callback@1.1.4
+  - @graphql-hive/plugin-aws-sigv4@2.0.79
+  - @graphql-hive/plugin-opentelemetry@1.5.14
+  - @graphql-mesh/plugin-prometheus@2.2.14
+
+## 2.15.11
+### Patch Changes
+
+- Updated dependencies [[`ad89e84`](https://github.com/graphql-hive/gateway/commit/ad89e8443b1839e79fa6c34a0347a2f3c67d3ec2)]:
+  - @graphql-hive/gateway-runtime@2.14.2
+  - @graphql-hive/plugin-aws-sigv4@2.0.78
+  - @graphql-hive/plugin-opentelemetry@1.5.13
+  - @graphql-mesh/plugin-prometheus@2.2.13
+
+## 2.15.10
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/plugin-aws-sigv4@2.0.77
+  - @graphql-hive/gateway-runtime@2.14.1
+  - @graphql-hive/plugin-opentelemetry@1.5.12
+  - @graphql-mesh/plugin-prometheus@2.2.12
+
+## 2.15.9
+### Patch Changes
+
+- Updated dependencies [[`c3d7794`](https://github.com/graphql-hive/gateway/commit/c3d77944aea67b53a18cd3688dc3a5dd6aae75be), [`c3d7794`](https://github.com/graphql-hive/gateway/commit/c3d77944aea67b53a18cd3688dc3a5dd6aae75be), [`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f), [`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f)]:
+  - @graphql-hive/gateway-runtime@2.14.0
+  - @graphql-hive/logger@1.2.0
+  - @graphql-hive/plugin-aws-sigv4@2.0.76
+  - @graphql-hive/plugin-opentelemetry@1.5.11
+  - @graphql-mesh/plugin-prometheus@2.2.11
+  - @graphql-mesh/transport-ws@2.1.3
+  - @graphql-mesh/transport-http@1.2.7
+  - @graphql-mesh/transport-http-callback@1.1.3
+
+## 2.15.8
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.13.5
+  - @graphql-mesh/transport-http@1.2.6
+  - @graphql-hive/plugin-aws-sigv4@2.0.75
+  - @graphql-hive/plugin-opentelemetry@1.5.10
+  - @graphql-mesh/plugin-prometheus@2.2.10
+
+## 2.15.7
+### Patch Changes
+
+
+
+- [`e288224`](https://github.com/graphql-hive/gateway/commit/e28822460e2189e3b1e112bf2ad9072d68c01f90) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-tools/utils@^12.1.0` ↗︎](https://www.npmjs.com/package/@graphql-tools/utils/v/12.1.0) (from `^12.0.1`, in `dependencies`)
+- Updated dependencies [[`e288224`](https://github.com/graphql-hive/gateway/commit/e28822460e2189e3b1e112bf2ad9072d68c01f90)]:
+  - @graphql-mesh/hmac-upstream-signature@2.1.2
+  - @graphql-hive/plugin-opentelemetry@1.5.9
+  - @graphql-mesh/plugin-prometheus@2.2.9
+  - @graphql-hive/gateway-runtime@2.13.4
+  - @graphql-mesh/transport-http-callback@1.1.2
+  - @graphql-mesh/transport-http@1.2.5
+  - @graphql-mesh/transport-ws@2.1.2
+  - @graphql-hive/plugin-aws-sigv4@2.0.74
+
+## 2.15.6
+### Patch Changes
+
+- Updated dependencies [[`cc5870d`](https://github.com/graphql-hive/gateway/commit/cc5870de856effe1e277b79ee2cd87bd046179a2)]:
+  - @graphql-mesh/transport-http@1.2.4
+  - @graphql-hive/plugin-aws-sigv4@2.0.73
+  - @graphql-hive/gateway-runtime@2.13.3
+  - @graphql-hive/plugin-opentelemetry@1.5.8
+  - @graphql-mesh/plugin-prometheus@2.2.8
+
+## 2.15.5
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.13.2
+  - @graphql-mesh/transport-http@1.2.3
+  - @graphql-hive/plugin-aws-sigv4@2.0.72
+  - @graphql-hive/plugin-opentelemetry@1.5.7
+  - @graphql-mesh/plugin-prometheus@2.2.7
+
+## 2.15.4
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.13.1
+  - @graphql-hive/plugin-aws-sigv4@2.0.71
+  - @graphql-hive/plugin-opentelemetry@1.5.6
+  - @graphql-mesh/plugin-prometheus@2.2.6
+
+## 2.15.3
+### Patch Changes
+
+- Updated dependencies [[`127576a`](https://github.com/graphql-hive/gateway/commit/127576a9e823cd2425c69432166a175464882b7f), [`680eb53`](https://github.com/graphql-hive/gateway/commit/680eb53b8d9ef9b45503c819780ff1d592773e35), [`62175b8`](https://github.com/graphql-hive/gateway/commit/62175b81b04237825372370de04dbdc11c239a01), [`befdb8e`](https://github.com/graphql-hive/gateway/commit/befdb8e3e352650c9f6c4e5fbeadfcf3615ee6ae), [`127576a`](https://github.com/graphql-hive/gateway/commit/127576a9e823cd2425c69432166a175464882b7f)]:
+  - @graphql-hive/gateway-runtime@2.13.0
+  - @graphql-hive/signal@2.1.0
+  - @graphql-mesh/hmac-upstream-signature@2.1.1
+  - @graphql-hive/plugin-aws-sigv4@2.0.70
+  - @graphql-mesh/transport-http@1.2.2
+  - @graphql-hive/plugin-opentelemetry@1.5.5
+  - @graphql-mesh/plugin-prometheus@2.2.5
+  - @graphql-mesh/transport-http-callback@1.1.1
+  - @graphql-mesh/transport-ws@2.1.1
+
+## 2.15.2
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.12.2
+  - @graphql-hive/plugin-aws-sigv4@2.0.69
+  - @graphql-hive/plugin-opentelemetry@1.5.4
+  - @graphql-mesh/plugin-prometheus@2.2.4
+
+## 2.15.1
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.12.1
+  - @graphql-hive/plugin-aws-sigv4@2.0.68
+  - @graphql-hive/plugin-opentelemetry@1.5.3
+  - @graphql-mesh/plugin-prometheus@2.2.3
+
+## 2.15.0
+### Minor Changes
+
+
+
+- [#2614](https://github.com/graphql-hive/gateway/pull/2614) [`f549a09`](https://github.com/graphql-hive/gateway/commit/f549a099824d1eb37a7a77f321db766e16b2f0fd) Thanks [@jdolle](https://github.com/jdolle)! - Add a `dev` supergraph source that lets the gateway compose a supergraph directly from
+  local/introspected subgraphs (optionally via remote Hive registry composition) without running a
+  separate `hive dev` process.
+  
+  Configure it via `supergraph: { type: 'dev', services: [...] }` in the config file. Each service
+  has a `name`, the `url` the gateway routes to, and an optional `source`: `federation` (default,
+  via the `_service { sdl }` field), `graphql` (standard introspection) or `file` (an SDL file given
+  in `schema`, Node.js only). The services are re-resolved on every polling interval and the
+  supergraph is recomposed only when a schema changed; composition is guarded by the optional
+  `circuitBreaker` option.
+  
+  Remote composition takes `remote`, `registry`, `token` and `target` (`{ byId }` or
+  `{ bySelector: { organizationSlug, projectSlug, targetSlug } }`). On the `supergraph` command the
+  target and token are inherited from the global `--hive-target` (`HIVE_TARGET`, slug path or
+  target UUID) and `--hive-access-token` (`HIVE_ACCESS_TOKEN`) options, so a target and token
+  already configured for usage reporting or tracing are reused; `--dev-remote` (`DEV_REMOTE`) and
+  `--dev-registry` (`DEV_REGISTRY`) are the dev-specific CLI/env overrides. `DEV_REMOTE` accepts
+  truthy/falsy values: `1`, `true`, `yes` or `on` enable remote composition, while `0`, `false`,
+  `off` or an empty value disable it and override `remote: true` from the config file. `registry`
+  defaults to `https://app.graphql-hive.com/graphql` (Hive Cloud) and only needs to be set for
+  self-hosted Hive.
+  The services themselves can also be defined entirely from the CLI using `--dev-service <name>=<url>`
+  (repeated once per service), with `--dev-service-source <name>=federation|graphql|file` and
+  `--dev-service-schema <name>=<path>` as optional per-service overlays keyed by the same service
+  name; when used, these take precedence over any `services` configured in the config file.
+
+### Patch Changes
+
+
+
+- [#2553](https://github.com/graphql-hive/gateway/pull/2553) [`c0e1c7d`](https://github.com/graphql-hive/gateway/commit/c0e1c7dff4432eb0483de0d89d10ba506ecaa819) Thanks [@m-sanders](https://github.com/m-sanders)! - Close WebSocket clients with `1001 Going away` on shutdown
+  
+  `useServer()`'s disposable was discarded and the deferred cleanup called `wsServer.close()` instead. `ws` does not close any clients from `close()` when it was constructed with `options.server`; it drops its listeners and waits for `clients.size` to reach zero. Nothing ever told the clients to go away, so the only thing ending a subscription was `server.closeAllConnections()` in the HTTP server's disposer, which destroys the sockets and surfaces to clients as a network error (`1006`) instead of a normal close.
+  
+  The disposable is now used, and the WebSocket drain shares a disposer with the HTTP shutdown so it completes before the HTTP close is awaited. That ordering matters: `server.close()` does not call back while a socket is still upgraded, and `closeAllConnections()` cannot cut it short because it does not reach upgraded sockets either, so a live subscription would otherwise hold the shutdown open indefinitely.
+  
+  `gracefulShutdownTimeout` now also bounds the closing handshake. A client that never answers is terminated once the window expires, rather than keeping `ws` waiting for its 30 second `closeTimeout`. With no drain window configured a one second floor applies, so the close frames still have time to flush.
+- Updated dependencies [[`f549a09`](https://github.com/graphql-hive/gateway/commit/f549a099824d1eb37a7a77f321db766e16b2f0fd), [`f549a09`](https://github.com/graphql-hive/gateway/commit/f549a099824d1eb37a7a77f321db766e16b2f0fd)]:
+  - @graphql-hive/gateway-runtime@2.12.0
+  - @graphql-hive/plugin-opentelemetry@1.5.2
+  - @graphql-mesh/plugin-prometheus@2.2.2
+
+## 2.14.2
+### Patch Changes
+
+- Updated dependencies [[`fd2a194`](https://github.com/graphql-hive/gateway/commit/fd2a194f309c6e7e2b52cd82c0e3aee28e1d79e4)]:
+  - @graphql-hive/plugin-aws-sigv4@2.0.67
+
+## 2.14.1
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.11.1
+  - @graphql-mesh/transport-http@1.2.1
+  - @graphql-hive/plugin-aws-sigv4@2.0.66
+  - @graphql-hive/plugin-opentelemetry@1.5.1
+  - @graphql-mesh/plugin-prometheus@2.2.1
+
+## 2.14.0
+### Minor Changes
+
+
+
+- [#2604](https://github.com/graphql-hive/gateway/pull/2604) [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Support GraphQL 16 with @graphql-tools/utils v12
+  
+  Preserves GraphQL 16 compatibility while upgrading to `@graphql-tools/utils` v12, `@graphql-tools/executor` v2, and the compatible `@graphql-tools/schema` and `@graphql-tools/merge` releases. Consumers now receive consistent resolver and execution request types without conflicts between different GraphQL Tools versions.
+  
+  Stitched and delegated operations handle the new executor variable result shape correctly, including variables used by directives. Resolver execution also supports the executor's cancellation and asynchronous work helpers while remaining compatible with the GraphQL 16 `GraphQLResolveInfo` API.
+
+### Patch Changes
+
+
+
+- [#2604](https://github.com/graphql-hive/gateway/pull/2604) [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-tools/utils@^12.0.1` ↗︎](https://www.npmjs.com/package/@graphql-tools/utils/v/12.0.1) (from `^11.0.0`, in `dependencies`)
+- Updated dependencies [[`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830)]:
+  - @graphql-hive/gateway-runtime@2.11.0
+  - @graphql-hive/plugin-opentelemetry@1.5.0
+  - @graphql-mesh/hmac-upstream-signature@2.1.0
+  - @graphql-mesh/plugin-prometheus@2.2.0
+  - @graphql-mesh/transport-http@1.2.0
+  - @graphql-mesh/transport-http-callback@1.1.0
+  - @graphql-mesh/transport-ws@2.1.0
+  - @graphql-hive/plugin-aws-sigv4@2.0.65
+
+## 2.13.2
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.10.11
+  - @graphql-hive/plugin-aws-sigv4@2.0.64
+  - @graphql-hive/plugin-opentelemetry@1.4.47
+  - @graphql-mesh/plugin-prometheus@2.1.63
+
+## 2.13.1
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/plugin-aws-sigv4@2.0.63
+  - @graphql-hive/gateway-runtime@2.10.10
+  - @graphql-hive/plugin-opentelemetry@1.4.46
+  - @graphql-mesh/plugin-prometheus@2.1.62
+
+## 2.13.0
+### Minor Changes
+
+
+
+- [#2543](https://github.com/graphql-hive/gateway/pull/2543) [`f8ad168`](https://github.com/graphql-hive/gateway/commit/f8ad168710bc228758cbeb483281f2e21cb3d709) Thanks [@dotansimha](https://github.com/dotansimha)! - Add a `keyPrefix` cache option, supported by all built-in cache backends (`redis`,
+  `cfw-kv`, `upstash-redis`, `localforage`).
+  
+  When set, every key used for `get`/`set`/`delete` operations is namespaced with this prefix, regardless of the configured backend. Useful for
+  sharing a single cache instance (e.g. Redis) across multiple gateways or environments.
+  
+  ```ts
+  export const gatewayConfig = defineConfig({
+    cache: {
+      type: 'redis',
+      host: 'localhost',
+      port: 6379,
+      keyPrefix: 'my-gateway:',
+    },
+  });
+  ```
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.10.9
+  - @graphql-hive/plugin-aws-sigv4@2.0.62
+  - @graphql-hive/plugin-opentelemetry@1.4.45
+  - @graphql-mesh/plugin-prometheus@2.1.61
+
+## 2.12.0
+### Minor Changes
+
+
+
+- [#2548](https://github.com/graphql-hive/gateway/pull/2548) [`98403d3`](https://github.com/graphql-hive/gateway/commit/98403d3cb90fa9e49f84178d2bce73477242d314) Thanks [@studioego](https://github.com/studioego)! - Support the `HOST` environment variable for the `--host` CLI option
+  
+  The `--host` option can now be configured through the `HOST` environment variable, matching the existing behaviour of `--port` / `PORT` and the other global CLI options.
+  
+  ```sh
+  HOST=127.0.0.1 PORT=4000 hive-gateway supergraph
+  ```
+
+### Patch Changes
+
+
+
+- [#2537](https://github.com/graphql-hive/gateway/pull/2537) [`e5fa81f`](https://github.com/graphql-hive/gateway/commit/e5fa81f6e1fab2c9b296ae35903ac780abfc1470) Thanks [@jdolle](https://github.com/jdolle)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-hive/render-laboratory@^0.1.16` ↗︎](https://www.npmjs.com/package/@graphql-hive/render-laboratory/v/0.1.16) (from `^0.1.14`, in `dependencies`)
+
+
+- [#2549](https://github.com/graphql-hive/gateway/pull/2549) [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2) Thanks [@dotansimha](https://github.com/dotansimha)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-hive/render-laboratory@^0.1.16` ↗︎](https://www.npmjs.com/package/@graphql-hive/render-laboratory/v/0.1.16) (from `^0.1.14`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/cache-cfw-kv@^0.108.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/cache-cfw-kv/v/0.108.1) (from `^0.105.35`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/cache-localforage@^0.108.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/cache-localforage/v/0.108.1) (from `^0.105.36`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/cache-redis@^0.108.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/cache-redis/v/0.108.1) (from `^0.106.0`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/cache-upstash-redis@^0.4.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/cache-upstash-redis/v/0.4.1) (from `^0.1.31`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/cross-helpers@^0.4.16` ↗︎](https://www.npmjs.com/package/@graphql-mesh/cross-helpers/v/0.4.16) (from `^0.4.13`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/hmac-upstream-signature@^2.0.14` ↗︎](https://www.npmjs.com/package/@graphql-mesh/hmac-upstream-signature/v/2.0.14) (from `workspace:^`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/plugin-http-cache@^0.108.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/plugin-http-cache/v/0.108.1) (from `^0.105.37`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/plugin-jit@^0.5.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/plugin-jit/v/0.5.1) (from `^0.2.35`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/plugin-snapshot@^0.107.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/plugin-snapshot/v/0.107.1) (from `^0.104.36`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/string-interpolation@^0.5.18` ↗︎](https://www.npmjs.com/package/@graphql-mesh/string-interpolation/v/0.5.18) (from `^0.5.17`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/types@^0.107.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/types/v/0.107.1) (from `^0.105.0`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/utils@^0.107.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/utils/v/0.107.1) (from `^0.104.38`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/api-logs@^0.221.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/api-logs/v/0.221.0) (from `^0.219.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/context-async-hooks@^2.10.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/context-async-hooks/v/2.10.0) (from `^2.8.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/context-zone@^2.10.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/context-zone/v/2.10.0) (from `^2.8.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/core@^2.10.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/core/v/2.10.0) (from `^2.8.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/exporter-jaeger@^2.10.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/exporter-jaeger/v/2.10.0) (from `^2.8.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/exporter-zipkin@^2.10.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/exporter-zipkin/v/2.10.0) (from `^2.8.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/propagator-b3@^2.10.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/propagator-b3/v/2.10.0) (from `^2.8.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/propagator-jaeger@^2.10.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/propagator-jaeger/v/2.10.0) (from `^2.8.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sampler-jaeger-remote@^0.221.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sampler-jaeger-remote/v/0.221.0) (from `^0.219.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sdk-logs@^0.221.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sdk-logs/v/0.221.0) (from `^0.219.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sdk-metrics@^2.10.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sdk-metrics/v/2.10.0) (from `^2.8.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sdk-trace-base@^2.10.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sdk-trace-base/v/2.10.0) (from `^2.8.0`, in `dependencies`)
+
+
+- [#2537](https://github.com/graphql-hive/gateway/pull/2537) [`e5fa81f`](https://github.com/graphql-hive/gateway/commit/e5fa81f6e1fab2c9b296ae35903ac780abfc1470) Thanks [@jdolle](https://github.com/jdolle)! - Upgrade hive laboratory to support defaultCollections argument
+
+- Updated dependencies [[`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2)]:
+  - @graphql-hive/gateway-runtime@2.10.8
+  - @graphql-hive/plugin-opentelemetry@1.4.44
+  - @graphql-mesh/hmac-upstream-signature@2.0.15
+  - @graphql-mesh/plugin-jwt-auth@2.0.14
+  - @graphql-mesh/plugin-prometheus@2.1.60
+  - @graphql-mesh/transport-http@1.1.5
+  - @graphql-mesh/transport-http-callback@1.0.25
+  - @graphql-mesh/transport-ws@2.0.25
+  - @graphql-hive/plugin-aws-sigv4@2.0.61
+
+## 2.11.2
+### Patch Changes
+
+
+
+- [#2528](https://github.com/graphql-hive/gateway/pull/2528) [`60111ef`](https://github.com/graphql-hive/gateway/commit/60111ef99f36a6285ba4feb5d31077838d1c1dbe) Thanks [@jonathanawesome](https://github.com/jonathanawesome)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-hive/render-laboratory@^0.1.14` ↗︎](https://www.npmjs.com/package/@graphql-hive/render-laboratory/v/0.1.14) (from `^0.1.10`, in `dependencies`)
+
+
+- [#2528](https://github.com/graphql-hive/gateway/pull/2528) [`60111ef`](https://github.com/graphql-hive/gateway/commit/60111ef99f36a6285ba4feb5d31077838d1c1dbe) Thanks [@jonathanawesome](https://github.com/jonathanawesome)! - Update Hive Laboratory to the latest version.
+  
+  **Added**
+  
+  - Copy as cURL in the operation toolbar.
+  - A reload-schema button in the builder, which introspects over the network even when the
+    gateway supplied the schema.
+  - An `introspection.pollSchema` setting to turn off the 5 second introspection poll and
+    refresh the schema only on demand.
+  - The Query Plan tab is now always shown, with an empty state explaining that plans appear
+    when the gateway returns `extensions.queryPlan`.
+  
+  **Fixed**
+  
+  - The builder no longer collapses expanded fields while introspection is polling, and
+    toggles no longer reset the view.
+  - Editor hovers, tooltips, and Monaco's folding icons now render correctly.
+  - Response size is shown in real units instead of always reading `0KB`.
+  
+  **Removed**
+  
+  - The request `retry` setting has been removed from the Laboratory. The underlying HTTP
+    executor retried on any GraphQL `errors` response while dropping request headers, so
+    retries went out unauthenticated. Existing persisted `retry` values are ignored
+    automatically. If you set `graphiql: { retry: … }` in your gateway config, it no longer
+    has any effect.
+
+## 2.11.1
+### Patch Changes
+
+- Updated dependencies [[`90c41c8`](https://github.com/graphql-hive/gateway/commit/90c41c8cc3c65af3184d9dc1f1a194edba141a79)]:
+  - @graphql-hive/plugin-opentelemetry@1.4.43
+  - @graphql-hive/gateway-runtime@2.10.7
+  - @graphql-mesh/plugin-prometheus@2.1.59
+
+## 2.11.0
+### Minor Changes
+
+
+
+- [#2328](https://github.com/graphql-hive/gateway/pull/2328) [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c) Thanks [@enisdenjo](https://github.com/enisdenjo)! - AWS IAM authentication for Redis cache
+  
+  IAM auth for ElastiCache/MemoryDB works by generating a short-lived SigV4 presigned URL (valid up to 15 minutes) and using it as the Redis AUTH password. The token is signed against the `elasticache` (or `memorydb`) service using the ambient AWS credentials resolved via the standard credential chain (env vars, `~/.aws/credentials`, EC2 instance role, ECS task role, etc.).
+  
+  The `@smithy/signature-v4` and `@aws-sdk/credential-providers` packages are dynamically imported
+  only when `iamAuth` is configured, so gateways not using IAM auth pay zero cost.
+  
+  ## Usage
+  
+  Install the optional peer dependencies:
+  
+  ```sh
+  yarn add @aws-crypto/sha256-js @aws-sdk/credential-providers @aws-sdk/util-format-url @smithy/protocol-http @smithy/signature-v4
+  ```
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway';
+  
+  export const gatewayConfig = defineConfig({
+    cache: {
+      type: 'redis',
+      host: 'my-cluster.abc123.0001.use1.cache.amazonaws.com',
+      port: '6379',
+      username: 'iam-user-01',
+      tls: true,
+      iamAuth: {
+        // AWS region where the cluster is deployed
+        region: 'us-east-1',
+        // cluster name used as the host in the SigV4 presigned URL
+        clusterName: 'my-cluster',
+        // IAM-enabled Redis username - must match the ElastiCache/MemoryDB user id exactly
+        userId: 'iam-user-01',
+        // AWS service to sign for - 'elasticache' (default) or 'memorydb'
+        serviceName: 'elasticache',
+        // token expiry in seconds - maximum 900 (15 minutes), defaults to 900
+        tokenExpirySeconds: 900,
+      },
+    },
+  });
+  ```
+  
+  https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/auth-iam.html
+
+### Patch Changes
+
+
+
+- [#2328](https://github.com/graphql-hive/gateway/pull/2328) [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-mesh/cache-redis@^0.106.0` ↗︎](https://www.npmjs.com/package/@graphql-mesh/cache-redis/v/0.106.0) (from `^0.105.22`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/types@^0.105.0` ↗︎](https://www.npmjs.com/package/@graphql-mesh/types/v/0.105.0) (from `^0.104.28`, in `dependencies`)
+- Updated dependencies [[`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c)]:
+  - @graphql-hive/gateway-runtime@2.10.6
+  - @graphql-hive/plugin-opentelemetry@1.4.42
+  - @graphql-mesh/hmac-upstream-signature@2.0.14
+  - @graphql-mesh/plugin-jwt-auth@2.0.13
+  - @graphql-mesh/plugin-prometheus@2.1.58
+  - @graphql-mesh/transport-http@1.1.4
+  - @graphql-mesh/transport-http-callback@1.0.24
+  - @graphql-mesh/transport-ws@2.0.24
+  - @graphql-hive/plugin-aws-sigv4@2.0.60
+
+## 2.10.10
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.10.5
+  - @graphql-hive/plugin-aws-sigv4@2.0.59
+  - @graphql-hive/plugin-opentelemetry@1.4.41
+  - @graphql-mesh/plugin-prometheus@2.1.57
+
+## 2.10.9
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.10.4
+  - @graphql-hive/plugin-aws-sigv4@2.0.58
+  - @graphql-hive/plugin-opentelemetry@1.4.40
+  - @graphql-mesh/plugin-prometheus@2.1.56
+
+## 2.10.8
+### Patch Changes
+
+- Updated dependencies [[`96a19f2`](https://github.com/graphql-hive/gateway/commit/96a19f2dc63be7ff1c9a1c6d2d239d153b82153b)]:
+  - @graphql-hive/pubsub@2.2.1
+  - @graphql-hive/gateway-runtime@2.10.3
+  - @graphql-hive/plugin-aws-sigv4@2.0.57
+  - @graphql-hive/plugin-opentelemetry@1.4.39
+  - @graphql-mesh/plugin-prometheus@2.1.55
+  - @graphql-mesh/transport-http@1.1.3
+  - @graphql-mesh/transport-http-callback@1.0.23
+  - @graphql-mesh/transport-ws@2.0.23
+
+## 2.10.7
+### Patch Changes
+
+
+
+- [#2473](https://github.com/graphql-hive/gateway/pull/2473) [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-mesh/utils@^0.104.38` ↗︎](https://www.npmjs.com/package/@graphql-mesh/utils/v/0.104.38) (from `^0.104.36`, in `dependencies`)
+- Updated dependencies [[`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc)]:
+  - @graphql-hive/gateway-runtime@2.10.2
+  - @graphql-hive/plugin-opentelemetry@1.4.38
+  - @graphql-hive/pubsub@2.2.0
+  - @graphql-mesh/hmac-upstream-signature@2.0.13
+  - @graphql-mesh/plugin-jwt-auth@2.0.12
+  - @graphql-mesh/plugin-prometheus@2.1.54
+  - @graphql-mesh/transport-http@1.1.2
+  - @graphql-mesh/transport-http-callback@1.0.22
+  - @graphql-mesh/transport-ws@2.0.22
+  - @graphql-hive/plugin-aws-sigv4@2.0.56
+
+## 2.10.6
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.10.1
+  - @graphql-hive/plugin-aws-sigv4@2.0.55
+  - @graphql-hive/plugin-opentelemetry@1.4.37
+  - @graphql-mesh/plugin-prometheus@2.1.53
+
+## 2.10.5
+### Patch Changes
+
+- Updated dependencies [[`65ecf28`](https://github.com/graphql-hive/gateway/commit/65ecf2829c379e1d3758b6ee61e83728ba9dd99f)]:
+  - @graphql-hive/gateway-runtime@2.10.0
+  - @graphql-hive/plugin-aws-sigv4@2.0.54
+  - @graphql-hive/plugin-opentelemetry@1.4.36
+  - @graphql-mesh/plugin-prometheus@2.1.52
+
+## 2.10.4
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway-runtime@2.9.10
+  - @graphql-hive/plugin-aws-sigv4@2.0.53
+  - @graphql-hive/plugin-opentelemetry@1.4.35
+  - @graphql-mesh/plugin-prometheus@2.1.51
+
+## 2.10.3
+### Patch Changes
+
+
+
+- [#2457](https://github.com/graphql-hive/gateway/pull/2457) [`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@opentelemetry/api@^1.9.1` ↗︎](https://www.npmjs.com/package/@opentelemetry/api/v/1.9.1) (from `^1.9.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/context-async-hooks@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/context-async-hooks/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/context-zone@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/context-zone/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/core@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/core/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/exporter-jaeger@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/exporter-jaeger/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/exporter-zipkin@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/exporter-zipkin/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/propagator-b3@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/propagator-b3/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/propagator-jaeger@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/propagator-jaeger/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sdk-metrics@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sdk-metrics/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sdk-trace-base@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sdk-trace-base/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+- Updated dependencies [[`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6), [`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6), [`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6), [`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6)]:
+  - @graphql-hive/gateway-runtime@2.9.9
+  - @graphql-hive/plugin-opentelemetry@1.4.34
+  - @graphql-hive/logger@1.1.1
+  - @graphql-hive/plugin-aws-sigv4@2.0.52
+  - @graphql-mesh/plugin-prometheus@2.1.50
+  - @graphql-mesh/transport-http@1.1.1
+  - @graphql-mesh/transport-http-callback@1.0.21
+  - @graphql-mesh/transport-ws@2.0.21
+
+## 2.10.2
+### Patch Changes
+
+
+
+- [#2460](https://github.com/graphql-hive/gateway/pull/2460) [`71ac628`](https://github.com/graphql-hive/gateway/commit/71ac628faedacbe1f3254d7085af02929d04e3f0) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@opentelemetry/api@^1.9.1` ↗︎](https://www.npmjs.com/package/@opentelemetry/api/v/1.9.1) (from `^1.9.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/context-async-hooks@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/context-async-hooks/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/context-zone@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/context-zone/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/core@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/core/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/exporter-jaeger@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/exporter-jaeger/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/exporter-zipkin@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/exporter-zipkin/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/propagator-b3@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/propagator-b3/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/propagator-jaeger@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/propagator-jaeger/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sdk-metrics@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sdk-metrics/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sdk-trace-base@^2.8.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sdk-trace-base/v/2.8.0) (from `^2.2.0`, in `dependencies`)
+- Updated dependencies [[`71ac628`](https://github.com/graphql-hive/gateway/commit/71ac628faedacbe1f3254d7085af02929d04e3f0)]:
+  - @graphql-hive/plugin-opentelemetry@1.4.33
+  - @graphql-hive/gateway-runtime@2.9.8
+  - @graphql-hive/plugin-aws-sigv4@2.0.51
+  - @graphql-mesh/plugin-prometheus@2.1.49
+
+## 2.10.1
+### Patch Changes
+
+
+
+- [#2450](https://github.com/graphql-hive/gateway/pull/2450) [`736a7dd`](https://github.com/graphql-hive/gateway/commit/736a7ddfd8f9d1a5a57f009d6dbc062b2686d38a) Thanks [@jdolle](https://github.com/jdolle)! - Updates @graphql-hive/render-laboratory to fix "Unexpected invariant triggered" error in the schema explorer when introspecting servers running graphql-js 16.14+. graphql-js 16.14.0 added `DIRECTIVE_DEFINITION` to the `@deprecated` directive's introspection locations
+
+## 2.10.0
+### Minor Changes
+
+
+
+- [#2433](https://github.com/graphql-hive/gateway/pull/2433) [`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Rate limiting now supports per-field identity via `identifier` template strings and per-field `identifyFn` with argument access
+  
+  ### `identifier` template string
+  
+  Use `{args.argName}` or `{context.propName}` dot-path interpolation to build the rate limit key inline, without writing a function:
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway';
+  
+  export const gatewayConfig = defineConfig({
+    rateLimiting: [
+      {
+        type: 'Query',
+        field: 'getProduct',
+        max: 10,
+        ttl: 60000,
+        identifier: '{args.id}',
+      },
+      {
+        type: 'Query',
+        field: 'search',
+        max: 30,
+        ttl: 60000,
+        identifier: '{context.ip}',
+      },
+    ],
+  });
+  ```
+  
+  ### Per-field `identifyFn` with argument values
+  
+  Override the identity function for a single field and receive the resolved argument values as a second parameter, useful for rate limiting unauthenticated requests by argument value:
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway';
+  
+  export const gatewayConfig = defineConfig({
+    rateLimiting: [
+      {
+        type: 'Query',
+        field: 'getProduct', // getProduct(id: ID!): Product!
+        max: 10,
+        ttl: 60000,
+        identifyFn: (ctx, args) => String(args.id),
+      },
+    ],
+  });
+  ```
+
+### Patch Changes
+
+
+
+- [#2433](https://github.com/graphql-hive/gateway/pull/2433) [`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Added dependency [`@envelop/rate-limiter@^10.1.0` ↗︎](https://www.npmjs.com/package/@envelop/rate-limiter/v/10.1.0) (to `dependencies`)
+  - Added dependency [`@graphql-mesh/string-interpolation@^0.5.17` ↗︎](https://www.npmjs.com/package/@graphql-mesh/string-interpolation/v/0.5.17) (to `dependencies`)
+  - Added dependency [`@whatwg-node/promise-helpers@^1.3.2` ↗︎](https://www.npmjs.com/package/@whatwg-node/promise-helpers/v/1.3.2) (to `dependencies`)
+  - Removed dependency [`@graphql-mesh/plugin-rate-limit@^0.106.14` ↗︎](https://www.npmjs.com/package/@graphql-mesh/plugin-rate-limit/v/0.106.14) (from `dependencies`)
+
+
+- [#2442](https://github.com/graphql-hive/gateway/pull/2442) [`bff3ce4`](https://github.com/graphql-hive/gateway/commit/bff3ce44180bbc232dae0387e705f196a0838875) Thanks [@dependabot](https://github.com/apps/dependabot)! - dependencies updates:
+  
+  - Updated dependency [`@opentelemetry/api-logs@^0.219.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/api-logs/v/0.219.0) (from `^0.218.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sampler-jaeger-remote@^0.219.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sampler-jaeger-remote/v/0.219.0) (from `^0.218.0`, in `dependencies`)
+  - Updated dependency [`@opentelemetry/sdk-logs@^0.219.0` ↗︎](https://www.npmjs.com/package/@opentelemetry/sdk-logs/v/0.219.0) (from `^0.218.0`, in `dependencies`)
+
+
+- [#2433](https://github.com/graphql-hive/gateway/pull/2433) [`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53) Thanks [@enisdenjo](https://github.com/enisdenjo)! - `host` header was removed from the fallback chain of default rate limiting identifier as it identifies the server, not the caller
+
+
+
+- [#2433](https://github.com/graphql-hive/gateway/pull/2433) [`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Add type definitions for Redis Cluster configuration
+
+
+
+- [#2433](https://github.com/graphql-hive/gateway/pull/2433) [`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Rate limiter default identity now checks WHATWG `Request` for `authorization` and `x-forwarded-for`, ensuring correct caller identification in GraphQL Yoga, Cloudflare Workers, Bun, and other non-Node environments
+
+- Updated dependencies [[`bff3ce4`](https://github.com/graphql-hive/gateway/commit/bff3ce44180bbc232dae0387e705f196a0838875)]:
+  - @graphql-hive/plugin-opentelemetry@1.4.32
+
+## 2.9.0
+### Minor Changes
+
+
+
+- [#2425](https://github.com/graphql-hive/gateway/pull/2425) [`43bc433`](https://github.com/graphql-hive/gateway/commit/43bc433e9752cefad9f8b8646610ce71b9751ecf) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Graceful HTTP shutdown with configurable drain timeout
+  
+  Add `gracefulShutdownTimeout` to the config and default it to `0` (immediate/forceful shutdown). On SIGTERM/SIGINT the server stops accepting new connections and idles out keep-alive connections, letting active requests finish naturally. After the timeout expires, all remaining connections are force-closed.
+  
+  Set to `0` to restore the previous behaviour of immediately closing all connections.
+  
+  ```ts
+  // gateway.config.ts
+  
+  import { defineConfig } from '@graphql-hive/gateway';
+  
+  export const gatewayConfig = defineConfig({
+    gracefulShutdownTimeout: 10_000, // 10 seconds, default is 0 (immediate shutdown)
+  });
+  ```
+
 ## 2.8.5
 ### Patch Changes
 

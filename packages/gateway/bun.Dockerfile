@@ -1,14 +1,14 @@
 # IMPORTANT: make sure bundle is ready with `yarn bundle`
 
-FROM oven/bun:1.3.13-slim AS install
+FROM oven/bun:1.4.4-slim AS install
 
 WORKDIR /install
 
-RUN bun i graphql@16.14.0
+RUN bun i graphql@17.1.0
 
 #
 
-FROM oven/bun:1.3.13-slim
+FROM oven/bun:1.4.4-slim
 
 RUN apt-get update && \
   DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y && \
@@ -17,6 +17,11 @@ RUN apt-get update && \
     libc-bin \
     wget curl \
     dumb-init
+
+# fix curl vulnerabilities by updating curl and libcurl4t64
+# fixed in 8.14.1-2+deb13u7
+RUN apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y curl libcurl4t64
 
 # cleanup
 RUN apt-get autoremove -y && \

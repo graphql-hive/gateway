@@ -4,32 +4,68 @@ import {
   useCustomFetch,
 } from '@graphql-hive/gateway-runtime';
 import {
+  createRawExecutionResult,
+  getRawResponseBytes,
+} from '@graphql-tools/executor-common';
+import {
   composeLocalSchemasWithApollo,
   createDisposableServer,
 } from '@internal/testing';
 import { Response } from '@whatwg-node/fetch';
-import { parse } from 'graphql';
-import { createGraphQLError, createYoga } from 'graphql-yoga';
+import { GraphQLError, parse } from 'graphql';
+import { createYoga } from 'graphql-yoga';
 import { describe, expect, it } from 'vitest';
+import { useSubgraphErrorPlugin } from '../src/plugins/useSubgraphErrorPlugin';
 
 describe('Subgraph Errors', () => {
+  it('extends the errors of a result still in its raw bytes once they are parsed', () => {
+    let parsed = 0;
+    const result = createRawExecutionResult(
+      new TextEncoder().encode('{"data":null,"errors":[{"message":"boom"}]}'),
+      (bytes) => {
+        parsed++;
+        const { errors } = JSON.parse(new TextDecoder().decode(bytes));
+        return {
+          data: null,
+          errors: errors.map(
+            ({ message }: { message: string }) => new GraphQLError(message),
+          ),
+        };
+      },
+    );
+    const onDone = useSubgraphErrorPlugin().onSubgraphExecute!({
+      subgraphName: 'upstream',
+    } as any) as (payload: any) => void;
+    onDone({ result });
+    // error enrichment is deferred until a consumer reads the result
+    expect(parsed).toBe(0);
+    expect(getRawResponseBytes(result)).toBeDefined();
+    expect(result.errors![0]!.extensions).toEqual({
+      code: 'DOWNSTREAM_SERVICE_ERROR',
+      serviceName: 'upstream',
+    });
+    expect(parsed).toBe(1);
+  });
+
   it('shows the error with the subgraph name', async () => {
     const upstreamServiceName = Math.random().toString(36).substring(7);
     const randomErrorMessage = Math.random().toString(36).substring(7);
-    const upstreamSchema = buildSubgraphSchema({
-      typeDefs: parse(/* GraphQL */ `
-        type Query {
-          hello: String!
-        }
-      `),
-      resolvers: {
-        Query: {
-          hello() {
-            return createGraphQLError(randomErrorMessage);
+    const upstreamSchema = buildSubgraphSchema([
+      {
+        typeDefs: parse(/* GraphQL */ `
+          type Query {
+            hello: String!
+          }
+        `),
+        resolvers: {
+          Query: {
+            hello() {
+              return new GraphQLError(randomErrorMessage);
+            },
           },
         },
       },
-    });
+    ]);
     await using upstreamYoga = createYoga({
       schema: upstreamSchema,
       logging: false,
@@ -76,13 +112,15 @@ describe('Subgraph Errors', () => {
   });
   it('does not leak the error to the client when the subgraph returns an unexpected result', async () => {
     const upstreamServiceName = Math.random().toString(36).substring(7);
-    const upstreamSchema = buildSubgraphSchema({
-      typeDefs: parse(/* GraphQL */ `
-        type Query {
-          hello: String!
-        }
-      `),
-    });
+    const upstreamSchema = buildSubgraphSchema([
+      {
+        typeDefs: parse(/* GraphQL */ `
+          type Query {
+            hello: String!
+          }
+        `),
+      },
+    ]);
     const supergraph = await composeLocalSchemasWithApollo([
       {
         name: upstreamServiceName,
@@ -91,6 +129,7 @@ describe('Subgraph Errors', () => {
       },
     ]);
     await using gw = createGatewayRuntime({
+      logging: false,
       supergraph,
       maskedErrors: true,
       plugins: () => [

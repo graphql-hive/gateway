@@ -1,5 +1,5 @@
 import { parentPort } from 'node:worker_threads';
-import { P as HeapSnapshotWorkerDispatcher } from './HeapSnapshotLoader-zOkd3EJM.js';
+import { H as HeapSnapshotWorkerDispatcher } from './HeapSnapshotLoader-Dxv3azKT.js';
 
 const dispatcher = new HeapSnapshotWorkerDispatcher(
   parentPort.postMessage.bind(parentPort)

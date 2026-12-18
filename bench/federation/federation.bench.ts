@@ -1,7 +1,9 @@
 import { ApolloGateway, LocalGraphQLDataSource } from '@apollo/gateway';
+import { createUnifiedGraphHandler } from '@graphql-hive/router-runtime';
 import { createDefaultExecutor } from '@graphql-tools/delegate';
 import { normalizedExecutor } from '@graphql-tools/executor';
 import { getStitchedSchemaFromSupergraphSdl } from '@graphql-tools/federation';
+import { getBackboneExecutorBySchema } from '@graphql-tools/stitch';
 import {
   accounts,
   createExampleSetup,
@@ -12,8 +14,8 @@ import {
 } from '@internal/e2e';
 import { benchConfig } from '@internal/testing';
 import { fakePromise, handleMaybePromise } from '@whatwg-node/promise-helpers';
-import { getOperationAST, GraphQLSchema, parse } from 'graphql';
-import { bench, describe, expect, vi } from 'vitest';
+import { buildSchema, getOperationAST, GraphQLSchema, parse } from 'graphql';
+import { expect, test, vi } from 'vitest';
 import monolith from './monolith';
 
 function memoize1<T extends (...args: any) => any>(fn: T): T {
@@ -30,7 +32,23 @@ function memoize1<T extends (...args: any) => any>(fn: T): T {
   } as T;
 }
 
-describe('Federation', async () => {
+// Only if you want to see the latency that the gateway adds
+test.skip('Monolith', async ({ bench }) => {
+  const { query, operationName } = createExampleSetup(__dirname, 1000);
+  const memoizedParse = memoize1(parse);
+  await bench(
+    'Monolith',
+    () =>
+      normalizedExecutor({
+        schema: monolith,
+        document: memoizedParse(query),
+        operationName: operationName,
+        contextValue: {},
+      }) as Promise<void>,
+  ).run();
+});
+
+test('Federation', async ({ bench }) => {
   const { fs } = createTenv(__dirname);
   const { query, operationName, result, supergraph } = createExampleSetup(
     __dirname,
@@ -42,19 +60,6 @@ describe('Federation', async () => {
     products,
     reviews,
   };
-  const memoizedParse = memoize1(parse);
-
-  // Only if you want to see the latency that the gateway adds
-  bench.skip(
-    'Monolith',
-    () =>
-      normalizedExecutor({
-        schema: monolith,
-        document: memoizedParse(query),
-        operationName: operationName,
-        contextValue: {},
-      }) as Promise<void>,
-  );
 
   const supergraphPath = await supergraph();
   const supergraphSdl = await fs.read(supergraphPath);
@@ -98,35 +103,31 @@ describe('Federation', async () => {
     { __fauxpaque: 'SchemaHash' } as const,
   );
 
-  bench(
-    'Apollo Gateway',
-    () => {
-      return handleMaybePromise(
-        () =>
-          apolloGWExecutor({
-            document: parsedQuery,
-            operationName,
-            request: {
-              query: query,
-            },
-            operation: operationAST,
-            metrics: {},
-            overallCachePolicy: {},
-            schemaHash,
-            queryHash: query,
-            source: query,
-            cache: dummyCache,
-            schema: apolloGWSchema,
-            logger: dummyLogger,
-            context: {},
-          }),
-        (response) => {
-          expect(response).toEqual(result);
-        },
-      );
-    },
-    benchConfig,
-  );
+  const apolloGWBench = bench('Apollo Gateway', () => {
+    return handleMaybePromise(
+      () =>
+        apolloGWExecutor({
+          document: parsedQuery,
+          operationName,
+          request: {
+            query: query,
+          },
+          operation: operationAST,
+          metrics: {},
+          overallCachePolicy: {},
+          schemaHash,
+          queryHash: query,
+          source: query,
+          cache: dummyCache,
+          schema: apolloGWSchema,
+          logger: dummyLogger,
+          context: {},
+        }),
+      (response) => {
+        expect(response).toEqual(result);
+      },
+    );
+  });
 
   const stitchedSchema = getStitchedSchemaFromSupergraphSdl({
     supergraphSdl,
@@ -140,21 +141,83 @@ describe('Federation', async () => {
     },
   });
 
-  bench(
-    'Stitching',
-    () =>
-      handleMaybePromise(
+  // graphql-js execute + root proxies (outer completeValue walk)
+  const stitchingClassicBench = bench('Stitching (classic)', () =>
+    handleMaybePromise(
+      () =>
+        normalizedExecutor({
+          schema: stitchedSchema,
+          document: parsedQuery,
+          operationName: operationName,
+          contextValue: {},
+        }),
+      (response) => {
+        expect(response).toEqual(result);
+      },
+    ),
+  );
+
+  // Direct backbone path (no outer normalizedExecutor completeValue walk)
+  const backboneExecutor = getBackboneExecutorBySchema(stitchedSchema);
+  const stitchingBackboneBench = bench('Stitching (backbone)', () =>
+    handleMaybePromise(
+      () =>
+        backboneExecutor({
+          document: parsedQuery,
+          operationName,
+          context: {},
+        }),
+      (response) => {
+        expect(response).toEqual(result);
+      },
+    ),
+  );
+
+  // run both router configurations against the same local schemas, without http overhead
+  const unifiedGraph = buildSchema(supergraphSdl, { assumeValid: true });
+  const subgraphExecutors = new Map(
+    Object.entries(services).map(([name, { schema }]) => [
+      name,
+      createDefaultExecutor(schema),
+    ]),
+  );
+  const routerBenches = [];
+  for (const entityReuse of [false, true]) {
+    const handleUnifiedGraph = createUnifiedGraphHandler({ entityReuse });
+    const { executor } = await handleUnifiedGraph({
+      unifiedGraph,
+      getUnifiedGraphSDL: () => supergraphSdl,
+      onSubgraphExecute(name, request) {
+        const execute = subgraphExecutors.get(name.toLowerCase());
+        if (!execute) {
+          throw new Error(`Service ${name} not found`);
+        }
+        return execute(request);
+      },
+    });
+    if (!executor) {
+      throw new Error('Hive Router runtime did not provide an executor');
+    }
+    routerBenches.push(
+      bench(
+        entityReuse
+          ? 'Hive Router Runtime With Entity Reuse'
+          : 'Hive Router Runtime',
         () =>
-          normalizedExecutor({
-            schema: stitchedSchema,
-            document: parsedQuery,
-            operationName: operationName,
-            contextValue: {},
-          }),
-        (response) => {
-          expect(response).toEqual(result);
-        },
+          handleMaybePromise(
+            () =>
+              executor({ document: parsedQuery, operationName, context: {} }),
+            (response) => expect(response).toEqual(result),
+          ),
       ),
+    );
+  }
+
+  await bench.compare(
+    apolloGWBench,
+    stitchingClassicBench,
+    stitchingBackboneBench,
+    ...routerBenches,
     benchConfig,
   );
 });

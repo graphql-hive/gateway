@@ -1,11 +1,23 @@
 import {
   defineConfig,
+  type GatewayPlugin,
   type HTTPCallbackTransportOptions,
   type WSTransportOptions,
 } from '@graphql-hive/gateway';
 
 export const gatewayConfig = defineConfig({
   webhooks: true,
+  plugins: (): GatewayPlugin[] => [
+    {
+      onContextBuilding({ context, extendContext }) {
+        extendContext({
+          productsToken:
+            context.connectionParams?.['authorization'] ??
+            context.headers['authorization'],
+        });
+      },
+    },
+  ],
   transportEntries: {
     products: {
       options: {
@@ -14,7 +26,7 @@ export const gatewayConfig = defineConfig({
           location: '/subscriptions',
           options: {
             connectionParams: {
-              token: '{context.headers.authorization}',
+              token: '{context.productsToken}',
             },
           } satisfies WSTransportOptions,
         },

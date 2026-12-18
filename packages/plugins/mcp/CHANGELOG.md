@@ -1,5 +1,175 @@
 # @graphql-hive/plugin-mcp
 
+## 1.0.0
+### Major Changes
+
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop GraphQL v15 (and older) support. Only GraphQL v16 and v17 are supported now.
+  
+  Upgrade to `graphql@^16` or `graphql@^17`. Hive Gateway packages require `graphql@^16.9.0` or later.
+  
+  `@graphql-tools/stitch` no longer reads legacy `#` comment descriptions (`commentDescriptions`, removed in GraphQL v16) from type definitions; use string descriptions (`"""..."""`) instead.
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop Node.js 20 support. The minimum supported Node.js version is now 22.15.0.
+  
+  Upgrade to Node.js 22.15.0 or later.
+
+### Patch Changes
+
+- Updated dependencies [[`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2)]:
+  - @graphql-hive/logger@2.0.0
+
+## 0.2.4
+### Patch Changes
+
+
+
+- [#2757](https://github.com/graphql-hive/gateway/pull/2757) [`5bff6f5`](https://github.com/graphql-hive/gateway/commit/5bff6f566edf402558fc3dc84d34b4c4c5497ce2) Thanks [@RMHonor](https://github.com/RMHonor)! - Allow `null` in the generated tool `outputSchema` for nullable GraphQL fields
+  
+  **Behaviour change:** the `outputSchema` published in `tools/list` previously ignored nullability, so `T` and `T!` produced the same schema. GraphQL returns an explicit `null` for nullable fields, which violated that schema and made MCP hosts that validate `structuredContent` (such as Claude Desktop) reject the tool result.
+  
+  Nullable fields now allow `null` (e.g. `{ "type": ["string", "null"] }`, with `null` added to `enum` for nullable enums, or `anyOf` with `{ "type": "null" }` for types without a single `type` such as unions). `NonNull` fields stay strict and the root schema is still a plain `object`. Clients that inspect `outputSchema` programmatically will now see `type` as an array for nullable fields.
+
+## 0.2.3
+### Patch Changes
+
+
+
+- [#2657](https://github.com/graphql-hive/gateway/pull/2657) [`c3d7794`](https://github.com/graphql-hive/gateway/commit/c3d77944aea67b53a18cd3688dc3a5dd6aae75be) Thanks [@n1ru4l](https://github.com/n1ru4l)! - Fix MCP tool calls failing on Bun with GraphQL Yoga v5.24+
+  
+  The JSON-RPC body is now read from a clone of the request, leaving the original body untouched for Yoga's request body size limit.
+- Updated dependencies [[`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f), [`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f)]:
+  - @graphql-hive/logger@1.2.0
+
+## 0.2.2
+### Patch Changes
+
+
+
+- [`62175b8`](https://github.com/graphql-hive/gateway/commit/62175b81b04237825372370de04dbdc11c239a01) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Use semver dependencies matched by minor
+
+## 0.2.1
+### Patch Changes
+
+
+
+- [#2614](https://github.com/graphql-hive/gateway/pull/2614) [`f549a09`](https://github.com/graphql-hive/gateway/commit/f549a099824d1eb37a7a77f321db766e16b2f0fd) Thanks [@jdolle](https://github.com/jdolle)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-hive/core@0.22.1` ↗︎](https://www.npmjs.com/package/@graphql-hive/core/v/0.22.1) (from `0.21.1-alpha-20260604213042-0d6112116193a921a379bbc3b917702c29368479`, in `dependencies`)
+
+
+- [#2614](https://github.com/graphql-hive/gateway/pull/2614) [`f549a09`](https://github.com/graphql-hive/gateway/commit/f549a099824d1eb37a7a77f321db766e16b2f0fd) Thanks [@jdolle](https://github.com/jdolle)! - Depend on the `0.22.1` release of `@graphql-hive/core` instead of a `0.21.1` alpha snapshot.
+
+## 0.2.0
+### Minor Changes
+
+
+
+- [#2408](https://github.com/graphql-hive/gateway/pull/2408) [`df9fe8c`](https://github.com/graphql-hive/gateway/commit/df9fe8cc451142313385564bd2f6cc9eac1446ee) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Add Hive Loader that fetches persisted GraphQL documents from a Hive App Deployments
+  
+  Resolves app deployment manifest from Hive CDN, fetches every persisted document in that manifest, and returns them as a concatenated GraphQL operations string.
+  
+  The MCP plugin parses the string, registers tools from operations carrying `@mcpTool` directives.
+  
+  ```typescript
+  import { createHiveLoader } from '@graphql-hive/plugin-mcp/loaders/hive';
+  
+  useMCP(ctx, {
+    name: 'my-api',
+    loader: createHiveLoader(ctx, {
+      endpoint: 'https://cdn.graphql-hive.com/artifacts/v1/<target-id>',
+      accessToken: '<cdn-access-token>',
+      appDeployment: {
+        appName: 'my-app',
+        appVersion: '1.0.0',
+      },
+    }),
+  });
+  ```
+  
+  CDN failover with two endpoints - first is primary, second is fallback:
+  
+  ```typescript
+  createHiveLoader(ctx, {
+    endpoint: [
+      'https://cdn.graphql-hive.com/artifacts/v1/<target-id>',
+      'https://cdn-mirror.graphql-hive.com/artifacts/v1/<target-id>',
+    ],
+    accessToken: '<cdn-access-token>',
+    appDeployment: { appName: 'my-app', appVersion: '1.0.0' },
+  });
+  ```
+  
+  `appDeployment` can be a per-request function for multi-tenant setups where deployment varies by request:
+  
+  ```typescript
+  createHiveLoader(ctx, {
+    endpoint: 'https://cdn.graphql-hive.com/artifacts/v1/<target-id>',
+    accessToken: '<cdn-access-token>',
+    appDeployment: ({ request }) => ({
+      appName: request.headers.get('x-app-name'),
+      appVersion: request.headers.get('x-app-version'),
+    }),
+  });
+  ```
+  
+  When `appDeployment` is a function, manifest and documents are fetched on every request. Plugin-level string cache still applies - identical responses reuse cached `ToolRegistry`.
+
+
+- [#2408](https://github.com/graphql-hive/gateway/pull/2408) [`df9fe8c`](https://github.com/graphql-hive/gateway/commit/df9fe8cc451142313385564bd2f6cc9eac1446ee) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Operations loader is now per-request instead of startup-time
+  
+  Previously `load()` was called once at startup and `onUpdate()` was called to push live changes. Now `load()` is called on every MCP request and `onUpdate` has been removed entirely.
+  
+  Before:
+  
+  ```typescript
+  const loader: MCPOperationsLoader = {
+    async load() {
+      return fetchOperations();
+    },
+    onUpdate(callback) {
+      const interval = setInterval(async () => {
+        callback(await fetchOperations());
+      }, 30_000);
+      return () => clearInterval(interval);
+    },
+  };
+  ```
+  
+  After:
+  
+  ```typescript
+  const loader: MCPOperationsLoader = {
+    async load({ request, serverContext }) {
+      return fetchOperations();
+    },
+  };
+  ```
+  
+  `load()` now receives `{ request, serverContext }` so the operations source can vary per request (e.g. driven by a request header for multi-tenant setups).
+  
+  Results are cached by the returned string: if `load()` returns the same source as a previous call the cached `ToolRegistry` is reused without rebuilding. The cache is cleared whenever the schema changes.
+  
+  If `load()` throws, the plugin logs the error and falls back to the static tool registry for that request.
+
+### Patch Changes
+
+
+
+- [#2408](https://github.com/graphql-hive/gateway/pull/2408) [`df9fe8c`](https://github.com/graphql-hive/gateway/commit/df9fe8cc451142313385564bd2f6cc9eac1446ee) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Added dependency [`@graphql-hive/core@0.21.1-alpha-20260604213042-0d6112116193a921a379bbc3b917702c29368479` ↗︎](https://www.npmjs.com/package/@graphql-hive/core/v/0.21.1) (to `dependencies`)
+  - Added dependency [`@whatwg-node/promise-helpers@^1.3.2` ↗︎](https://www.npmjs.com/package/@whatwg-node/promise-helpers/v/1.3.2) (to `dependencies`)
+  - Added dependency [`@whatwg-node/server@^0.11.0` ↗︎](https://www.npmjs.com/package/@whatwg-node/server/v/0.11.0) (to `dependencies`)
+
+## 0.1.2
+### Patch Changes
+
+- Updated dependencies [[`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6)]:
+  - @graphql-hive/logger@1.1.1
+
 ## 0.1.1
 ### Patch Changes
 

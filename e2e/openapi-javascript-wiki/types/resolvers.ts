@@ -9,24 +9,6 @@ import { MeshInContextSDK } from './incontext-sdk';
 
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
-export type Exact<T extends { [key: string]: unknown }> = {
-  [K in keyof T]: T[K];
-};
-export type MakeOptional<T, K extends keyof T> = Omit<T, K> & {
-  [SubKey in K]?: Maybe<T[SubKey]>;
-};
-export type MakeMaybe<T, K extends keyof T> = Omit<T, K> & {
-  [SubKey in K]: Maybe<T[SubKey]>;
-};
-export type MakeEmpty<
-  T extends { [key: string]: unknown },
-  K extends keyof T,
-> = { [_ in K]?: never };
-export type Incremental<T> =
-  | T
-  | {
-      [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never;
-    };
 export type RequireFields<T, K extends keyof T> = Omit<T, K> & {
   [P in K]-?: NonNullable<T[P]>;
 };
@@ -38,28 +20,15 @@ export type Scalars = {
   Int: { input: number; output: number };
   Float: { input: number; output: number };
   /** The `BigInt` scalar type represents non-fractional signed whole numeric values. */
-  BigInt: { input: any; output: any };
+  BigInt: { input: unknown; output: unknown };
   /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
-  JSON: { input: any; output: any };
+  JSON: { input: unknown; output: unknown };
   /** A string that cannot be passed as an empty value */
-  NonEmptyString: { input: any; output: any };
-  ObjMap: { input: any; output: any };
-  _DirectiveExtensions: { input: any; output: any };
-  join__FieldSet: { input: any; output: any };
-  link__Import: { input: any; output: any };
+  NonEmptyString: { input: unknown; output: unknown };
+  join__DirectiveArguments: { input: unknown; output: unknown };
+  join__FieldSet: { input: unknown; output: unknown };
+  link__Import: { input: unknown; output: unknown };
 };
-
-export enum HttpMethod {
-  Connect = 'CONNECT',
-  Delete = 'DELETE',
-  Get = 'GET',
-  Head = 'HEAD',
-  Options = 'OPTIONS',
-  Patch = 'PATCH',
-  Post = 'POST',
-  Put = 'PUT',
-  Trace = 'TRACE',
-}
 
 export type Mutation = {
   __typename?: 'Mutation';
@@ -92,17 +61,20 @@ export type Mutation = {
 };
 
 export type MutationPost_Media_Math_Check_By_TypeArgs = {
+  q: Scalars['JSON']['input'];
   type: MutationInput_Post_Media_Math_Check_By_Type_Type;
 };
 
 export type MutationPost_Transform_Html_From_By_From_Lang_To_By_To_LangArgs = {
   from_lang: Scalars['String']['input'];
+  html: Scalars['JSON']['input'];
   to_lang: Scalars['String']['input'];
 };
 
 export type MutationPost_Transform_Html_From_By_From_Lang_To_By_To_Lang_By_ProviderArgs =
   {
     from_lang: Scalars['String']['input'];
+    html: Scalars['JSON']['input'];
     provider: MutationInput_Post_Transform_Html_From_By_From_Lang_To_By_To_Lang_By_Provider_Provider;
     to_lang: Scalars['String']['input'];
   };
@@ -2222,17 +2194,12 @@ export type DirectiveResolverFn<
 export type ResolversTypes = {
   BigInt: ResolverTypeWrapper<Scalars['BigInt']['output']>;
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
-  HTTPMethod: HttpMethod;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
   JSON: ResolverTypeWrapper<Scalars['JSON']['output']>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   NonEmptyString: ResolverTypeWrapper<Scalars['NonEmptyString']['output']>;
-  ObjMap: ResolverTypeWrapper<Scalars['ObjMap']['output']>;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
-  _DirectiveExtensions: ResolverTypeWrapper<
-    Scalars['_DirectiveExtensions']['output']
-  >;
   absolute_bytes_difference: ResolverTypeWrapper<Absolute_Bytes_Difference>;
   absolute_bytes_difference_per_page: ResolverTypeWrapper<Absolute_Bytes_Difference_Per_Page>;
   availability: ResolverTypeWrapper<Availability>;
@@ -2245,6 +2212,9 @@ export type ResolversTypes = {
   editors: ResolverTypeWrapper<Editors>;
   edits: ResolverTypeWrapper<Edits>;
   edits_per_page: ResolverTypeWrapper<Edits_Per_Page>;
+  join__DirectiveArguments: ResolverTypeWrapper<
+    Scalars['join__DirectiveArguments']['output']
+  >;
   join__FieldSet: ResolverTypeWrapper<Scalars['join__FieldSet']['output']>;
   join__Graph: Join__Graph;
   link__Import: ResolverTypeWrapper<Scalars['link__Import']['output']>;
@@ -2379,10 +2349,8 @@ export type ResolversParentTypes = {
   JSON: Scalars['JSON']['output'];
   Mutation: Record<PropertyKey, never>;
   NonEmptyString: Scalars['NonEmptyString']['output'];
-  ObjMap: Scalars['ObjMap']['output'];
   Query: Record<PropertyKey, never>;
   String: Scalars['String']['output'];
-  _DirectiveExtensions: Scalars['_DirectiveExtensions']['output'];
   absolute_bytes_difference: Absolute_Bytes_Difference;
   absolute_bytes_difference_per_page: Absolute_Bytes_Difference_Per_Page;
   availability: Availability;
@@ -2395,6 +2363,7 @@ export type ResolversParentTypes = {
   editors: Editors;
   edits: Edits;
   edits_per_page: Edits_Per_Page;
+  join__DirectiveArguments: Scalars['join__DirectiveArguments']['output'];
   join__FieldSet: Scalars['join__FieldSet']['output'];
   link__Import: Scalars['link__Import']['output'];
   net_bytes_difference: Net_Bytes_Difference;
@@ -2470,49 +2439,17 @@ export type AdditionalFieldDirectiveResolver<
   Args = AdditionalFieldDirectiveArgs,
 > = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
-export type EnumDirectiveArgs = {
-  subgraph?: Maybe<Scalars['String']['input']>;
-  value?: Maybe<Scalars['String']['input']>;
+export type Join__DirectiveDirectiveArgs = {
+  args?: Maybe<Scalars['join__DirectiveArguments']['input']>;
+  graphs?: Maybe<Array<Join__Graph>>;
+  name: Scalars['String']['input'];
 };
 
-export type EnumDirectiveResolver<
+export type Join__DirectiveDirectiveResolver<
   Result,
   Parent,
   ContextType = MeshInContextSDK,
-  Args = EnumDirectiveArgs,
-> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
-
-export type ExtraSchemaDefinitionDirectiveDirectiveArgs = {
-  directives?: Maybe<Scalars['_DirectiveExtensions']['input']>;
-};
-
-export type ExtraSchemaDefinitionDirectiveDirectiveResolver<
-  Result,
-  Parent,
-  ContextType = MeshInContextSDK,
-  Args = ExtraSchemaDefinitionDirectiveDirectiveArgs,
-> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
-
-export type HttpOperationDirectiveArgs = {
-  httpMethod?: Maybe<HttpMethod>;
-  isBinary?: Maybe<Scalars['Boolean']['input']>;
-  jsonApiFields?: Maybe<Scalars['Boolean']['input']>;
-  operationSpecificHeaders?: Maybe<
-    Array<Maybe<Array<Maybe<Scalars['String']['input']>>>>
-  >;
-  path?: Maybe<Scalars['String']['input']>;
-  queryParamArgMap?: Maybe<Scalars['ObjMap']['input']>;
-  queryStringOptions?: Maybe<Scalars['ObjMap']['input']>;
-  queryStringOptionsByParam?: Maybe<Scalars['ObjMap']['input']>;
-  requestBaseBody?: Maybe<Scalars['ObjMap']['input']>;
-  subgraph?: Maybe<Scalars['String']['input']>;
-};
-
-export type HttpOperationDirectiveResolver<
-  Result,
-  Parent,
-  ContextType = MeshInContextSDK,
-  Args = HttpOperationDirectiveArgs,
+  Args = Join__DirectiveDirectiveArgs,
 > = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
 export type Join__EnumValueDirectiveArgs = {
@@ -2608,34 +2545,6 @@ export type LinkDirectiveResolver<
   Args = LinkDirectiveArgs,
 > = DirectiveResolverFn<Result, Parent, ContextType, Args>;
 
-export type ResolveRootFieldDirectiveArgs = {
-  field?: Maybe<Scalars['String']['input']>;
-  subgraph?: Maybe<Scalars['String']['input']>;
-};
-
-export type ResolveRootFieldDirectiveResolver<
-  Result,
-  Parent,
-  ContextType = MeshInContextSDK,
-  Args = ResolveRootFieldDirectiveArgs,
-> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
-
-export type TransportDirectiveArgs = {
-  headers?: Maybe<Array<Maybe<Array<Maybe<Scalars['String']['input']>>>>>;
-  kind?: Maybe<Scalars['String']['input']>;
-  location?: Maybe<Scalars['String']['input']>;
-  queryParams?: Maybe<Array<Maybe<Array<Maybe<Scalars['String']['input']>>>>>;
-  queryStringOptions?: Maybe<Scalars['ObjMap']['input']>;
-  subgraph?: Maybe<Scalars['String']['input']>;
-};
-
-export type TransportDirectiveResolver<
-  Result,
-  Parent,
-  ContextType = MeshInContextSDK,
-  Args = TransportDirectiveArgs,
-> = DirectiveResolverFn<Result, Parent, ContextType, Args>;
-
 export interface BigIntScalarConfig extends GraphQLScalarTypeConfig<
   ResolversTypes['BigInt'],
   any
@@ -2659,7 +2568,7 @@ export type MutationResolvers<
     Maybe<ResolversTypes['JSON']>,
     ParentType,
     ContextType,
-    RequireFields<MutationPost_Media_Math_Check_By_TypeArgs, 'type'>
+    RequireFields<MutationPost_Media_Math_Check_By_TypeArgs, 'q' | 'type'>
   >;
   post_transform_html_from_by_from_lang_to_by_to_lang?: Resolver<
     Maybe<ResolversTypes['cx_mt']>,
@@ -2667,7 +2576,7 @@ export type MutationResolvers<
     ContextType,
     RequireFields<
       MutationPost_Transform_Html_From_By_From_Lang_To_By_To_LangArgs,
-      'from_lang' | 'to_lang'
+      'from_lang' | 'html' | 'to_lang'
     >
   >;
   post_transform_html_from_by_from_lang_to_by_to_lang_by_provider?: Resolver<
@@ -2676,7 +2585,7 @@ export type MutationResolvers<
     ContextType,
     RequireFields<
       MutationPost_Transform_Html_From_By_From_Lang_To_By_To_Lang_By_ProviderArgs,
-      'from_lang' | 'provider' | 'to_lang'
+      'from_lang' | 'html' | 'provider' | 'to_lang'
     >
   >;
 };
@@ -2686,13 +2595,6 @@ export interface NonEmptyStringScalarConfig extends GraphQLScalarTypeConfig<
   any
 > {
   name: 'NonEmptyString';
-}
-
-export interface ObjMapScalarConfig extends GraphQLScalarTypeConfig<
-  ResolversTypes['ObjMap'],
-  any
-> {
-  name: 'ObjMap';
 }
 
 export type QueryResolvers<
@@ -2994,13 +2896,6 @@ export type QueryResolvers<
   >;
 };
 
-export interface _DirectiveExtensionsScalarConfig extends GraphQLScalarTypeConfig<
-  ResolversTypes['_DirectiveExtensions'],
-  any
-> {
-  name: '_DirectiveExtensions';
-}
-
 export type Absolute_Bytes_DifferenceResolvers<
   ContextType = MeshInContextSDK,
   ParentType extends ResolversParentTypes['absolute_bytes_difference'] =
@@ -3215,6 +3110,13 @@ export type Edits_Per_PageResolvers<
     ContextType
   >;
 };
+
+export interface Join__DirectiveArgumentsScalarConfig extends GraphQLScalarTypeConfig<
+  ResolversTypes['join__DirectiveArguments'],
+  any
+> {
+  name: 'join__DirectiveArguments';
+}
 
 export interface Join__FieldSetScalarConfig extends GraphQLScalarTypeConfig<
   ResolversTypes['join__FieldSet'],
@@ -4656,9 +4558,7 @@ export type Resolvers<ContextType = MeshInContextSDK> = {
   JSON?: GraphQLScalarType;
   Mutation?: MutationResolvers<ContextType>;
   NonEmptyString?: GraphQLScalarType;
-  ObjMap?: GraphQLScalarType;
   Query?: QueryResolvers<ContextType>;
-  _DirectiveExtensions?: GraphQLScalarType;
   absolute_bytes_difference?: Absolute_Bytes_DifferenceResolvers<ContextType>;
   absolute_bytes_difference_per_page?: Absolute_Bytes_Difference_Per_PageResolvers<ContextType>;
   availability?: AvailabilityResolvers<ContextType>;
@@ -4671,6 +4571,7 @@ export type Resolvers<ContextType = MeshInContextSDK> = {
   editors?: EditorsResolvers<ContextType>;
   edits?: EditsResolvers<ContextType>;
   edits_per_page?: Edits_Per_PageResolvers<ContextType>;
+  join__DirectiveArguments?: GraphQLScalarType;
   join__FieldSet?: GraphQLScalarType;
   link__Import?: GraphQLScalarType;
   net_bytes_difference?: Net_Bytes_DifferenceResolvers<ContextType>;
@@ -4739,13 +4640,7 @@ export type Resolvers<ContextType = MeshInContextSDK> = {
 
 export type DirectiveResolvers<ContextType = MeshInContextSDK> = {
   additionalField?: AdditionalFieldDirectiveResolver<any, any, ContextType>;
-  enum?: EnumDirectiveResolver<any, any, ContextType>;
-  extraSchemaDefinitionDirective?: ExtraSchemaDefinitionDirectiveDirectiveResolver<
-    any,
-    any,
-    ContextType
-  >;
-  httpOperation?: HttpOperationDirectiveResolver<any, any, ContextType>;
+  join__directive?: Join__DirectiveDirectiveResolver<any, any, ContextType>;
   join__enumValue?: Join__EnumValueDirectiveResolver<any, any, ContextType>;
   join__field?: Join__FieldDirectiveResolver<any, any, ContextType>;
   join__graph?: Join__GraphDirectiveResolver<any, any, ContextType>;
@@ -4753,6 +4648,4 @@ export type DirectiveResolvers<ContextType = MeshInContextSDK> = {
   join__type?: Join__TypeDirectiveResolver<any, any, ContextType>;
   join__unionMember?: Join__UnionMemberDirectiveResolver<any, any, ContextType>;
   link?: LinkDirectiveResolver<any, any, ContextType>;
-  resolveRootField?: ResolveRootFieldDirectiveResolver<any, any, ContextType>;
-  transport?: TransportDirectiveResolver<any, any, ContextType>;
 };

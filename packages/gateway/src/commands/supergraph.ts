@@ -5,10 +5,8 @@ import { Command, Option } from '@commander-js/extra-typings';
 import {
   createGatewayRuntime,
   createLoggerFromLogging,
+  DEFAULT_HIVE_REGISTRY_ENDPOINT,
   type GatewayConfigSupergraph,
-  type GatewayGraphOSManagedFederationOptions,
-  type GatewayHiveCDNOptions,
-  type UnifiedGraphConfig,
 } from '@graphql-hive/gateway-runtime';
 import { MemPubSub } from '@graphql-hive/pubsub';
 import { isUrl, registerTerminateHandler } from '@graphql-mesh/utils';
@@ -29,6 +27,12 @@ import {
   loadConfig,
 } from '../config';
 import { startServerForRuntime } from '../servers/startServerForRuntime';
+import {
+  collectByServiceName,
+  collectDevServiceSource,
+  handleDevSupergraphConfig,
+  type SupergraphSource,
+} from './handleDevSupergraphConfig';
 import { handleFork } from './handleFork';
 import { handleOpenTelemetryCLIOpts } from './handleOpenTelemetryCLIOpts';
 import { handleReportingConfig } from './handleReportingConfig';
@@ -52,7 +56,7 @@ export const addCommand: AddCommand = (ctx, cli) =>
     .addOption(
       new Option(
         '--hive-router-runtime',
-        'Use the Hive Router runtime for query planning and execution (env: HIVE_ROUTER_RUNTIME)',
+        'Use the Hive Router runtime for query planning and execution (env: HIVE_ROUTER_RUNTIME). Set HIVE_ROUTER_RUNTIME_ENTITY_REUSE=1 to enable entity reuse.',
       ).env('HIVE_ROUTER_RUNTIME'),
     )
     .on('optionEnv:hive-router-runtime', function (this: Command) {
@@ -65,14 +69,64 @@ export const addCommand: AddCommand = (ctx, cli) =>
         'env',
       );
     })
+    .addOption(
+      new Option(
+        '--dev-remote',
+        'Compose the dev supergraph remotely via the Hive registry instead of composing locally. Only applies when the supergraph source is a Hive dev fetcher (`supergraph: { type: "dev", ... }` in the config file). Uses "--hive-target" and "--hive-access-token" for the registry target and token. Overrides "remote" from the config file.',
+      ).env('DEV_REMOTE'),
+    )
+    .on('optionEnv:dev-remote', function (this: Command) {
+      // we need this because commanderjs only checks for the existence of the
+      // variable, and not whether it is truthy (DEV_REMOTE=0 would be still true)
+      this.setOptionValueWithSource(
+        'devRemote', // must be camelCase
+        getEnvBool('DEV_REMOTE'),
+        'env',
+      );
+    })
+    .addOption(
+      new Option(
+        '--dev-registry <endpoint>',
+        `Hive registry endpoint used for remote composition of a dev supergraph source. Overrides "registry" from the config file. Defaults to ${DEFAULT_HIVE_REGISTRY_ENDPOINT} (Hive Cloud); set it for self-hosted Hive. Only applies with --dev-remote.`,
+      ).env('DEV_REGISTRY'),
+    )
+    .addOption(
+      new Option(
+        '--dev-service <name>=<url>',
+        'Add a service to the dev supergraph source, as "<service-name>=<url>". Repeat once per ' +
+          'service. When provided, this defines the dev supergraph source services in full, ' +
+          'overriding any "services" configured in the config file.',
+      )
+        .argParser(collectByServiceName)
+        .default({} as Record<string, string>),
+    )
+    .addOption(
+      new Option(
+        '--dev-service-source <name>=<federation|graphql|file>',
+        'How to obtain the schema for a dev supergraph source service, as "<service-name>=<source>": ' +
+          '"federation" (default, via the federation `_service { sdl }` field), "graphql" (via ' +
+          'introspection), or "file" (from a local SDL file, requires --dev-service-schema for the ' +
+          'same service name). The service name must match one given via --dev-service.',
+      )
+        .argParser(collectDevServiceSource)
+        .default({} as Record<string, string>),
+    )
+    .addOption(
+      new Option(
+        '--dev-service-schema <name>=<path>',
+        'Path to a local SDL file for a dev supergraph source service, as "<service-name>=<path>". ' +
+          'Required (and only valid) for a service using --dev-service-source file for the same ' +
+          'service name.',
+      )
+        .argParser(collectByServiceName)
+        .default({} as Record<string, string>),
+    )
     .action(async function supergraph(schemaPathOrUrl) {
       const {
         opentelemetry,
         opentelemetryExporterType,
         hiveCdnEndpoint,
         hiveCdnKey,
-        hiveRegistryToken,
-        hiveUsageTarget,
         hiveTarget,
         hiveAccessToken,
         hiveUsageAccessToken,
@@ -85,6 +139,11 @@ export const addCommand: AddCommand = (ctx, cli) =>
         hivePersistedDocumentsToken,
         hivePersistedDocumentsCacheTtl,
         hivePersistedDocumentsCacheNotFoundTtl,
+        devRemote,
+        devRegistry,
+        devService,
+        devServiceSource,
+        devServiceSchema,
         ...opts
       } = this.optsWithGlobals();
 
@@ -111,10 +170,7 @@ export const addCommand: AddCommand = (ctx, cli) =>
         configFileName: ctx.configFileName,
       });
 
-      let supergraph:
-        | UnifiedGraphConfig
-        | GatewayHiveCDNOptions
-        | GatewayGraphOSManagedFederationOptions = './supergraph.graphql';
+      let supergraph: SupergraphSource = './supergraph.graphql';
       if (schemaPathOrUrl) {
         ctx.log.info(`Supergraph will be loaded from "${schemaPathOrUrl}"`);
         if (hiveCdnKey) {
@@ -193,13 +249,24 @@ export const addCommand: AddCommand = (ctx, cli) =>
         ctx.log.info(`Using default supergraph location "${supergraph}"`);
       }
 
+      supergraph = handleDevSupergraphConfig(ctx, supergraph, {
+        schemaPathOrUrl,
+        hiveCdnEndpoint,
+        apolloGraphRef,
+        hiveTarget,
+        hiveAccessToken,
+        devRemote,
+        devRegistry,
+        devService,
+        devServiceSource,
+        devServiceSchema,
+      });
+
       const registryConfig: Pick<SupergraphConfig, 'reporting'> = {};
       const reporting = handleReportingConfig(ctx, loadedConfig, {
         hiveTarget,
         hiveAccessToken,
         hiveTraceAccessToken,
-        hiveRegistryToken,
-        hiveUsageTarget,
         hiveUsageAccessToken,
         apolloGraphRef: apolloGraphRef || schemaPathOrUrl,
         apolloKey,
@@ -270,8 +337,11 @@ export const addCommand: AddCommand = (ctx, cli) =>
         try {
           ctx.log.debug('Loading @graphql-hive/router-runtime package');
           const moduleName = '@graphql-hive/router-runtime';
-          const { unifiedGraphHandler } = await import(moduleName);
-          config.unifiedGraphHandler ||= unifiedGraphHandler;
+          const { createUnifiedGraphHandler } = await import(moduleName);
+          // only the handler created by the cli gets the env opt-in
+          config.unifiedGraphHandler ||= createUnifiedGraphHandler({
+            entityReuse: getEnvBool('HIVE_ROUTER_RUNTIME_ENTITY_REUSE'),
+          });
         } catch (e) {
           ctx.log.warn(
             'Could not load the @graphql-hive/router-runtime package. Please install it to use the Router Runtime.' +
@@ -310,7 +380,6 @@ export const addCommand: AddCommand = (ctx, cli) =>
       }
       if (maskedErrors != null) {
         // overwrite masked errors from loaded config only when provided
-        // @ts-expect-error maskedErrors is a boolean but incorrectly inferred
         config.maskedErrors = maskedErrors;
       }
       if (
@@ -448,6 +517,15 @@ export async function runSupergraph(
     log.info(
       { endpoint: config.supergraph.endpoint },
       'Loading supergraph from Hive CDN',
+    );
+  } else if (
+    typeof config.supergraph === 'object' &&
+    'type' in config.supergraph &&
+    config.supergraph.type === 'dev'
+  ) {
+    log.info(
+      { remote: !!config.supergraph.remote },
+      'Composing supergraph from local subgraphs using the Hive dev fetcher',
     );
   } else {
     log.info('Loading supergraph from config');

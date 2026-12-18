@@ -1,5 +1,350 @@
 # @graphql-hive/nestjs
 
+## 3.0.7
+### Patch Changes
+
+- Updated dependencies [[`07f6901`](https://github.com/graphql-hive/gateway/commit/07f69016ea61897fbb6c7ceaf9503dd956998371)]:
+  - @graphql-hive/gateway@3.2.1
+
+## 3.0.6
+### Patch Changes
+
+- Updated dependencies [[`d86db33`](https://github.com/graphql-hive/gateway/commit/d86db3330249084a914bbbe8efc6cf179fc9e860)]:
+  - @graphql-hive/gateway@3.2.0
+
+## 3.0.5
+### Patch Changes
+
+- Updated dependencies [[`7c65ada`](https://github.com/graphql-hive/gateway/commit/7c65ada6ffcc1d1dc765461e33c46002e24ac008), [`7c65ada`](https://github.com/graphql-hive/gateway/commit/7c65ada6ffcc1d1dc765461e33c46002e24ac008)]:
+  - @graphql-hive/gateway@3.1.2
+
+## 3.0.4
+### Patch Changes
+
+- Updated dependencies [[`0152308`](https://github.com/graphql-hive/gateway/commit/015230816bac11f0f227136fb0686779163294e1)]:
+  - @graphql-hive/gateway@3.1.1
+
+## 3.0.3
+### Patch Changes
+
+- Updated dependencies [[`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f), [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8), [`8df54d4`](https://github.com/graphql-hive/gateway/commit/8df54d4b7249b198c4e5d5fb068c69c96153cea2)]:
+  - @graphql-hive/gateway@3.1.0
+
+## 3.0.2
+### Patch Changes
+
+
+
+- [#2799](https://github.com/graphql-hive/gateway/pull/2799) [`d81a6d6`](https://github.com/graphql-hive/gateway/commit/d81a6d6540d168bc442fe1ec15a78141d22eea24) Thanks [@jfairley](https://github.com/jfairley)! - Put a fetch `request` in the context of graphql-ws operations
+  
+  The driver's graphql-ws context had only `req` and `socket`, so anything reading `context.request` failed for WebSocket operations. With the logger at `debug`, for example, Yoga's "Processing GraphQL Parameters" line reads `request.url`, and every WebSocket operation failed with `Cannot read properties of undefined (reading 'url')`. The context now includes `request`, as it does in the gateway's own Node server.
+- Updated dependencies []:
+  - @graphql-hive/gateway@3.0.2
+
+## 3.0.1
+### Patch Changes
+
+
+
+- [`ba33691`](https://github.com/graphql-hive/gateway/commit/ba33691e1b9c31b13532a9f5c41e0711e40ed3a2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Apply plugins configured through gateway options consistently regardless of other driver options.
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@3.0.1
+
+## 3.0.0
+### Major Changes
+
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop GraphQL v15 (and older) support. Only GraphQL v16 and v17 are supported now.
+  
+  Upgrade to `graphql@^16` or `graphql@^17`. Hive Gateway packages require `graphql@^16.9.0` or later.
+  
+  `@graphql-tools/stitch` no longer reads legacy `#` comment descriptions (`commentDescriptions`, removed in GraphQL v16) from type definitions; use string descriptions (`"""..."""`) instead.
+
+
+- [#2775](https://github.com/graphql-hive/gateway/pull/2775) [`d5a8f90`](https://github.com/graphql-hive/gateway/commit/d5a8f9020e3ee7c03f4392ceb5dafbf068b8e390) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Support NestJS 12 and the `@nestjs/platform-node` HTTP adapter. Drop NestJS 10 and 11 support.
+  
+  `HiveGatewayDriver` now accepts the `@nestjs/platform-node` adapter (`getType() === 'node'`), alongside Express and Fastify. The adapter's `NodeRequest` and `NodeResponse` are available as `req` and `res` in the GraphQL context.
+  
+  The peer dependencies are now `@nestjs/common@^12`, `@nestjs/graphql@^14`, and `graphql@^16.11.0 || ^17.0.0` (the range `@nestjs/graphql` 14 requires). Upgrade NestJS to 12 and `@nestjs/graphql` to 14.
+  
+  `@nestjs/graphql` 14 removed `subscriptions-transport-ws`, so the driver no longer configures it. `installSubscriptionHandlers: true` already registered `graphql-ws`, and still does. Only apps that set `subscriptions: { 'subscriptions-transport-ws': ... }` must change: use `subscriptions: { 'graphql-ws': true }`, and move clients to the `graphql-transport-ws` protocol.
+  
+  Closes [#2747](https://github.com/graphql-hive/gateway/issues/2747)
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop Node.js 20 support. The minimum supported Node.js version is now 22.15.0.
+  
+  Upgrade to Node.js 22.15.0 or later.
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Align with GraphQL Yoga 6 / GraphQL Tools majors / whatwg-node: stop using removed helpers.
+  
+  | Removed | Replacement |
+  | --- | --- |
+  | `createGraphQLError` | `new GraphQLError(...)` |
+  | `YogaLogger` / `createLogger` / `yoga.logger` | `Logger` / `yoga.log` |
+  | `crypto` from `@whatwg-node/fetch` | platform `crypto` (Node >=22.15); Gateway still exposes it on `fetchAPI` for Yoga 5 peers |
+  | `mapMaybePromise` and related utils re-exports | `@whatwg-node/promise-helpers` (`handleMaybePromise`, …) |
+  | `createDeferred` / `createDeferredPromise` | `Promise.withResolvers()` |
+  
+  See [graphql-tools#8515](https://github.com/ardatan/graphql-tools/pull/8515) and [yoga#4623](https://github.com/graphql-hive/graphql-yoga/pull/4623).
+
+### Patch Changes
+
+- Updated dependencies [[`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`84aec50`](https://github.com/graphql-hive/gateway/commit/84aec505a6623155781b91b764d39abeea301434), [`4eb4a6c`](https://github.com/graphql-hive/gateway/commit/4eb4a6c89176a04a38ced9cd99608e6c639fd5ee), [`84aec50`](https://github.com/graphql-hive/gateway/commit/84aec505a6623155781b91b764d39abeea301434), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`5144835`](https://github.com/graphql-hive/gateway/commit/51448354ac5c0a3369b051a6fc0708a2461cd212), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2)]:
+  - @graphql-hive/gateway@3.0.0
+  - @graphql-hive/logger@2.0.0
+
+## 2.1.16
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.13
+
+## 2.1.15
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.12
+
+## 2.1.14
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.11
+
+## 2.1.13
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.10
+
+## 2.1.12
+### Patch Changes
+
+- Updated dependencies [[`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f), [`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f)]:
+  - @graphql-hive/logger@1.2.0
+  - @graphql-hive/gateway@2.15.9
+
+## 2.1.11
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.8
+
+## 2.1.10
+### Patch Changes
+
+
+
+- [`e288224`](https://github.com/graphql-hive/gateway/commit/e28822460e2189e3b1e112bf2ad9072d68c01f90) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-tools/utils@^12.1.0` ↗︎](https://www.npmjs.com/package/@graphql-tools/utils/v/12.1.0) (from `^12.0.1`, in `dependencies`)
+- Updated dependencies [[`e288224`](https://github.com/graphql-hive/gateway/commit/e28822460e2189e3b1e112bf2ad9072d68c01f90)]:
+  - @graphql-hive/gateway@2.15.7
+
+## 2.1.9
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.6
+
+## 2.1.8
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.5
+
+## 2.1.7
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.4
+
+## 2.1.6
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.3
+
+## 2.1.5
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.2
+
+## 2.1.4
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.15.1
+
+## 2.1.3
+### Patch Changes
+
+- Updated dependencies [[`f549a09`](https://github.com/graphql-hive/gateway/commit/f549a099824d1eb37a7a77f321db766e16b2f0fd), [`c0e1c7d`](https://github.com/graphql-hive/gateway/commit/c0e1c7dff4432eb0483de0d89d10ba506ecaa819)]:
+  - @graphql-hive/gateway@2.15.0
+
+## 2.1.2
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.14.2
+
+## 2.1.1
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.14.1
+
+## 2.1.0
+### Minor Changes
+
+
+
+- [#2604](https://github.com/graphql-hive/gateway/pull/2604) [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Support GraphQL 16 with @graphql-tools/utils v12
+  
+  Preserves GraphQL 16 compatibility while upgrading to `@graphql-tools/utils` v12, `@graphql-tools/executor` v2, and the compatible `@graphql-tools/schema` and `@graphql-tools/merge` releases. Consumers now receive consistent resolver and execution request types without conflicts between different GraphQL Tools versions.
+  
+  Stitched and delegated operations handle the new executor variable result shape correctly, including variables used by directives. Resolver execution also supports the executor's cancellation and asynchronous work helpers while remaining compatible with the GraphQL 16 `GraphQLResolveInfo` API.
+
+### Patch Changes
+
+
+
+- [#2604](https://github.com/graphql-hive/gateway/pull/2604) [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-tools/utils@^12.0.1` ↗︎](https://www.npmjs.com/package/@graphql-tools/utils/v/12.0.1) (from `^11.0.0`, in `dependencies`)
+- Updated dependencies [[`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830)]:
+  - @graphql-hive/gateway@2.14.0
+
+## 2.0.97
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.13.2
+
+## 2.0.96
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.13.1
+
+## 2.0.95
+### Patch Changes
+
+- Updated dependencies [[`f8ad168`](https://github.com/graphql-hive/gateway/commit/f8ad168710bc228758cbeb483281f2e21cb3d709)]:
+  - @graphql-hive/gateway@2.13.0
+
+## 2.0.94
+### Patch Changes
+
+
+
+- [#2549](https://github.com/graphql-hive/gateway/pull/2549) [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2) Thanks [@dotansimha](https://github.com/dotansimha)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-mesh/types@^0.107.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/types/v/0.107.1) (from `^0.105.0`, in `dependencies`)
+- Updated dependencies [[`e5fa81f`](https://github.com/graphql-hive/gateway/commit/e5fa81f6e1fab2c9b296ae35903ac780abfc1470), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`98403d3`](https://github.com/graphql-hive/gateway/commit/98403d3cb90fa9e49f84178d2bce73477242d314), [`e5fa81f`](https://github.com/graphql-hive/gateway/commit/e5fa81f6e1fab2c9b296ae35903ac780abfc1470)]:
+  - @graphql-hive/gateway@2.12.0
+
+## 2.0.93
+### Patch Changes
+
+- Updated dependencies [[`60111ef`](https://github.com/graphql-hive/gateway/commit/60111ef99f36a6285ba4feb5d31077838d1c1dbe), [`60111ef`](https://github.com/graphql-hive/gateway/commit/60111ef99f36a6285ba4feb5d31077838d1c1dbe)]:
+  - @graphql-hive/gateway@2.11.2
+
+## 2.0.92
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.11.1
+
+## 2.0.91
+### Patch Changes
+
+
+
+- [#2328](https://github.com/graphql-hive/gateway/pull/2328) [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-mesh/types@^0.105.0` ↗︎](https://www.npmjs.com/package/@graphql-mesh/types/v/0.105.0) (from `^0.104.28`, in `dependencies`)
+- Updated dependencies [[`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c)]:
+  - @graphql-hive/gateway@2.11.0
+
+## 2.0.90
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.10.10
+
+## 2.0.89
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.10.9
+
+## 2.0.88
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.10.8
+
+## 2.0.87
+### Patch Changes
+
+- Updated dependencies [[`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc)]:
+  - @graphql-hive/gateway@2.10.7
+
+## 2.0.86
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.10.6
+
+## 2.0.85
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.10.5
+
+## 2.0.84
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-hive/gateway@2.10.4
+
+## 2.0.83
+### Patch Changes
+
+- Updated dependencies [[`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6), [`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6)]:
+  - @graphql-hive/gateway@2.10.3
+  - @graphql-hive/logger@1.1.1
+
+## 2.0.82
+### Patch Changes
+
+- Updated dependencies [[`71ac628`](https://github.com/graphql-hive/gateway/commit/71ac628faedacbe1f3254d7085af02929d04e3f0)]:
+  - @graphql-hive/gateway@2.10.2
+
+## 2.0.81
+### Patch Changes
+
+- Updated dependencies [[`736a7dd`](https://github.com/graphql-hive/gateway/commit/736a7ddfd8f9d1a5a57f009d6dbc062b2686d38a)]:
+  - @graphql-hive/gateway@2.10.1
+
+## 2.0.80
+### Patch Changes
+
+- Updated dependencies [[`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53), [`bff3ce4`](https://github.com/graphql-hive/gateway/commit/bff3ce44180bbc232dae0387e705f196a0838875), [`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53), [`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53), [`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53), [`6ff1264`](https://github.com/graphql-hive/gateway/commit/6ff126445d61f595262ea52b067bf257bf043d53)]:
+  - @graphql-hive/gateway@2.10.0
+
+## 2.0.79
+### Patch Changes
+
+- Updated dependencies [[`43bc433`](https://github.com/graphql-hive/gateway/commit/43bc433e9752cefad9f8b8646610ce71b9751ecf)]:
+  - @graphql-hive/gateway@2.9.0
+
 ## 2.0.78
 ### Patch Changes
 

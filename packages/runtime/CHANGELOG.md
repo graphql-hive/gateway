@@ -1,5 +1,960 @@
 # @graphql-hive/gateway-runtime
 
+## 3.1.2
+### Patch Changes
+
+
+
+- [#2845](https://github.com/graphql-hive/gateway/pull/2845) [`07f6901`](https://github.com/graphql-hive/gateway/commit/07f69016ea61897fbb6c7ceaf9503dd956998371) Thanks [@ardatan](https://github.com/ardatan)! - Update Mesh-published workspace dependencies (`@graphql-mesh/*`, `@omnigraph/*`, and Mesh-owned `@graphql-tools/*`) to the latest age-gate eligible releases, including `@graphql-tools/stitch@12.0.14`, `@graphql-tools/federation@6.0.15`, `@graphql-mesh/fusion-runtime@3.0.15`, and `@graphql-mesh/incontext-sdk-codegen@0.4.15` (stitch reentry back-edge keeps nested User.reviews; utils remains `@graphql-mesh/utils@0.108.5`).
+
+## 3.1.1
+### Patch Changes
+
+
+
+- [#2832](https://github.com/graphql-hive/gateway/pull/2832) [`0152308`](https://github.com/graphql-hive/gateway/commit/015230816bac11f0f227136fb0686779163294e1) Thanks [@ardatan](https://github.com/ardatan)! - Update Mesh-published workspace dependencies (`@graphql-mesh/*`, `@omnigraph/*`, and Mesh-owned `@graphql-tools/*`) to the latest age-gate eligible releases. Pin `@apollo/gateway` to `2.14.4` so the in-process federation bench keeps working under GraphQL 17.
+
+- Updated dependencies [[`2c7b7b6`](https://github.com/graphql-hive/gateway/commit/2c7b7b635b7183248522f1a8b38a1b90f7e32528)]:
+  - @graphql-hive/pubsub@3.0.1
+
+## 3.1.0
+### Minor Changes
+
+
+
+- [#2808](https://github.com/graphql-hive/gateway/pull/2808) [`8df54d4`](https://github.com/graphql-hive/gateway/commit/8df54d4b7249b198c4e5d5fb068c69c96153cea2) Thanks [@ardatan](https://github.com/ardatan)! - Upgrade to Mesh v2 and the latest Stitching dependencies
+  
+  - Hive Gateway now runs on the new Stitching Runtime
+  - The connector directives `@connect` and `@source` automatically resolve to `@graphql-mesh/transport-connect`
+  - Subgraph mode (`serveSubgraph`) now builds the executable schema with Mesh `buildSubgraphSchema` from `@graphql-mesh/subgraph`, covering Connect directives, `@source` transforms, Federation `_entities` / `_service`, `@lookup` and pubsub
+  - The legacy `logger` wrapper has been dropped since Mesh v2 no longer needs it
+  - Federation `@fromContext` is now supported by the Stitching Runtime
+  
+  ## Migration steps for operators
+  
+  1. Raise Node to `>=22.18.0`.
+  
+  2. Replace REST transport with Connect.
+  
+     Before:
+  
+     ```ts
+     import transportRest from '@graphql-mesh/transport-rest';
+  
+     defineConfig({
+       transports: {
+         rest: transportRest,
+       },
+     });
+     ```
+  
+     After:
+  
+     ```ts
+     import transportConnect from '@graphql-mesh/transport-connect';
+  
+     defineConfig({
+       transports: {
+         connect: transportConnect,
+       },
+     });
+     ```
+  
+     In composed SDL, replace `kind: "rest"` transport entries with `kind: "connect"`.
+  
+  3. Recompose Mesh OpenAPI / REST-family subgraphs with compose-cli 2.x so SDL uses Connect `@connect` / `@source` instead of the old REST transport shapes.
+  
+  4. Move pubsub directive `@link` imports.
+  
+     Before: `https://specs.graphql-mesh.dev/core/v0.1` (or other core/v0.1 pubsub stamps)
+  
+     After: `https://specs.graphql-mesh.dev/pubsub/v0.1`
+  
+  5. Regenerate composed SDL (no `@extraSchemaDefinitionDirective` packing). `restoreExtraDirectives` remains a no-op for compatibility.
+  
+  6. Prefer `@resolveTo(subgraph:, coordinate:, args:)` with `$this` / `$batch` JSONSelection. Keep `@merge` for list/batch Type Merging; use Federation `@lookup` / `@is` / `@internal` for single-object Query entity entries when you own the SDL.
+  
+  Closes [#2812](https://github.com/graphql-hive/gateway/issues/2812)
+
+### Patch Changes
+
+
+
+- [#2823](https://github.com/graphql-hive/gateway/pull/2823) [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Upgrade the Mesh and GraphQL Tools dependencies from [Mesh release #10111](https://github.com/ardatan/graphql-mesh/pull/10111), including `@graphql-tools/executor-common@^2.1.0` and `@graphql-tools/executor-http@^4.1.0`. The gateway does not opt in to raw HTTP responses.
+
+
+- [#2821](https://github.com/graphql-hive/gateway/pull/2821) [`fbb314a`](https://github.com/graphql-hive/gateway/commit/fbb314a7a8de3c968241e1d2a357a153f2ef962f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Write Router Runtime Responses From Subgraph Bytes
+  
+  For supported queries, the router runtime merges subgraph response bytes on a response tape and writes the projected response directly from those bytes. Plans that use entity reuse, context variables, rewrites, or other unsupported features still run on parsed objects. Subgraph errors retain their service names and error codes on either path.
+- Updated dependencies [[`0a677b2`](https://github.com/graphql-hive/gateway/commit/0a677b27df82112632b4cf998ef29b05ad37790f), [`0b24099`](https://github.com/graphql-hive/gateway/commit/0b24099aa7fb645c944368741f78979cf0a158d8)]:
+  - @graphql-hive/signal@3.1.0
+  - @graphql-mesh/hmac-upstream-signature@3.1.1
+
+## 3.0.2
+### Patch Changes
+
+
+
+- [#2798](https://github.com/graphql-hive/gateway/pull/2798) [`dfcb38d`](https://github.com/graphql-hive/gateway/commit/dfcb38df99f13ad5d10c4d2e44a3a3f09c907bbb) Thanks [@jfairley](https://github.com/jfairley)! - Clear the upstream timeout when a subgraph executor returns synchronously
+  
+  With `upstreamCancellation` enabled, a subgraph call made after the client has disconnected gets a synchronous result from the HTTP executor. `useUpstreamTimeout` returned that result without clearing its timer, so when the timeout elapsed it rejected a promise nothing handled, and Node exited with an unhandled rejection.
+
+
+- [#2803](https://github.com/graphql-hive/gateway/pull/2803) [`8dfe410`](https://github.com/graphql-hive/gateway/commit/8dfe410f6afd82d3cfda077de4a4735dec33cde5) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Upstream timeout errors are now masked like other unexpected errors when error masking is enabled. With masking disabled they still include the `GATEWAY_TIMEOUT` code and the upstream request and response details.
+
+
+
+- [#2802](https://github.com/graphql-hive/gateway/pull/2802) [`55a9a00`](https://github.com/graphql-hive/gateway/commit/55a9a001448cdea5ee3c0da90a5495d6e4fa8175) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Keep WebSocket upgrade request headers separate from the client initialization payload. `context.headers` now only contains the upgrade request headers; read `connection_init` payload values from `context.connectionParams`. For example, transport interpolations like `{context.headers.authorization}` that relied on the init payload should use `{context.connectionParams.authorization}` instead. Values such as the client name and version for usage reporting, or rate limiting identifiers, are no longer picked up from the init payload.
+
+
+
+- [#2801](https://github.com/graphql-hive/gateway/pull/2801) [`edbbf24`](https://github.com/graphql-hive/gateway/commit/edbbf24196b0a2619d57e9e039ae4b95bbed7a1a) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Improve key generation for inbound in-flight request deduplication.
+
+## 3.0.1
+### Patch Changes
+
+- Updated dependencies [[`ce2bcbf`](https://github.com/graphql-hive/gateway/commit/ce2bcbfd99c9799db36d266dd3e3b7dc368d46fb)]:
+  - @graphql-mesh/hmac-upstream-signature@3.1.0
+
+## 3.0.0
+### Major Changes
+
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Enable `executionCancellation` and `upstreamCancellation` by default
+  
+  When the client disconnects or aborts the request, the gateway now stops executing the operation and aborts the in-flight upstream subgraph requests by default.
+  
+  To restore the previous behaviour, explicitly disable them:
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway';
+  
+  export const gatewayConfig = defineConfig({
+    executionCancellation: false,
+    upstreamCancellation: false,
+  });
+  ```
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop GraphQL v15 (and older) support. Only GraphQL v16 and v17 are supported now.
+  
+  Upgrade to `graphql@^16` or `graphql@^17`. Hive Gateway packages require `graphql@^16.9.0` or later.
+  
+  `@graphql-tools/stitch` no longer reads legacy `#` comment descriptions (`commentDescriptions`, removed in GraphQL v16) from type definitions; use string descriptions (`"""..."""`) instead.
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Incremental delivery (`@defer` / `@stream`) Accept negotiation uses the shared `INCREMENTAL_DELIVERY_SPECS` table from `@graphql-tools/utils`.
+  
+  Client Accept (gateway responses) and upstream Accept (subgraph calls) are separate:
+  
+  | Direction | Default | Force |
+  | --- | --- | --- |
+  | Client → Gateway (Yoga) | Negotiate from `Accept`; echo spec on `Content-Type` | n/a (client-driven) |
+  | Gateway → Subgraph (`executor-http`) | Bare `multipart/mixed` (no spec param) | `incrementalSpec: 'v0.1' \| 'v0.2'` on executor or `ExecutionRequest` |
+  
+  | Spec | Accept / Content-Type parameter | Payload |
+  | --- | --- | --- |
+  | `'v0.1'` | `multipart/mixed;deferSpec=20220824` | `{ incremental: [{ path, label, data \| items }], hasNext }` |
+  | `'v0.2'` | `multipart/mixed;incrementalSpec=v0.2` | `pending` / `id` / `subPath` / `completed` |
+  
+  `mergeIncrementalResult` merges both formats. Force `'v0.1'` when stitching `IncrementalReceiver` needs path/label patches. Client `Accept` is never copied onto upstream `Accept`.
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Drop Node.js 20 support. The minimum supported Node.js version is now 22.15.0.
+  
+  Upgrade to Node.js 22.15.0 or later.
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - **Breaking:** Remove the `onDelegationPlan` and `onDelegationStageExecute` plugin hooks (and the debug plugin that only existed for them). Those hooks blocked delegation-plan memoization and were rarely used.
+  
+  Delegation-plan memoization is restored with a parent field-presence seed key:
+  
+  - Types **without** computed / `@requires` field selections ignore parent shape and share one cached plan per `(schema, sourceSubschema, variables, fragments, fieldNodes)` tuple (same as the previous always-on `memoize5of7` path).
+  - Types **with** `fieldSelectionSets` (computed / `@requires`) still memoize when parents expose the same fields, so list merges reuse plans without breaking clone-less requires.
+  - Progressive override still skips memoize.
+  
+  `onDelegate` is unchanged.
+  
+  ### Migration
+  
+  Delete hook usage from gateway / fusion plugins:
+  
+  ```ts
+  // before
+  const gateway = createGatewayRuntime({
+    supergraph,
+    plugins: [
+      {
+        onDelegationPlan() {
+          /* ... */
+        },
+        onDelegationStageExecute() {
+          /* ... */
+        },
+      },
+    ],
+  });
+  
+  // after: remove those hooks
+  const gateway = createGatewayRuntime({
+    supergraph,
+    plugins: [
+      {
+        onDelegate({ typeName, fieldName }) {
+          // still supported for per-delegation instrumentation
+        },
+      },
+    ],
+  });
+  ```
+  
+  If you relied on plan/stage hooks only for debugging, use existing logging / OpenTelemetry plugins instead. No stitchSchemas merge-config change is required for the memoize restore.
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Remove deprecated gateway options and CLI flags:
+  
+  - Persisted documents: `allowArbitraryOperations` → use `allowArbitraryDocuments`
+  - Rate limiting: bare `rateLimiting: [...]` → `rateLimiting: { config: [...] }`
+  - Hive Console `usage.clientInfo`: object form removed; pass `(context) => ClientInfo | null`
+  - CLI: `--hive-registry-token` / `--hive-usage-target` removed; use `--hive-access-token` with `--hive-target` (or usage/trace-specific tokens)
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Do not trust the incoming `x-request-id` header by default
+  
+  The request ID is taken from the ID the server framework already assigned to the request (for example Fastify's `request.id`), otherwise a new one is generated. The incoming `x-request-id` header is ignored, so clients reaching the gateway directly cannot pick request IDs that collide with other requests in the logs.
+  
+  If the gateway is reachable only through a proxy or another gateway that sets the header itself, trust the header:
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway';
+  
+  export const gatewayConfig = defineConfig({
+    requestId: {
+      trustHeader: true,
+    },
+  });
+  ```
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Remove `TransportContext.logger`. Use `TransportContext.log` (`@graphql-hive/logger`) only.
+
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Align with GraphQL Yoga 6 / GraphQL Tools majors / whatwg-node: stop using removed helpers.
+  
+  | Removed | Replacement |
+  | --- | --- |
+  | `createGraphQLError` | `new GraphQLError(...)` |
+  | `YogaLogger` / `createLogger` / `yoga.logger` | `Logger` / `yoga.log` |
+  | `crypto` from `@whatwg-node/fetch` | platform `crypto` (Node >=22.15); Gateway still exposes it on `fetchAPI` for Yoga 5 peers |
+  | `mapMaybePromise` and related utils re-exports | `@whatwg-node/promise-helpers` (`handleMaybePromise`, …) |
+  | `createDeferred` / `createDeferredPromise` | `Promise.withResolvers()` |
+  
+  See [graphql-tools#8515](https://github.com/ardatan/graphql-tools/pull/8515) and [yoga#4623](https://github.com/graphql-hive/graphql-yoga/pull/4623).
+
+### Minor Changes
+
+
+
+- [#2670](https://github.com/graphql-hive/gateway/pull/2670) [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Expose Yoga's `maxRequestBodySize` option in the gateway configuration. The default limit is 25,000,000 bytes
+  
+  Set a different byte limit, or use `false` to disable it:
+  
+  ```ts
+  import { createGatewayRuntime } from '@graphql-hive/gateway-runtime';
+  
+  const gateway = createGatewayRuntime({
+    supergraph,
+    maxRequestBodySize: 5_000_000,
+  });
+  ```
+  
+  Enforcing the limit streams request bodies through a byte counter, making POST body parsing asynchronous even for in-memory bodies. Code that previously received a synchronous `Response` from `gateway.fetch()` must await the result:
+  
+  ```ts
+  const response = await gateway.fetch('http://localhost/graphql', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query: '{ hello }' }),
+  });
+  const result = await response.json();
+  ```
+  
+  To retain synchronous execution for in-memory requests, disable the limit:
+  
+  ```ts
+  import { createGatewayRuntime } from '@graphql-hive/gateway-runtime';
+  
+  const gateway = createGatewayRuntime({
+    supergraph,
+    maxRequestBodySize: false,
+  });
+  ```
+  
+  Disabling the gateway's limit alone is not enough if an upstream server still performs asynchronous body parsing. Disabling all such limits removes this particular asynchronous step; it does not guarantee synchronous execution if resolvers, plugins, network requests, or other processing are asynchronous.
+  
+  Only disable the limit if an appropriate request-body limit is enforced elsewhere.
+
+
+- [#2763](https://github.com/graphql-hive/gateway/pull/2763) [`4eb4a6c`](https://github.com/graphql-hive/gateway/commit/4eb4a6c89176a04a38ced9cd99608e6c639fd5ee) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Support GraphQL v17
+  
+  Hive Gateway and the stitching, wrapping and federation packages work with GraphQL v17 alongside v16. The `graphql` peer dependency range stays `^16 || ^17`, so projects that install the packages themselves keep the GraphQL version they already use.
+  
+  Schema stitching, schema wrapping (including `TransformEnumValues` with defaults defined in SDL), `federationToStitchingSDL` and demand control behave the same on both versions.
+  
+  ## Docker images and binary ship GraphQL v17
+  
+  The Hive Gateway Docker images and the standalone binary come with `graphql@17.1.0`. Custom code loaded by the gateway configuration, like plugins, additional resolvers, transforms and hooks, runs against GraphQL v17. Code that only uses the gateway APIs needs no changes. Code that uses GraphQL internals directly might, see the [GraphQL.js v16 to v17 upgrade guide](https://www.graphql-js.org/upgrade-guides/v16-v17/) for all changes.
+  
+  ### Variable values in resolver info
+  
+  `info.variableValues` is an object of `{ sources, coerced }` instead of a flat map of variable names to values. Read the variable values from `info.variableValues.coerced`, or use `getCoercedVariableValues` from `@graphql-tools/delegate` to support both versions.
+  
+  ```ts
+  import { getCoercedVariableValues } from '@graphql-tools/delegate';
+  
+  const variables = getCoercedVariableValues(info.variableValues);
+  ```
+  
+  ### Calling `getArgumentValues` and `getDirectiveValues`
+  
+  The `variableValues` argument of `getArgumentValues` and `getDirectiveValues` from `graphql` expects the `{ sources, coerced }` shape too. Wrap a flat map of variables with `asGetArgumentValuesVariables` from `@graphql-tools/utils`, which works with both versions.
+  
+  ```ts
+  import { asGetArgumentValuesVariables } from '@graphql-tools/utils';
+  import { getArgumentValues } from 'graphql';
+  
+  const args = getArgumentValues(
+    field,
+    fieldNode,
+    asGetArgumentValuesVariables(variables),
+  );
+  ```
+  
+  ### Empty lists in parsed documents
+  
+  Parsed documents leave out empty lists. For example, a field without arguments has `arguments` set to `undefined` instead of `[]`, and the same goes for `directives`, `variableDefinitions`, `interfaces` and `fields`. Use optional chaining or a fallback like `node.directives ?? []` when reading them.
+  
+  ### Default values defined in SDL
+  
+  Default values of arguments and input fields defined in SDL are kept as an AST node in `default.literal`, and `defaultValue` is `undefined`. Read `default` first and fall back to `defaultValue` to support both versions. When mapping a schema and changing a default, set `default` to `undefined` next to the new `defaultValue`, otherwise the literal from SDL is still used.
+  
+  ### Custom scalars
+  
+  Scalars have the `coerceOutputValue`, `coerceInputValue`, `coerceInputLiteral` and `valueToLiteral` functions next to the deprecated `serialize`, `parseValue` and `parseLiteral`. When building a scalar from another scalar's `toConfig()` and replacing its coercion, replace the new functions too, otherwise they keep coercing with the original implementation.
+  
+  ### Errors
+  
+  `GraphQLError` sets the standard `cause` property to its original error. Errors from subgraphs that the gateway relays to clients have the subgraph error as `cause`. What clients receive stays the same.
+  
+  ### Printing and introspection
+  
+  `print` formats object values with spaces, like `{ a: 1 }` instead of `{a: 1}`, and breaks long ones over several lines. The `reason` argument of `@deprecated` and the `includeDeprecated` argument of introspection fields are non-nullable. Update snapshots or string comparisons of printed documents and introspection results.
+  
+  Closes [#2750](https://github.com/graphql-hive/gateway/issues/2750)
+
+
+- [#2768](https://github.com/graphql-hive/gateway/pull/2768) [`abde25d`](https://github.com/graphql-hive/gateway/commit/abde25d02f1cf0494210121b0aa6426513ac90e3) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Run every subgraph fetch as soon as the fetches it needs data from are done
+  
+  The query plan now says which fetches each fetch waits for, so a fetch no longer waits for unrelated siblings. In `{ topProducts { inStock reviews { author { name } } } }`, the authors are fetched as soon as the reviews arrive, even when the stock is still loading.
+  
+  The router runtime also takes the entity keys, the possible types of abstract types and the shape of the response straight from the query planner, instead of working them out from the supergraph for every request.
+  
+  `@fromContext` fetches now respect a configurable alias limit. Such a fetch sends one aliased `_entities` field per group of distinct context values, so a subgraph that caps the aliases of an operation could reject it. With `maxAliasesPerRequest` the groups are split into as many requests as it takes to stay within the limit, like the Hive Router's `traffic_shaping` `max_aliases_per_request` does. There is no limit by default. Requests to a subgraph with a limit are not batched, because batching would merge the split requests back into one.
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway';
+  
+  export const gatewayConfig = defineConfig({
+    // at most 15 aliases per request, and 4 for the accounts subgraph
+    maxAliasesPerRequest: { '*': 15, accounts: 4 },
+    // or the same limit for all subgraphs
+    // maxAliasesPerRequest: 15,
+  });
+  ```
+  
+  The query planner decides how many groups go in one request now. Contextual arguments that are non-null are still fetched with one request per group.
+  
+  Other changes you may notice:
+  
+  - Query plans exposed through `onQueryPlan`, `extensions.queryPlan` and the shared query plan cache now include the shape of the response (`projection`), the `id` and `dependsOn` of every fetch, and the `completes` of every batch fetch.
+  - Query plans in the shared cache are now kept per query planner version and alias limits. Plans cached by an earlier version or with other limits are not reused, they are planned again.
+  - A custom scalar holding an object is replaced as a whole when two subgraphs return it for the same field, instead of being merged.
+  - When two subgraphs return the same field, a `null` from one of them no longer overwrites the value from the other.
+
+### Patch Changes
+
+
+
+- [#2777](https://github.com/graphql-hive/gateway/pull/2777) [`5144835`](https://github.com/graphql-hive/gateway/commit/51448354ac5c0a3369b051a6fc0708a2461cd212) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Clear the upstream timeout timer as soon as a non-streaming subgraph request settles
+  
+  The upstream timeout signal stays referenced only for as long as the subgraph request is in flight, so the request and everything around it can be garbage collected right after it completes instead of being retained until the timeout expires.
+- Updated dependencies [[`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`4eb4a6c`](https://github.com/graphql-hive/gateway/commit/4eb4a6c89176a04a38ced9cd99608e6c639fd5ee), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`75d12e5`](https://github.com/graphql-hive/gateway/commit/75d12e51fc84d13991a78349ad563329fb292459), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`abde25d`](https://github.com/graphql-hive/gateway/commit/abde25d02f1cf0494210121b0aa6426513ac90e3), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2), [`1204709`](https://github.com/graphql-hive/gateway/commit/12047092208631559c48d147d861815d63d953c2)]:
+  - @graphql-tools/stitch@11.0.0
+  - @graphql-tools/delegate@13.0.0
+  - @graphql-tools/batch-delegate@11.0.0
+  - @graphql-tools/executor-common@2.0.0
+  - @graphql-tools/executor-http@4.0.0
+  - @graphql-tools/federation@5.0.0
+  - @graphql-mesh/fusion-runtime@2.0.0
+  - @graphql-mesh/hmac-upstream-signature@3.0.0
+  - @graphql-mesh/transport-common@2.0.0
+  - @graphql-tools/wrap@12.0.0
+  - @graphql-hive/logger@2.0.0
+  - @graphql-hive/pubsub@3.0.0
+  - @graphql-hive/signal@3.0.0
+
+## 2.14.4
+### Patch Changes
+
+- Updated dependencies [[`a0bd5e8`](https://github.com/graphql-hive/gateway/commit/a0bd5e8882d04c1211c244adc991e62bb4e5c369)]:
+  - @graphql-tools/delegate@12.3.6
+  - @graphql-tools/batch-delegate@10.1.8
+  - @graphql-tools/federation@4.6.7
+  - @graphql-mesh/fusion-runtime@1.15.1
+  - @graphql-tools/stitch@10.4.6
+  - @graphql-tools/wrap@11.2.8
+
+## 2.14.3
+### Patch Changes
+
+
+
+- [#2774](https://github.com/graphql-hive/gateway/pull/2774) [`5cb2482`](https://github.com/graphql-hive/gateway/commit/5cb2482881397af69c81111f04797ff8adbc12c8) Thanks [@ardatan](https://github.com/ardatan)! - Support the incoming Mesh v2 supergraph shape (join transport, core `@link` / `@source`, Connectors without bare `@transport`).
+
+- Updated dependencies [[`5cb2482`](https://github.com/graphql-hive/gateway/commit/5cb2482881397af69c81111f04797ff8adbc12c8)]:
+  - @graphql-mesh/fusion-runtime@1.15.0
+
+## 2.14.2
+### Patch Changes
+
+
+
+- [#2767](https://github.com/graphql-hive/gateway/pull/2767) [`ad89e84`](https://github.com/graphql-hive/gateway/commit/ad89e8443b1839e79fa6c34a0347a2f3c67d3ec2) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@theguild/federation-composition@^0.27.2` ↗︎](https://www.npmjs.com/package/@theguild/federation-composition/v/0.27.2) (from `^0.26.1`, in `dependencies`)
+- Updated dependencies [[`b180423`](https://github.com/graphql-hive/gateway/commit/b1804230911a8cd047ee0953304469ff4cb6b131), [`ad89e84`](https://github.com/graphql-hive/gateway/commit/ad89e8443b1839e79fa6c34a0347a2f3c67d3ec2), [`ad89e84`](https://github.com/graphql-hive/gateway/commit/ad89e8443b1839e79fa6c34a0347a2f3c67d3ec2), [`ad89e84`](https://github.com/graphql-hive/gateway/commit/ad89e8443b1839e79fa6c34a0347a2f3c67d3ec2)]:
+  - @graphql-tools/delegate@12.3.5
+  - @graphql-tools/stitch@10.4.5
+  - @graphql-tools/batch-delegate@10.1.7
+  - @graphql-tools/federation@4.6.6
+  - @graphql-mesh/fusion-runtime@1.14.2
+  - @graphql-tools/wrap@11.2.7
+
+## 2.14.1
+### Patch Changes
+
+- Updated dependencies [[`5e70bc4`](https://github.com/graphql-hive/gateway/commit/5e70bc4a40a265ef5750fcd4b695474627d3bc46)]:
+  - @graphql-mesh/fusion-runtime@1.14.1
+
+## 2.14.0
+### Minor Changes
+
+
+
+- [#2657](https://github.com/graphql-hive/gateway/pull/2657) [`c3d7794`](https://github.com/graphql-hive/gateway/commit/c3d77944aea67b53a18cd3688dc3a5dd6aae75be) Thanks [@n1ru4l](https://github.com/n1ru4l)! - Report the graph version along with the usage to Hive Console
+  
+  When the supergraph (or the proxied schema) is loaded from the Hive CDN, the graph and graph version ids provided by the CDN are now sent with the usage reports of the operations executed against that schema.
+
+### Patch Changes
+
+
+
+- [#2657](https://github.com/graphql-hive/gateway/pull/2657) [`c3d7794`](https://github.com/graphql-hive/gateway/commit/c3d77944aea67b53a18cd3688dc3a5dd6aae75be) Thanks [@n1ru4l](https://github.com/n1ru4l)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-hive/core@^0.24.0` ↗︎](https://www.npmjs.com/package/@graphql-hive/core/v/0.24.0) (from `^0.22.1`, in `dependencies`)
+  - Updated dependency [`@graphql-hive/yoga@^0.50.1` ↗︎](https://www.npmjs.com/package/@graphql-hive/yoga/v/0.50.1) (from `^0.48.2`, in `dependencies`)
+  - Updated dependency [`graphql-yoga@^5.24.4` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/5.24.4) (from `^5.21.1`, in `dependencies`)
+- Updated dependencies [[`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f), [`5267e90`](https://github.com/graphql-hive/gateway/commit/5267e90a49891730ffb29ab599badd11dc01ce4f), [`c3d7794`](https://github.com/graphql-hive/gateway/commit/c3d77944aea67b53a18cd3688dc3a5dd6aae75be)]:
+  - @graphql-hive/logger@1.2.0
+  - @graphql-mesh/fusion-runtime@1.14.0
+  - @graphql-mesh/transport-common@1.1.3
+
+## 2.13.5
+### Patch Changes
+
+- Updated dependencies [[`3e0a896`](https://github.com/graphql-hive/gateway/commit/3e0a896cf110d8a6290e20b10b6865813301f5ca)]:
+  - @graphql-tools/delegate@12.3.4
+  - @graphql-tools/executor-http@3.6.2
+  - @graphql-tools/batch-delegate@10.1.6
+  - @graphql-tools/federation@4.6.5
+  - @graphql-mesh/fusion-runtime@1.13.5
+  - @graphql-tools/stitch@10.4.4
+  - @graphql-tools/wrap@11.2.6
+
+## 2.13.4
+### Patch Changes
+
+
+
+- [`e288224`](https://github.com/graphql-hive/gateway/commit/e28822460e2189e3b1e112bf2ad9072d68c01f90) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-tools/utils@^12.1.0` ↗︎](https://www.npmjs.com/package/@graphql-tools/utils/v/12.1.0) (from `^12.0.1`, in `dependencies`)
+- Updated dependencies [[`e288224`](https://github.com/graphql-hive/gateway/commit/e28822460e2189e3b1e112bf2ad9072d68c01f90)]:
+  - @graphql-tools/batch-delegate@10.1.5
+  - @graphql-tools/delegate@12.3.3
+  - @graphql-tools/executor-common@1.1.1
+  - @graphql-tools/executor-http@3.6.1
+  - @graphql-tools/federation@4.6.4
+  - @graphql-mesh/fusion-runtime@1.13.4
+  - @graphql-mesh/hmac-upstream-signature@2.1.2
+  - @graphql-tools/stitch@10.4.3
+  - @graphql-mesh/transport-common@1.1.2
+  - @graphql-tools/wrap@11.2.5
+
+## 2.13.3
+### Patch Changes
+
+- Updated dependencies [[`cc5870d`](https://github.com/graphql-hive/gateway/commit/cc5870de856effe1e277b79ee2cd87bd046179a2), [`cc5870d`](https://github.com/graphql-hive/gateway/commit/cc5870de856effe1e277b79ee2cd87bd046179a2)]:
+  - @graphql-mesh/fusion-runtime@1.13.3
+  - @graphql-tools/executor-http@3.6.0
+  - @graphql-tools/federation@4.6.3
+
+## 2.13.2
+### Patch Changes
+
+- Updated dependencies [[`4a2d3b6`](https://github.com/graphql-hive/gateway/commit/4a2d3b6a4e34cbe984ce7e36fd3306d907fb29d1)]:
+  - @graphql-tools/executor-http@3.5.1
+  - @graphql-tools/delegate@12.3.2
+  - @graphql-mesh/fusion-runtime@1.13.2
+  - @graphql-tools/federation@4.6.2
+  - @graphql-tools/batch-delegate@10.1.4
+  - @graphql-tools/stitch@10.4.2
+  - @graphql-tools/wrap@11.2.4
+
+## 2.13.1
+### Patch Changes
+
+- Updated dependencies [[`4c1d3f0`](https://github.com/graphql-hive/gateway/commit/4c1d3f01c4e2842d9fd2c1f81a3f753da1d57405), [`aabe28a`](https://github.com/graphql-hive/gateway/commit/aabe28a87cc4e85f590bbf4340a9c8700d544223), [`a558eea`](https://github.com/graphql-hive/gateway/commit/a558eeae3c94deb60d40f98232b9d4d82ae9d9a1)]:
+  - @graphql-tools/batch-delegate@10.1.3
+  - @graphql-tools/delegate@12.3.1
+  - @graphql-tools/stitch@10.4.1
+  - @graphql-tools/federation@4.6.1
+  - @graphql-mesh/fusion-runtime@1.13.1
+  - @graphql-tools/wrap@11.2.3
+
+## 2.13.0
+### Minor Changes
+
+
+
+- [#2672](https://github.com/graphql-hive/gateway/pull/2672) [`befdb8e`](https://github.com/graphql-hive/gateway/commit/befdb8e3e352650c9f6c4e5fbeadfcf3615ee6ae) Thanks [@ardatan](https://github.com/ardatan)! - Support `@defer` / `@stream` incremental delivery within schema stitching.
+  
+  **Gateway-owned `@defer` (default):** deferred selections are omitted from subgraph requests (only `@requires` / key dependencies are kept), so nested `@defer` can flush before slow fields resolve. Missing fields are filled later via type-merging or source resolvers.
+  
+  **Subgraph-forwarded `@defer`:** set `defer: true` on a `SubschemaConfig` (or `defer: true` on `getStitchedSchemaFromSupergraphSdl`) to forward `@defer` to that subgraph and merge incremental patches via `IncrementalReceiver`. With `batch: true` and `batchingOptions.defer` (or `subschema.defer`), multi-request batches wrap each root selection in `@defer` for subgraph compatibility; results are still collected before DataLoader waiters resolve. Single-request batches pass the AsyncIterable through so the initial payload can flush before deferred patches arrive.
+  
+  **Hive Gateway config:** extend `deferStream` instead of a separate flag:
+  
+  ```ts
+  deferStream: true // client-facing only (gateway-owned omit)
+  deferStream: { subgraph: true } // also forward @defer to every subgraph
+  deferStream: { subgraph: { users: true, '*': false } } // per-subgraph
+  ```
+  
+  `@graphql-tools/executor-http` adds `mergeIncremental` (default `true`: legacy growing snapshots). Set `mergeIncremental: false` to yield raw multipart parts like the default schema executor. Hive Gateway's `@graphql-mesh/transport-http` always uses passthrough (`mergeIncremental: false`).
+  
+  `IncrementalReceiver` prefers raw patches and cheaply tolerates accumulated snapshots (only fills missing keys). The HTTP executor preserves `hasNext` in accumulate mode.
+  
+  `@stream` continues to be forwarded on field directives as before. List streaming in `@graphql-tools/delegate` uses a plain async generator (no `@repeaterjs/repeater` dependency).
+  
+  Hive Router runtime does not plan incremental delivery yet; `deferStream.subgraph` applies to the stitching federation path.
+
+### Patch Changes
+
+
+
+- [#2666](https://github.com/graphql-hive/gateway/pull/2666) [`127576a`](https://github.com/graphql-hive/gateway/commit/127576a9e823cd2425c69432166a175464882b7f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@envelop/generic-auth@^12.0.0` ↗︎](https://www.npmjs.com/package/@envelop/generic-auth/v/12.0.0) (from `^11.0.0`, in `dependencies`)
+
+
+- [#2666](https://github.com/graphql-hive/gateway/pull/2666) [`127576a`](https://github.com/graphql-hive/gateway/commit/127576a9e823cd2425c69432166a175464882b7f) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Fix granular authorization returning HTTP 401 alongside partial GraphQL data when `genericAuth.rejectUnauthenticated` is `false`
+  
+  Default field-level authorization failures now use HTTP 200 in this configuration. Unauthorized fields remain `null` with an `UNAUTHORIZED_FIELD_OR_TYPE` error, while permitted data is still returned. This prevents HTTP intermediaries that discard non-2xx response bodies from hiding otherwise usable partial responses.
+  
+  For example, when JWT authentication is already configured to populate `context.jwt` with a verified payload, configure granular authorization as follows:
+  
+  ```ts
+  import { defineConfig } from '@graphql-hive/gateway'
+  
+  export default defineConfig({
+    supergraph: './supergraph.graphql',
+    genericAuth: {
+      mode: 'protect-granular',
+      resolveUserFn: context => context.jwt?.payload,
+      extractScopes: payload => payload?.roles || [],
+      rejectUnauthenticated: false
+    }
+  })
+  ```
+  
+  Given these types in the graph:
+  
+  ```graphql
+  directive @requiresScopes(scopes: [[String!]!]!) on OBJECT | FIELD_DEFINITION
+  
+  type Query {
+    invoice: Invoice
+  }
+  
+  type Invoice @requiresScopes(scopes: [["GraphQLLabDemo"]]) {
+    id: ID!
+    title: String
+    amount: Float @requiresScopes(scopes: [["ExtraPrivileged"]])
+  }
+  ```
+  
+  A user whose verified JWT contains `roles: ['GraphQLLabDemo']`, but not `ExtraPrivileged`, can request:
+  
+  ```graphql
+  {
+    invoice {
+      id
+      title
+      amount
+    }
+  }
+  ```
+  
+  The gateway returns HTTP 200 with partial data and the authorization error:
+  
+  ```json
+  {
+    "data": {
+      "invoice": {
+        "id": "1",
+        "title": "insurance",
+        "amount": null
+      }
+    },
+    "errors": [
+      {
+        "message": "Unauthorized field or type",
+        "locations": [{ "line": 5, "column": 5 }],
+        "path": ["invoice", "amount"],
+        "extensions": {
+          "code": "UNAUTHORIZED_FIELD_OR_TYPE"
+        }
+      }
+    ]
+  }
+  ```
+  
+  Whole-operation rejection remains unchanged: setting `rejectUnauthenticated: true`, or omitting it, still returns HTTP 401 for default authorization failures. Custom `validateUser` functions and JWT-level rejection settings are unaffected.
+- Updated dependencies [[`127576a`](https://github.com/graphql-hive/gateway/commit/127576a9e823cd2425c69432166a175464882b7f), [`680eb53`](https://github.com/graphql-hive/gateway/commit/680eb53b8d9ef9b45503c819780ff1d592773e35), [`62175b8`](https://github.com/graphql-hive/gateway/commit/62175b81b04237825372370de04dbdc11c239a01), [`befdb8e`](https://github.com/graphql-hive/gateway/commit/befdb8e3e352650c9f6c4e5fbeadfcf3615ee6ae), [`cd30482`](https://github.com/graphql-hive/gateway/commit/cd30482174173564e7a292f36b8dd12cc7cfab59), [`cd30482`](https://github.com/graphql-hive/gateway/commit/cd30482174173564e7a292f36b8dd12cc7cfab59), [`cd30482`](https://github.com/graphql-hive/gateway/commit/cd30482174173564e7a292f36b8dd12cc7cfab59)]:
+  - @graphql-tools/delegate@12.3.0
+  - @graphql-hive/signal@2.1.0
+  - @graphql-mesh/hmac-upstream-signature@2.1.1
+  - @graphql-tools/stitch@10.4.0
+  - @graphql-tools/federation@4.6.0
+  - @graphql-tools/executor-http@3.5.0
+  - @graphql-mesh/fusion-runtime@1.13.0
+  - @graphql-tools/batch-delegate@10.1.2
+  - @graphql-tools/wrap@11.2.2
+  - @graphql-mesh/transport-common@1.1.1
+
+## 2.12.2
+### Patch Changes
+
+- Updated dependencies [[`abf4091`](https://github.com/graphql-hive/gateway/commit/abf40919725f57d81ede935bee27a7b408e7d99b)]:
+  - @graphql-tools/delegate@12.2.1
+  - @graphql-tools/batch-delegate@10.1.1
+  - @graphql-tools/federation@4.5.3
+  - @graphql-mesh/fusion-runtime@1.12.3
+  - @graphql-tools/stitch@10.3.2
+  - @graphql-tools/wrap@11.2.1
+
+## 2.12.1
+### Patch Changes
+
+- Updated dependencies [[`8f582af`](https://github.com/graphql-hive/gateway/commit/8f582af7e2cd250d9538495487c33a64b038bcb4)]:
+  - @graphql-tools/stitch@10.3.1
+  - @graphql-tools/federation@4.5.2
+  - @graphql-mesh/fusion-runtime@1.12.2
+
+## 2.12.0
+### Minor Changes
+
+
+
+- [#2614](https://github.com/graphql-hive/gateway/pull/2614) [`f549a09`](https://github.com/graphql-hive/gateway/commit/f549a099824d1eb37a7a77f321db766e16b2f0fd) Thanks [@jdolle](https://github.com/jdolle)! - Add a `dev` supergraph source that lets the gateway compose a supergraph directly from
+  local/introspected subgraphs (optionally via remote Hive registry composition) without running a
+  separate `hive dev` process.
+  
+  Configure it via `supergraph: { type: 'dev', services: [...] }` in the config file. Each service
+  has a `name`, the `url` the gateway routes to, and an optional `source`: `federation` (default,
+  via the `_service { sdl }` field), `graphql` (standard introspection) or `file` (an SDL file given
+  in `schema`, Node.js only). The services are re-resolved on every polling interval and the
+  supergraph is recomposed only when a schema changed; composition is guarded by the optional
+  `circuitBreaker` option.
+  
+  Remote composition takes `remote`, `registry`, `token` and `target` (`{ byId }` or
+  `{ bySelector: { organizationSlug, projectSlug, targetSlug } }`). On the `supergraph` command the
+  target and token are inherited from the global `--hive-target` (`HIVE_TARGET`, slug path or
+  target UUID) and `--hive-access-token` (`HIVE_ACCESS_TOKEN`) options, so a target and token
+  already configured for usage reporting or tracing are reused; `--dev-remote` (`DEV_REMOTE`) and
+  `--dev-registry` (`DEV_REGISTRY`) are the dev-specific CLI/env overrides. `DEV_REMOTE` accepts
+  truthy/falsy values: `1`, `true`, `yes` or `on` enable remote composition, while `0`, `false`,
+  `off` or an empty value disable it and override `remote: true` from the config file. `registry`
+  defaults to `https://app.graphql-hive.com/graphql` (Hive Cloud) and only needs to be set for
+  self-hosted Hive.
+  The services themselves can also be defined entirely from the CLI using `--dev-service <name>=<url>`
+  (repeated once per service), with `--dev-service-source <name>=federation|graphql|file` and
+  `--dev-service-schema <name>=<path>` as optional per-service overlays keyed by the same service
+  name; when used, these take precedence over any `services` configured in the config file.
+
+### Patch Changes
+
+
+
+- [#2614](https://github.com/graphql-hive/gateway/pull/2614) [`f549a09`](https://github.com/graphql-hive/gateway/commit/f549a099824d1eb37a7a77f321db766e16b2f0fd) Thanks [@jdolle](https://github.com/jdolle)! - dependencies updates:
+  
+  - Added dependency [`@theguild/federation-composition@^0.26.1` ↗︎](https://www.npmjs.com/package/@theguild/federation-composition/v/0.26.1) (to `dependencies`)
+
+## 2.11.1
+### Patch Changes
+
+- Updated dependencies [[`47fe3d6`](https://github.com/graphql-hive/gateway/commit/47fe3d6846f3c6227985168cac6bb2d5f1db91cc)]:
+  - @graphql-tools/executor-http@3.4.1
+  - @graphql-tools/federation@4.5.1
+  - @graphql-mesh/fusion-runtime@1.12.1
+
+## 2.11.0
+### Minor Changes
+
+
+
+- [#2604](https://github.com/graphql-hive/gateway/pull/2604) [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Support GraphQL 16 with @graphql-tools/utils v12
+  
+  Preserves GraphQL 16 compatibility while upgrading to `@graphql-tools/utils` v12, `@graphql-tools/executor` v2, and the compatible `@graphql-tools/schema` and `@graphql-tools/merge` releases. Consumers now receive consistent resolver and execution request types without conflicts between different GraphQL Tools versions.
+  
+  Stitched and delegated operations handle the new executor variable result shape correctly, including variables used by directives. Resolver execution also supports the executor's cancellation and asynchronous work helpers while remaining compatible with the GraphQL 16 `GraphQLResolveInfo` API.
+
+### Patch Changes
+
+
+
+- [#2604](https://github.com/graphql-hive/gateway/pull/2604) [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-tools/utils@^12.0.1` ↗︎](https://www.npmjs.com/package/@graphql-tools/utils/v/12.0.1) (from `^11.0.0`, in `dependencies`)
+- Updated dependencies [[`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830), [`ee4cc07`](https://github.com/graphql-hive/gateway/commit/ee4cc07097926293a8628c075a264e272cad8830)]:
+  - @graphql-mesh/fusion-runtime@1.12.0
+  - @graphql-mesh/hmac-upstream-signature@2.1.0
+  - @graphql-mesh/transport-common@1.1.0
+  - @graphql-tools/batch-delegate@10.1.0
+  - @graphql-tools/delegate@12.2.0
+  - @graphql-tools/executor-common@1.1.0
+  - @graphql-tools/executor-http@3.4.0
+  - @graphql-tools/federation@4.5.0
+  - @graphql-tools/stitch@10.3.0
+  - @graphql-tools/wrap@11.2.0
+
+## 2.10.11
+### Patch Changes
+
+- Updated dependencies [[`e5ea5f4`](https://github.com/graphql-hive/gateway/commit/e5ea5f419bb27abe24e6962f07fd98fb886464f7)]:
+  - @graphql-tools/federation@4.4.15
+  - @graphql-tools/delegate@12.1.4
+  - @graphql-mesh/fusion-runtime@1.11.10
+  - @graphql-tools/batch-delegate@10.0.32
+  - @graphql-tools/stitch@10.2.5
+  - @graphql-tools/wrap@11.1.24
+
+## 2.10.10
+### Patch Changes
+
+- Updated dependencies [[`48e4ab3`](https://github.com/graphql-hive/gateway/commit/48e4ab36ac50dbd29c4855bb8087989b128e4351)]:
+  - @graphql-mesh/fusion-runtime@1.11.9
+
+## 2.10.9
+### Patch Changes
+
+- Updated dependencies [[`eb6569b`](https://github.com/graphql-hive/gateway/commit/eb6569b3ee21bdc16c67c6d356101e66e206d520)]:
+  - @graphql-tools/federation@4.4.14
+  - @graphql-tools/delegate@12.1.3
+  - @graphql-tools/stitch@10.2.4
+  - @graphql-mesh/fusion-runtime@1.11.8
+  - @graphql-tools/batch-delegate@10.0.31
+  - @graphql-tools/wrap@11.1.23
+
+## 2.10.8
+### Patch Changes
+
+
+
+- [#2549](https://github.com/graphql-hive/gateway/pull/2549) [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2) Thanks [@dotansimha](https://github.com/dotansimha)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-mesh/cross-helpers@^0.4.16` ↗︎](https://www.npmjs.com/package/@graphql-mesh/cross-helpers/v/0.4.16) (from `^0.4.13`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/plugin-response-cache@^0.107.2` ↗︎](https://www.npmjs.com/package/@graphql-mesh/plugin-response-cache/v/0.107.2) (from `^0.104.42`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/types@^0.107.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/types/v/0.107.1) (from `^0.105.0`, in `dependencies`)
+  - Updated dependency [`@graphql-mesh/utils@^0.107.1` ↗︎](https://www.npmjs.com/package/@graphql-mesh/utils/v/0.107.1) (from `^0.104.38`, in `dependencies`)
+- Updated dependencies [[`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`091fcd2`](https://github.com/graphql-hive/gateway/commit/091fcd282af0842d24cdb994c8e0a0d635e8c1e2), [`af2cccb`](https://github.com/graphql-hive/gateway/commit/af2cccb7150db504ce42ab6b463166341377614f)]:
+  - @graphql-mesh/fusion-runtime@1.11.7
+  - @graphql-mesh/hmac-upstream-signature@2.0.15
+  - @graphql-mesh/transport-common@1.0.21
+  - @graphql-tools/delegate@12.1.2
+  - @graphql-tools/batch-delegate@10.0.30
+  - @graphql-tools/federation@4.4.13
+  - @graphql-tools/stitch@10.2.3
+  - @graphql-tools/wrap@11.1.22
+
+## 2.10.7
+### Patch Changes
+
+
+
+- [#2523](https://github.com/graphql-hive/gateway/pull/2523) [`90c41c8`](https://github.com/graphql-hive/gateway/commit/90c41c8cc3c65af3184d9dc1f1a194edba141a79) Thanks [@jdolle](https://github.com/jdolle)! - Upgrade `@graphql-hive/core` to 0.22.1.
+  
+  This version improves error handling inside the usage collector to prevent unhandled exceptions from being raised that can kill the application.
+
+## 2.10.6
+### Patch Changes
+
+
+
+- [#2328](https://github.com/graphql-hive/gateway/pull/2328) [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-mesh/types@^0.105.0` ↗︎](https://www.npmjs.com/package/@graphql-mesh/types/v/0.105.0) (from `^0.104.28`, in `dependencies`)
+- Updated dependencies [[`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c), [`530eca8`](https://github.com/graphql-hive/gateway/commit/530eca85a7745d53145ced209b6b2ce4b3798e1c)]:
+  - @graphql-mesh/fusion-runtime@1.11.6
+  - @graphql-mesh/hmac-upstream-signature@2.0.14
+  - @graphql-mesh/transport-common@1.0.20
+
+## 2.10.5
+### Patch Changes
+
+- Updated dependencies [[`9ff0daf`](https://github.com/graphql-hive/gateway/commit/9ff0dafdfaa1db829dbde2c28e98c78e47fc7b24)]:
+  - @graphql-tools/delegate@12.1.1
+  - @graphql-tools/batch-delegate@10.0.29
+  - @graphql-tools/federation@4.4.12
+  - @graphql-mesh/fusion-runtime@1.11.5
+  - @graphql-tools/stitch@10.2.2
+  - @graphql-tools/wrap@11.1.21
+
+## 2.10.4
+### Patch Changes
+
+- Updated dependencies [[`a589a2d`](https://github.com/graphql-hive/gateway/commit/a589a2d9797e67623b28439d0bd30a17e3a247d6)]:
+  - @graphql-tools/stitch@10.2.1
+  - @graphql-tools/federation@4.4.11
+  - @graphql-mesh/fusion-runtime@1.11.4
+
+## 2.10.3
+### Patch Changes
+
+- Updated dependencies [[`96a19f2`](https://github.com/graphql-hive/gateway/commit/96a19f2dc63be7ff1c9a1c6d2d239d153b82153b)]:
+  - @graphql-hive/pubsub@2.2.1
+  - @graphql-mesh/transport-common@1.0.19
+  - @graphql-mesh/fusion-runtime@1.11.3
+
+## 2.10.2
+### Patch Changes
+
+
+
+- [#2473](https://github.com/graphql-hive/gateway/pull/2473) [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-mesh/utils@^0.104.38` ↗︎](https://www.npmjs.com/package/@graphql-mesh/utils/v/0.104.38) (from `^0.104.36`, in `dependencies`)
+- Updated dependencies [[`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc), [`6f2c3b6`](https://github.com/graphql-hive/gateway/commit/6f2c3b64b05f6ba17928fd098915c2167f3daedc)]:
+  - @graphql-hive/pubsub@2.2.0
+  - @graphql-mesh/fusion-runtime@1.11.2
+  - @graphql-mesh/hmac-upstream-signature@2.0.13
+  - @graphql-tools/delegate@12.1.0
+  - @graphql-tools/stitch@10.2.0
+  - @graphql-mesh/transport-common@1.0.18
+  - @graphql-tools/batch-delegate@10.0.28
+  - @graphql-tools/federation@4.4.10
+  - @graphql-tools/wrap@11.1.20
+
+## 2.10.1
+### Patch Changes
+
+- Updated dependencies [[`8a08de3`](https://github.com/graphql-hive/gateway/commit/8a08de36be598f975ba500a28a9bd9710ead2d66), [`65ce370`](https://github.com/graphql-hive/gateway/commit/65ce3702231068c946d4f95147b556cab57ad28c)]:
+  - @graphql-tools/delegate@12.0.20
+  - @graphql-tools/batch-delegate@10.0.27
+  - @graphql-tools/federation@4.4.9
+  - @graphql-mesh/fusion-runtime@1.11.1
+  - @graphql-tools/stitch@10.1.25
+  - @graphql-tools/wrap@11.1.19
+
+## 2.10.0
+### Minor Changes
+
+
+
+- [#2449](https://github.com/graphql-hive/gateway/pull/2449) [`65ecf28`](https://github.com/graphql-hive/gateway/commit/65ecf2829c379e1d3758b6ee61e83728ba9dd99f) Thanks [@advoretsky](https://github.com/advoretsky)! - Add opt-in graceful supergraph reload ("generation overlap").
+  
+  By default, when the supergraph reloads, the previous generation (executor +
+  subgraph transports) is disposed immediately, aborting any in-flight operation
+  on it with a `SCHEMA_RELOAD` / 503 error (queries are retried on the new schema;
+  mutations are not).
+  
+  With the new `gracefulSchemaReload` config the previous generation is kept alive
+  and only new requests are routed to the new one, so in-flight queries and
+  mutations finish on the schema they were admitted under. Operations are
+  reference-counted per generation for their whole lifetime (across all subgraph
+  hops, and until `@defer`/`@stream` streams end). A superseded generation is
+  disposed once idle, or force-disposed after `drainTimeout`; `maxConcurrentGenerations`
+  caps how many generations may overlap. Subscriptions are not pinned: one on a
+  superseded generation ends with `SCHEMA_RELOAD` when that generation is
+  disposed — immediately on reload when nothing is draining, otherwise once the
+  last in-flight operation finishes (at the latest after `drainTimeout`) — and
+  the client then reconnects against the new schema. Disabled by default.
+  
+  ```ts
+  export const gatewayConfig = defineConfig({
+    gracefulSchemaReload: { drainTimeout: 10_000 }, // ms; default off
+  });
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`65ecf28`](https://github.com/graphql-hive/gateway/commit/65ecf2829c379e1d3758b6ee61e83728ba9dd99f)]:
+  - @graphql-mesh/fusion-runtime@1.11.0
+
+## 2.9.10
+### Patch Changes
+
+- Updated dependencies [[`0bbdbbc`](https://github.com/graphql-hive/gateway/commit/0bbdbbc22b75d9705a77f96144af002c796a695d)]:
+  - @graphql-tools/delegate@12.0.19
+  - @graphql-tools/stitch@10.1.24
+  - @graphql-tools/federation@4.4.8
+  - @graphql-mesh/fusion-runtime@1.10.10
+  - @graphql-tools/batch-delegate@10.0.26
+  - @graphql-tools/wrap@11.1.18
+
+## 2.9.9
+### Patch Changes
+
+
+
+- [#2457](https://github.com/graphql-hive/gateway/pull/2457) [`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6) Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  
+  - Updated dependency [`@graphql-hive/yoga@^0.48.2` ↗︎](https://www.npmjs.com/package/@graphql-hive/yoga/v/0.48.2) (from `^0.48.0`, in `dependencies`)
+
+
+- [#2457](https://github.com/graphql-hive/gateway/pull/2457) [`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Remove an empty and unnecessary log during debug
+
+- Updated dependencies [[`2337cb9`](https://github.com/graphql-hive/gateway/commit/2337cb917efd72626c319d952f7713bf3da676d6)]:
+  - @graphql-hive/logger@1.1.1
+  - @graphql-mesh/fusion-runtime@1.10.9
+  - @graphql-mesh/transport-common@1.0.17
+
+## 2.9.8
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-mesh/fusion-runtime@1.10.8
+  - @graphql-tools/delegate@12.0.18
+  - @graphql-tools/batch-delegate@10.0.25
+  - @graphql-tools/federation@4.4.7
+  - @graphql-tools/stitch@10.1.23
+  - @graphql-tools/wrap@11.1.17
+
 ## 2.9.7
 ### Patch Changes
 

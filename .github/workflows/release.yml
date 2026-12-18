@@ -5,23 +5,20 @@ on:
     branches:
       - main
   pull_request:
+  # manually build and push the docker images and binaries of an already published gateway version,
+  # used when the stable release published to npm but failed before the docker and binary jobs ran
+  workflow_dispatch:
+    inputs:
+      gateway-version:
+        description: Already published @graphql-hive/gateway version to build docker images and binaries for
+        required: true
+        type: string
 
 env:
   NODE_NO_WARNINGS: 1
   CI: true
 
 jobs:
-  dependencies:
-    if: github.event_name == 'pull_request' && github.event.pull_request.title != 'Upcoming Release Changes'
-    name: Dependencies
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-dependencies
-      cancel-in-progress: true
-    uses: the-guild-org/shared-config/.github/workflows/changesets-dependencies.yml@v1
-    with:
-      node-version-file: .node-version
-    secrets:
-      githubToken: ${{ secrets.BOT_GITHUB_TOKEN }}
   snapshot-npm-tag:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -68,7 +65,7 @@ jobs:
       publishedPackages: ${{ steps.changesets.outputs.publishedPackages }}
     steps:
       - name: checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
@@ -86,11 +83,11 @@ jobs:
         with:
           tag: ${{ needs.snapshot-npm-tag.outputs.value }}
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
 
   stable:
-    if: github.ref == 'refs/heads/main'
+    # manual dispatches only build docker images and binaries, never publish
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     concurrency: ${{ github.workflow }}-${{ github.ref }}-release-stable
     name: Stable
     permissions:
@@ -104,7 +101,6 @@ jobs:
       versionScript: changeset version
     secrets:
       githubToken: ${{ secrets.BOT_GITHUB_TOKEN }}
-      npmToken: ${{ secrets.NPM_TOKEN }}
   ghcr:
     runs-on: ubuntu-latest
     strategy:
@@ -114,6 +110,7 @@ jobs:
     name: ${{ matrix.runtime }} Docker image
     needs: [stable, snapshot]
     if: always() && github.actor != 'dependabot[bot]' && (
+      inputs.gateway-version ||
       contains(needs.stable.outputs.publishedPackages, '@graphql-hive/gateway') ||
       contains(needs.snapshot.outputs.publishedPackages, '@graphql-hive/gateway')
       )
@@ -123,7 +120,8 @@ jobs:
         id: ver-gateway
         with:
           script: |
-            const publishedPackages = ${{ needs.stable.outputs.publishedPackages || needs.snapshot.outputs.publishedPackages }};
+            // on manual dispatch, fake the published packages from the input version
+            const publishedPackages = ${{ inputs.gateway-version && format('[{{"name":"@graphql-hive/gateway","version":"{0}"}}]', inputs.gateway-version) || needs.stable.outputs.publishedPackages || needs.snapshot.outputs.publishedPackages }};
             const gateway = publishedPackages.find((p) => p.name === '@graphql-hive/gateway');
             if (!gateway) {
               return core.setFailed('@graphql-hive/gateway was not published!');
@@ -131,7 +129,12 @@ jobs:
             const { version } = gateway;
             let r;
             if (context.eventName === 'pull_request') {
-              r = { version, tags: version };
+              // version is like 2.7.0-alpha-49e0277ad6ba49764af44b27cc4febdd3c063d15,
+              // shorten the hash at the end to 7 chars to be 2.7.0-alpha-49e0277
+              const parts = version.split('-');
+              parts[parts.length - 1] = parts[parts.length - 1].slice(0, 7);
+              const shortShaVersion = parts.join('-');
+              r = { version: shortShaVersion, tags: shortShaVersion };
             } else {
               const [major, minor] = version.split('.');
               if (!major || !minor) {
@@ -142,11 +145,11 @@ jobs:
             console.log(r);
             return r;
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Log in to GHCR
-        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -164,7 +167,7 @@ jobs:
       - name: Inject version
         run: yarn workspace @graphql-hive/gateway tsx scripts/inject-version ${{ fromJSON(steps.ver-gateway.outputs.result).version }}
       - name: Bake and Push
-        uses: docker/bake-action@6614cfa25eff9a0b2b2697efb0b6159e7680d584 # v7.2.0
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         env:
           GATEWAY_TAGS: ${{ fromJSON(steps.ver-gateway.outputs.result).tags }}
         with:
@@ -176,7 +179,7 @@ jobs:
           push: true
       - if: github.event_name == 'pull_request'
         name: Comment on PR
-        uses: marocchino/sticky-pull-request-comment@0ea0beb66eb9baf113663a64ec522f60e49231c0 # v3.0.4
+        uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         with:
           # match pr comment like with changesets-snapshot-action from the guild's shared-config
           GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
@@ -193,6 +196,7 @@ jobs:
     name: Binary built on ${{ matrix.os }}
     needs: [stable, snapshot]
     if: always() && (
+      inputs.gateway-version ||
       contains(needs.stable.outputs.publishedPackages, '@graphql-hive/gateway') ||
       contains(needs.snapshot.outputs.publishedPackages, '@graphql-hive/gateway')
       )
@@ -200,14 +204,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          [
-            ubuntu-latest,
-            macos-15-intel,
-            macos-15,
-            windows-latest,
-            ubuntu-24.04-arm,
-          ]
+        os: [ubuntu-latest, macos-15, windows-latest, ubuntu-24.04-arm]
     steps:
       - name: Version
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v7
@@ -215,7 +212,8 @@ jobs:
         with:
           result-encoding: string
           script: |
-            const publishedPackages = ${{ needs.stable.outputs.publishedPackages || needs.snapshot.outputs.publishedPackages }};
+            // on manual dispatch, fake the published packages from the input version
+            const publishedPackages = ${{ inputs.gateway-version && format('[{{"name":"@graphql-hive/gateway","version":"{0}"}}]', inputs.gateway-version) || needs.stable.outputs.publishedPackages || needs.snapshot.outputs.publishedPackages }};
             const gateway = publishedPackages.find((p) => p.name === '@graphql-hive/gateway');
             if (!gateway) {
               return core.setFailed('@graphql-hive/gateway was not published!');
@@ -224,7 +222,7 @@ jobs:
             console.log({ version });
             return version;
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up env
         uses: the-guild-org/shared-config/setup@v1
         with:
@@ -267,13 +265,14 @@ jobs:
       - if: github.event_name == 'pull_request'
         name: Upload artifact
         id: upload
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
         with:
           name: ${{ steps.binary.outputs.name }}
           path: ${{ steps.binary.outputs.path }}
+          retention-days: 7
       - if: github.event_name == 'pull_request'
         name: Comment on PR
-        uses: marocchino/sticky-pull-request-comment@0ea0beb66eb9baf113663a64ec522f60e49231c0 # v3.0.4
+        uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
         with:
           # match pr comment like with changesets-snapshot-action from the guild's shared-config
           GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
@@ -288,7 +287,8 @@ jobs:
   examples:
     name: Examples
     needs: [stable, snapshot]
-    if: always() && (github.event.pull_request.title != 'Upcoming Release Changes') && (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'graphql-hive/gateway' || github.ref == 'refs/heads/main')
+    # examples are not touched on manual dispatches
+    if: always() && github.event_name != 'workflow_dispatch' && (github.event.pull_request.title != 'Upcoming Release Changes') && (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'graphql-hive/gateway' || github.ref == 'refs/heads/main')
     uses: graphql-hive/gateway/.github/workflows/examples.yml@main
     # NOTE: it's possible to use snapshot releases in examples on PRs but we dont because
     #       want the main branch to always use examples of stable releases. yeah sure, the examples

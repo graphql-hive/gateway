@@ -1,11 +1,50 @@
-// https://github.com/unjs/std-env/blob/ab15595debec9e9115a9c1d31bc7597a8e71dbfd/src/runtimes.ts
-const isNode = !globalThis.Bun && globalThis.process?.release?.name === 'node';
+import { controllerInSignalSy, isNode, signalRegistry } from './utils';
 
-const anySignalRegistry = isNode
-  ? new FinalizationRegistry<() => void>((cb) => cb())
-  : null;
+/** Tracks the sources and listener cleanup of each combination without retaining the sources. */
+const combinations = new WeakMap<
+  AbortSignal,
+  { sources: WeakRef<AbortSignal>[]; dispose(): void }
+>();
 
-const controllerInSignalSy = Symbol('CONTROLLER_IN_SIGNAL');
+/**
+ * Stops a signal created by {@link abortSignalAny} from following its sources. Dispose it when
+ * all consumers are done, so long-lived sources do not accumulate listeners. The combination can
+ * return an input signal, so do not dispose a result you do not own. Native signals are unaffected.
+ */
+export function disposeAbortSignal(signal: AbortSignal | undefined): void {
+  if (signal) {
+    combinations.get(signal)?.dispose();
+  }
+}
+
+/**
+ * The signals without duplicates and without the ones another of them already follows, which
+ * would abort it anyway. Like the same signal passed twice, or a signal and one combined from it.
+ */
+function withoutFollowedSignals(signals: AbortSignal[]): AbortSignal[] {
+  const followed = new Set<AbortSignal>();
+  const follow = (signal: AbortSignal) => {
+    for (const ref of combinations.get(signal)?.sources ?? []) {
+      const source = ref.deref();
+      if (source && !followed.has(source)) {
+        followed.add(source);
+        follow(source);
+      }
+    }
+  };
+  for (const signal of signals) {
+    follow(signal);
+  }
+  // keep input order for abort reasons and reuse the set to skip duplicates
+  const kept: AbortSignal[] = [];
+  for (const signal of signals) {
+    if (!followed.has(signal)) {
+      kept.push(signal);
+      followed.add(signal);
+    }
+  }
+  return kept;
+}
 
 /**
  * Memory safe ponyfill of `AbortSignal.any`. In Node environments, the native
@@ -18,6 +57,9 @@ const controllerInSignalSy = Symbol('CONTROLLER_IN_SIGNAL');
 export function abortSignalAny(
   signals: AbortSignal[],
 ): AbortSignal | undefined {
+  if (signals.length > 1) {
+    signals = withoutFollowedSignals(signals);
+  }
   if (signals.length === 0) {
     // if no signals are passed, return undefined because the abortcontroller
     // wouldnt ever be aborted (should be when GCd, but it's only a waste of memory)
@@ -60,35 +102,45 @@ export function abortSignalAny(
     }
     signal.addEventListener('abort', abort);
     eventListenerPairs.push([signalRef, abort]);
-    anySignalRegistry!.register(
+    signalRegistry!.register(
       signal,
       () =>
         // dispose when all of the signals have been GCed
         !--retainedSignalsCount && dispose(),
-      signal,
+      // a source can be shared by several combinations, each with its own registration
+      signalRef,
     );
   }
-
+  let disposed = false;
   function dispose() {
+    if (disposed) {
+      return;
+    }
+    disposed = true;
+    const signal = ctrlRef.deref()?.signal;
+    if (signal) {
+      // a disposed combination doesn't replace any of its sources
+      combinations.delete(signal);
+      signal.removeEventListener('abort', dispose);
+      signalRegistry!.unregister(signal);
+      // @ts-expect-error
+      delete signal[controllerInSignalSy];
+    }
     for (const [signalRef, abort] of eventListenerPairs) {
-      const signal = signalRef.deref();
-      if (signal) {
-        signal.removeEventListener('abort', abort);
-        anySignalRegistry!.unregister(signal);
-      }
-      const ctrl = ctrlRef.deref();
-      if (ctrl) {
-        anySignalRegistry!.unregister(ctrl.signal);
-        // @ts-expect-error
-        delete ctrl.signal[controllerInSignalSy];
-      }
+      signalRef.deref()?.removeEventListener('abort', abort);
+      signalRegistry!.unregister(signalRef);
     }
   }
 
+  // cleanup when the user is done with it, see `disposeAbortSignal`
+  combinations.set(ctrl.signal, {
+    sources: eventListenerPairs.map(([signalRef]) => signalRef),
+    dispose,
+  });
   // cleanup when aborted
   ctrl.signal.addEventListener('abort', dispose);
-  // cleanup when GCed
-  anySignalRegistry!.register(ctrl.signal, dispose, ctrl.signal);
+  // cleanup when GCed (Node always provides FinalizationRegistry)
+  signalRegistry!.register(ctrl.signal, dispose, ctrl.signal);
 
   // keeping a strong reference of the cotroller binding it to the lifecycle of its signal
   // @ts-expect-error

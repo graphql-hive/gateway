@@ -1,15 +1,13 @@
 import { setTimeout } from 'timers/promises';
+import { Logger } from '@graphql-hive/logger';
 import { getUnifiedGraphGracefully } from '@graphql-mesh/fusion-composition';
-import restTransport from '@graphql-mesh/transport-rest';
-import { KeyValueCache, Logger } from '@graphql-mesh/types';
-import {
-  createDeferred,
-  fakePromise,
-  printSchemaWithDirectives,
-} from '@graphql-tools/utils';
+import connectTransport from '@graphql-mesh/transport-connect';
+import { KeyValueCache } from '@graphql-mesh/types';
+import { printSchemaWithDirectives } from '@graphql-tools/utils';
 import { fakeRejectPromise, isDebug } from '@internal/testing';
 import { loadOpenAPISubgraph } from '@omnigraph/openapi';
 import { DisposableSymbols } from '@whatwg-node/disposablestack';
+import { fakePromise } from '@whatwg-node/promise-helpers';
 import { createRouter, Response, Type } from 'fets';
 import {
   buildSchema,
@@ -209,7 +207,7 @@ describe('Gateway Runtime', () => {
   it('should invoke onSchemaChange hooks as soon as schema changes', async () => {
     let onSchemaChangeCalls = 0;
 
-    await new Promise<void>((done) => {
+    await new Promise<void>((done, reject) => {
       const serve = createGatewayRuntime({
         logging: isDebug(),
         pollingInterval: 500,
@@ -232,23 +230,27 @@ describe('Gateway Runtime', () => {
         plugins: () => [
           {
             onSchemaChange() {
-              if (onSchemaChangeCalls === 1) {
+              onSchemaChangeCalls++;
+              if (onSchemaChangeCalls === 2) {
                 // schema changed for the second time
                 done();
+                void serve[DisposableSymbols.asyncDispose]();
               }
-              onSchemaChangeCalls++;
-              serve[DisposableSymbols.asyncDispose]();
             },
           },
         ],
       });
 
       // trigger mesh
-      serve.fetch('http://mesh/graphql?query={__typename}');
+      Promise.resolve(
+        serve.fetch('http://mesh/graphql?query={__typename}'),
+      ).catch(reject);
 
       globalThis.setTimeout(() => {
-        // trigger mesh again
-        serve.fetch('http://mesh/graphql?query={__typename}');
+        // trigger mesh again after polling interval so the new SDL is loaded
+        Promise.resolve(
+          serve.fetch('http://mesh/graphql?query={__typename}'),
+        ).catch(reject);
       }, 1000);
     });
   });
@@ -301,11 +303,16 @@ describe('Gateway Runtime', () => {
 
   describe('Cache', () => {
     function createCache(cachedSupergraph?: string) {
+      const store = new Map<string, unknown>();
+      if (cachedSupergraph != null) {
+        store.set('hive-gateway:supergraph', cachedSupergraph);
+      }
       return {
-        get: vi.fn((_key) => {
-          return fakePromise(cachedSupergraph);
+        get: vi.fn((key: string) => {
+          return fakePromise(store.get(key));
         }),
-        set: vi.fn((_key, _value, _options) => {
+        set: vi.fn((key: string, value: unknown, _options?: unknown) => {
+          store.set(key, value);
           return fakePromise();
         }),
         delete() {
@@ -395,6 +402,7 @@ describe('Gateway Runtime', () => {
 
       await using gw = createGatewayRuntime({
         logging: isDebug(),
+        maskedErrors: false,
         cache,
         supergraph: () => {
           throw new Error('Not using cache!');
@@ -408,12 +416,9 @@ describe('Gateway Runtime', () => {
       });
 
       const res = await gw.fetch('http://localhost:4000/graphql?query={foo}');
-      expect(res.ok).toBeTruthy();
-      expect(await res.json()).toEqual({
-        data: {
-          foo: 'bar',
-        },
-      });
+      await expect(res.text()).resolves.toMatchInlineSnapshot(
+        `"{"data":{"foo":"bar"}}"`,
+      );
     });
   });
 
@@ -431,33 +436,37 @@ describe('Gateway Runtime', () => {
       handler: () => Response.json({ message: 'Hello, world!' }),
     });
     let subgraphCallCnt = 0;
-    const subgraphDeferred = createDeferred<GraphQLSchema>();
+    const subgraphDeferred = Promise.withResolvers<GraphQLSchema>();
     await using subgraphRuntime = createGatewayRuntime({
+      logging: false,
       subgraph() {
         subgraphCallCnt++;
         return subgraphDeferred.promise;
       },
       transports: {
-        rest: restTransport,
+        connect: connectTransport,
       },
       plugins() {
         return [useCustomFetch(openapiRouter.fetch)];
       },
     });
-    const dummyLogger: Logger = {
+    const dummyLogger = {
       log: vi.fn(),
       error: vi.fn(),
       warn: vi.fn(),
       info: vi.fn(),
       debug: vi.fn(),
       child: vi.fn(() => dummyLogger),
-    };
+    } as unknown as Logger;
     const { schema$ } = loadOpenAPISubgraph('my-subgraph', {
       source: 'http://localhost:4001/openapi.json',
       endpoint: 'http://localhost:4001',
       fetch: openapiRouter.fetch,
-    })({ fetch: openapiRouter.fetch, cwd: process.cwd(), logger: dummyLogger });
+    })({ fetch: openapiRouter.fetch, cwd: process.cwd(), log: dummyLogger });
     const subgraphSchema = await schema$;
+    // Capture before serveSubgraph/buildSubgraphSchema mutates the typeMap
+    // (Federation `_Any` / `_Entity` / `_Service`) in place.
+    const expectedServiceSdl = printSchemaWithDirectives(subgraphSchema);
 
     const resp1$ = subgraphRuntime.fetch('http://localhost:4000/graphql', {
       method: 'POST',
@@ -494,7 +503,7 @@ describe('Gateway Runtime', () => {
     expect(await resp1.json()).toEqual({
       data: {
         _service: {
-          sdl: printSchemaWithDirectives(subgraphSchema),
+          sdl: expectedServiceSdl,
         },
       },
     });
@@ -557,7 +566,7 @@ describe('Gateway Runtime', () => {
   describe('inboundInflightRequestDeduplication', () => {
     it('deduplicates identical concurrent requests when enabled', async () => {
       let pingCnt = 0;
-      const pingDeferred = createDeferred<string>();
+      const pingDeferred = Promise.withResolvers();
       const upstream = createYoga({
         schema: createSchema({
           typeDefs: /* GraphQL */ `
@@ -617,7 +626,7 @@ describe('Gateway Runtime', () => {
 
     it('passes shouldIncludeHeader option through to the plugin', async () => {
       let pingCnt = 0;
-      const pingDeferred = createDeferred<string>();
+      const pingDeferred = Promise.withResolvers();
       const upstream = createYoga({
         schema: createSchema({
           typeDefs: /* GraphQL */ `

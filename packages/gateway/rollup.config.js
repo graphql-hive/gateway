@@ -60,15 +60,15 @@ const deps = {
     '../../node_modules/@envelop/core/esm/index.js',
   // default transports should be in the container because they're dynamically imported
   'node_modules/@graphql-mesh/transport-common/index':
-    '../transports/common/src/index.ts',
+    '../../node_modules/@graphql-mesh/transport-common/esm/index.js',
   'node_modules/@graphql-mesh/transport-http/index':
-    '../transports/http/src/index.ts',
-  'node_modules/@graphql-mesh/transport-rest/index':
-    '../../node_modules/@graphql-mesh/transport-rest/esm/index.js',
+    '../../node_modules/@graphql-mesh/transport-http/esm/index.js',
+  'node_modules/@graphql-mesh/transport-connect/index':
+    '../../node_modules/@graphql-mesh/transport-connect/esm/index.js',
   'node_modules/@graphql-mesh/transport-ws/index':
-    '../transports/ws/src/index.ts',
+    '../../node_modules/@graphql-mesh/transport-ws/esm/index.js',
   'node_modules/@graphql-mesh/transport-http-callback/index':
-    '../transports/http-callback/src/index.ts',
+    '../../node_modules/@graphql-mesh/transport-http-callback/esm/index.js',
   // security plugins are built-in but are dynamically imported
   'node_modules/@escape.tech/graphql-armor-max-tokens/index':
     '../../node_modules/@escape.tech/graphql-armor-max-tokens/dist/graphql-armor-max-tokens.esm.js',
@@ -120,29 +120,28 @@ const deps = {
     // Those are most used features.
     [
       // Common API base
-      ['api'],
-      ['api-logs'],
-      ['core'],
-      ['resources', 'esm/'],
-      ['sdk-trace-base'],
-      ['sdk-metrics'],
-      ['sdk-logs'],
-      ['semantic-conventions'],
-      ['instrumentation'],
+      'api',
+      'core',
+      'resources',
+      'sdk-trace',
+      'sdk-metrics',
+      'sdk-logs',
+      'instrumentation',
+      'semantic-conventions',
 
       // Exporters
-      ['exporter-trace-otlp-http'],
-      ['exporter-zipkin'],
+      'exporter-trace-otlp-http',
+      'exporter-zipkin',
 
       // Propagators
-      ['propagator-b3'],
-      ['propagator-jaeger'],
+      'propagator-b3',
 
       // Context Managers
-      ['context-zone'], // An incomplete but Web compatible async context manager based on zone.js
-    ].map(([otelPackage, buildDir = 'esm']) => [
+      'context-zone', // An incomplete but Web compatible async context manager based on zone.js
+    ].map((otelPackage) => [
       `node_modules/@opentelemetry/${otelPackage}/index`,
-      `../../node_modules/@opentelemetry/${otelPackage}/build/${buildDir}/index.js`,
+      // all otel packages ship their esm build at the same path
+      `../../node_modules/@opentelemetry/${otelPackage}/dist/index.mjs`,
     ]),
   ),
 };
@@ -180,14 +179,18 @@ export default defineConfig({
     nodeResolve({
       preferBuiltins: true,
       mainFields: ['esnext', 'module', 'main'],
-      exportConditions: ['esnext'],
+      // otel packages pick their node implementation through the "node" condition of the "#platform" import,
+      // without it the browser implementation would end up in the bundle
+      exportConditions: ['node', 'esnext'],
     }), // resolve node_modules and bundle them too
     graphql(), // handle graphql imports
     commonjs({ strictRequires: true }), // convert commonjs to esm
     json(), // support importing json files to esm (needed for commonjs() plugin)
-    sucrase({ transforms: ['typescript'] }), // transpile typescript
+    // only ts files, sucrase chokes on some modern js syntax in node_modules
+    sucrase({ transforms: ['typescript'], include: /\.[cm]?ts$/ }), // transpile typescript
     packagejson(), // add package jsons
     avoidminjs(),
+    otelgrpcrequire(),
     copy({
       targets: [
         {
@@ -209,6 +212,35 @@ function avoidminjs() {
           return withoutMin;
         }
       }
+    },
+  };
+}
+
+/**
+ * The OTLP gRPC exporters load `@grpc/grpc-js` with a `require` created from `import.meta.url`,
+ * which Rollup cannot see. At runtime that `require` loads the bundled ES module of `@grpc/grpc-js`,
+ * which has only a default export, so the destructured `credentials`, `Metadata` and `status` are
+ * missing. This plugin imports the bundled `@grpc/grpc-js` instead.
+ *
+ * @type {import('rollup').PluginImpl}
+ */
+function otelgrpcrequire() {
+  const requireCall = '__require("@grpc/grpc-js")';
+  return {
+    name: 'otelgrpcrequire',
+    transform(code, id) {
+      if (
+        !id.includes('@opentelemetry/otlp-grpc-exporter-base') ||
+        !code.includes(requireCall)
+      ) {
+        return null;
+      }
+      return {
+        code:
+          "import __grpcJs from '@grpc/grpc-js';\n" +
+          code.replaceAll(requireCall, '__grpcJs'),
+        map: null,
+      };
     },
   };
 }

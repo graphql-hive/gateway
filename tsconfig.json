@@ -3,6 +3,8 @@
   "compilerOptions": {
     // tsc only for type checking
     "noEmit": true,
+    // lets vitest.config.ts use explicit .ts extensions for vite's native config loader
+    "allowImportingTsExtensions": true,
     // pkgroll will take care of building, we use the most modern JS while coding
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -42,19 +44,6 @@
       ],
       "@graphql-hive/gateway-runtime": ["./packages/runtime/src/index.ts"],
       "@graphql-hive/gateway-testing": ["./packages/testing/src/index.ts"],
-      "@graphql-mesh/fusion-runtime": [
-        "./packages/fusion-runtime/src/index.ts"
-      ],
-      "@graphql-mesh/transport-common": [
-        "./packages/transports/common/src/index.ts"
-      ],
-      "@graphql-mesh/transport-http": [
-        "./packages/transports/http/src/index.ts"
-      ],
-      "@graphql-mesh/transport-http-callback": [
-        "./packages/transports/http-callback/src/index.ts"
-      ],
-      "@graphql-mesh/transport-ws": ["./packages/transports/ws/src/index.ts"],
       "@graphql-mesh/hmac-upstream-signature": [
         "./packages/plugins/hmac-upstream-signature/src/index.ts"
       ],
@@ -73,18 +62,6 @@
       "@graphql-mesh/plugin-prometheus": [
         "./packages/plugins/prometheus/src/index.ts"
       ],
-      "@graphql-tools/batch-delegate": [
-        "./packages/batch-delegate/src/index.ts"
-      ],
-      "@graphql-tools/batch-execute": ["./packages/batch-execute/src/index.ts"],
-      "@graphql-tools/delegate": ["./packages/delegate/src/index.ts"],
-      "@graphql-tools/federation": ["./packages/federation/src/index.ts"],
-      "@graphql-tools/stitch": ["./packages/stitch/src/index.ts"],
-      "@graphql-tools/stitching-directives": [
-        "./packages/stitching-directives/src/index.ts"
-      ],
-      "@graphql-tools/wrap": ["./packages/wrap/src/index.ts"],
-      "@graphql-tools/executor-*": ["./packages/executors/*/src/index.ts"],
       "@graphql-hive/logger": ["./packages/logger/src/index.ts"],
       "@graphql-hive/logger/writers/pino": [
         "./packages/logger/src/writers/pino.ts"
@@ -107,6 +84,9 @@
       "@graphql-hive/pubsub": ["./packages/pubsub/src/index.ts"],
       "@graphql-hive/pubsub/redis": ["./packages/pubsub/src/redis.ts"],
       "@graphql-hive/pubsub/nats": ["./packages/pubsub/src/nats.ts"],
+      "@graphql-hive/pubsub/nats-jetstream": [
+        "./packages/pubsub/src/nats-jetstream.ts"
+      ],
       "@graphql-hive/router-runtime": [
         "./packages/router-runtime/src/index.ts"
       ],

@@ -1,6 +1,6 @@
 import type { Plugin as EnvelopPlugin } from '@envelop/core';
 import type { GenericAuthPluginOptions } from '@envelop/generic-auth';
-import { CircuitBreakerConfiguration } from '@graphql-hive/core';
+import type { CircuitBreakerConfiguration } from '@graphql-hive/core';
 import type { Logger, LogLevel } from '@graphql-hive/logger';
 import type { PubSub } from '@graphql-hive/pubsub';
 import type {
@@ -15,7 +15,6 @@ import type { HMACUpstreamSignatureOptions } from '@graphql-mesh/hmac-upstream-s
 import type { ResponseCacheConfig } from '@graphql-mesh/plugin-response-cache';
 import type {
   KeyValueCache,
-  Logger as LegacyLogger,
   MeshFetch,
   MeshFetchRequestInit,
 } from '@graphql-mesh/types';
@@ -24,12 +23,12 @@ import type { HTTPExecutorOptions } from '@graphql-tools/executor-http';
 import type {
   ExecutionRequest,
   IResolvers,
-  MaybePromise,
   TypeSource,
   ValidationRule,
 } from '@graphql-tools/utils';
 import type { CSRFPreventionPluginOptions } from '@graphql-yoga/plugin-csrf-prevention';
 import type { UsePersistedOperationsOptions } from '@graphql-yoga/plugin-persisted-operations';
+import type { MaybePromise } from '@whatwg-node/promise-helpers';
 import type {
   DocumentNode,
   GraphQLSchema,
@@ -39,6 +38,7 @@ import type {
 import type {
   BatchingOptions,
   FetchAPI,
+  RequestIdOptions,
   YogaInitialContext,
   Instrumentation as YogaInstrumentation,
   YogaMaskedErrorOpts,
@@ -53,7 +53,6 @@ import { DemandControlPluginOptions } from './plugins/useDemandControl';
 import { HiveConsolePluginOptions } from './plugins/useHiveConsole';
 import { InboundInflightRequestDeduplicationYogaPluginOptions } from './plugins/useInboundInflightReqDedupe';
 import { PropagateHeadersOpts } from './plugins/usePropagateHeaders';
-import { RequestIdOptions } from './plugins/useRequestId';
 import { SubgraphErrorPluginOptions } from './plugins/useSubgraphErrorPlugin';
 import { UpstreamRetryPluginOptions } from './plugins/useUpstreamRetry';
 import { UpstreamTimeoutPluginOptions } from './plugins/useUpstreamTimeout';
@@ -141,8 +140,6 @@ export interface OnFetchHookPayload<TContext> {
    * The logger will be available in all cases.
    */
   context: (GatewayContext & TContext) | { log: Logger };
-  /** @deprecated Please use `log` from the {@link context} instead. */
-  logger: LegacyLogger;
   info: GraphQLResolveInfo;
   fetchFn: MeshFetch;
   setFetchFn: (fetchFn: MeshFetch) => void;
@@ -232,12 +229,14 @@ export interface GatewayConfigSupergraph<
   /**
    * SDL, path or an URL to the Federation Supergraph schema.
    *
-   * Alternatively, CDN options for pulling a remote Federation Supergraph.
+   * Alternatively, CDN or GraphOS options for pulling a remote Federation Supergraph, or dev
+   * fetcher options for composing one from local/introspected subgraphs.
    */
   supergraph:
     | UnifiedGraphConfig
     | GatewayHiveCDNOptions
-    | GatewayGraphOSManagedFederationOptions;
+    | GatewayGraphOSManagedFederationOptions
+    | GatewayHiveDevOptions;
   /**
    * GraphQL schema polling interval in milliseconds when the {@link supergraph} is an URL.
    *
@@ -273,6 +272,47 @@ export interface GatewayConfigSupergraph<
    * @experimental This option is experimental and may change in the future.
    */
   unifiedGraphHandler?: UnifiedGraphHandler;
+
+  /**
+   * The most aliases one entity request to a subgraph may carry, like the Hive Router's
+   * `traffic_shaping.all.max_aliases_per_request` and
+   * `traffic_shaping.subgraphs.<name>.max_aliases_per_request`. Subgraphs that limit the aliases
+   * of an operation can reject requests with more.
+   *
+   * A number applies to all subgraphs. A record sets it by subgraph name, with `"*"` applying to
+   * the subgraphs that are not named. Every limit is an integer from 0 to 4294967295, where 0
+   * counts as 1. There is no limit by default.
+   *
+   * Only the Hive Router runtime (`@graphql-hive/router-runtime`) uses this limit. Mesh /
+   * stitching runtime still executes Federation `@fromContext` (via join
+   * `contextArguments`) but does not split `@fromContext` fetches by alias
+   * budget. On the Router runtime, batched entity fetches are planned to stay
+   * within the limit, and a `@fromContext` fetch, which sends one aliased
+   * `_entities` field per group of distinct context values, is split into as
+   * many requests as it takes.
+   *
+   * Requests to a subgraph with a limit are not batched (see `__experimental__batchExecution`),
+   * because batching would merge the split requests back into one.
+   *
+   * @example Allow at most 15 aliases per request, and 4 for the `accounts` subgraph.
+   * ```ts
+   * import { defineConfig } from '@graphql-hive/gateway';
+   *
+   * export const gatewayConfig = defineConfig({
+   *   maxAliasesPerRequest: { '*': 15, accounts: 4 },
+   * });
+   * ```
+   */
+  maxAliasesPerRequest?: number | Record<string, number>;
+
+  /**
+   * Gracefully reload the supergraph by letting in-flight operations finish on
+   * the previous schema generation instead of aborting them. Disabled by
+   * default (previous generation is disposed immediately on reload).
+   *
+   * @see {@link GracefulSchemaReloadConfig}
+   */
+  gracefulSchemaReload?: GracefulSchemaReloadConfig;
 }
 
 export type ProgressiveOverrideHandler = (
@@ -352,6 +392,65 @@ export interface GatewayHiveCDNOptions {
    * GraphQL Hive CDN access key.
    */
   key: string;
+  circuitBreaker?: CircuitBreakerConfiguration;
+}
+
+export type DevFetcherTargetReference =
+  | { byId: string | number; bySelector?: never }
+  | {
+      byId?: never;
+      bySelector: {
+        organizationSlug: string;
+        projectSlug: string;
+        targetSlug: string;
+      };
+    };
+
+export type HiveDevService = {
+  name: string;
+  url: string;
+} & (
+  | {
+      /**
+       * Read the schema from an SDL file rather than introspecting `url`.
+       * Only supported when running in Node.js.
+       */
+      source: 'file';
+      /** Path to the service's SDL file, resolved against the gateway's working directory. */
+      schema: string;
+    }
+  | {
+      /**
+       * How to obtain the schema from `url`.
+       * - `federation` (default): query the federation `_service { sdl }` field.
+       * - `graphql`: perform standard GraphQL introspection (the `IntrospectionQuery`) and print
+       *   the resulting schema.
+       */
+      source?: 'federation' | 'graphql';
+    }
+);
+
+export interface GatewayHiveDevOptions {
+  type: 'dev';
+  /** Subgraphs to compose into the supergraph. */
+  services: HiveDevService[];
+  /**
+   * Compose through the Hive registry instead of locally. The registry composes the target's
+   * latest schema with these services replaced by name. Requires {@link token}.
+   */
+  remote?: boolean;
+  /**
+   * Hive registry GraphQL API endpoint used for remote composition.
+   * Defaults to `https://app.graphql-hive.com/graphql` (Hive Cloud); set it for self-hosted Hive.
+   */
+  registry?: string;
+  /** Hive registry access token used for remote composition. */
+  token?: string;
+  /** The target to compose against when composing remotely. */
+  target?: DevFetcherTargetReference | null;
+  /** Compose against the target's latest schema version even if it isn't composable. */
+  unstable__forceLatest?: boolean;
+  /** Guards composition so it isn't attempted more frequently than the circuit breaker allows. */
   circuitBreaker?: CircuitBreakerConfiguration;
 }
 
@@ -472,19 +571,6 @@ export interface GatewayHivePersistedDocumentsOptions {
     // @graphql-hive/core/client#AllowArbitraryDocumentsFunction which uses yoga's allowArbitraryOperations(request: Request)
     | ((request: Request) => MaybePromise<boolean>);
   /**
-   * Whether arbitrary documents should be allowed along-side persisted documents.
-   *
-   * Alternatively, you can provide a function that returns a boolean value based on
-   * the request's headers.
-   *
-   * @default false
-   *
-   * @deprecated This option is deprecated and will be removed in the next major version. Use `allowArbitraryDocuments` instead.
-   */
-  allowArbitraryOperations?:
-    | boolean
-    | ((request: Request) => MaybePromise<boolean>);
-  /**
    * TTL in seconds for cached persisted documents.
    * When set (and the gateway cache is configured), enables Layer 2 caching.
    * Requires a cache backend to be configured via the `cache` option.
@@ -501,6 +587,54 @@ export interface GatewayHivePersistedDocumentsOptions {
    * @default "hive:pd:"
    */
   cacheKeyPrefix?: string;
+}
+
+/**
+ * Options for gracefully reloading the supergraph ("generation overlap").
+ *
+ * By default, when the supergraph schema changes, the previous generation
+ * (executor + subgraph transports) is disposed immediately, which aborts any
+ * in-flight operation still running on it with an `extensions.code:
+ * "SCHEMA_RELOAD"` / HTTP 503 error (queries are then retried on the new schema
+ * by the built-in retry-on-schema-reload plugin; mutations are not).
+ *
+ * When this option is provided, the previous generation is instead kept alive
+ * and only NEW requests are routed to the new generation. In-flight operations
+ * on the previous generation are allowed to finish ("drain") under the schema
+ * they were admitted on, and the previous generation is disposed once it is idle
+ * — or force-disposed once {@link drainTimeout} elapses, whichever comes first.
+ * Incremental-delivery operations (`@defer` / `@stream`) are kept alive until
+ * their stream ends.
+ *
+ * Subscriptions are NOT pinned: they are long-lived, so a subscription on a
+ * superseded generation ends with `SCHEMA_RELOAD` when that generation is
+ * disposed — immediately on reload when it has no in-flight operations,
+ * otherwise once it finishes draining (at the latest after
+ * {@link drainTimeout}) — and the client reconnects against the new schema.
+ *
+ * Schema-replacing plugins must preserve the schema object supplied by the
+ * gateway. If a plugin replaces or rebuilds it, the gateway cannot associate
+ * operations with their schema generation, so graceful reload does not protect
+ * those operations. The gateway logs a warning once when this occurs.
+ */
+export interface GracefulSchemaReloadConfig {
+  /**
+   * Maximum time, in milliseconds, to keep a superseded schema generation alive
+   * so that in-flight operations can finish before it is force-disposed
+   * (aborting any operations still in flight, as in the default behavior).
+   *
+   * Must be greater than 0 to enable graceful reload.
+   */
+  drainTimeout: number;
+  /**
+   * Maximum number of schema generations kept alive at the same time (the
+   * current generation plus any still-draining previous generations). When a
+   * reload would exceed this number, the oldest draining generation is
+   * force-disposed. Must be at least 1.
+   *
+   * @default 10
+   */
+  maxConcurrentGenerations?: number;
 }
 
 export interface GatewayConfigBase<TContext extends Record<string, any>> {
@@ -524,19 +658,6 @@ export interface GatewayConfigBase<TContext extends Record<string, any>> {
         allowArbitraryDocuments?:
           | boolean
           // @graphql-hive/core/client#AllowArbitraryDocumentsFunction which uses yoga's allowArbitraryOperations(request: Request)
-          | ((request: Request) => MaybePromise<boolean>);
-        /**
-         * Whether arbitrary documents should be allowed along-side persisted documents.
-         *
-         * Alternatively, you can provide a function that returns a boolean value based on
-         * the request's headers.
-         *
-         * @default false
-         *
-         * @deprecated This option is deprecated and will be removed in the next major version. Use `allowArbitraryDocuments` instead.
-         */
-        allowArbitraryOperations?:
-          | boolean
           | ((request: Request) => MaybePromise<boolean>);
       });
   /**
@@ -730,13 +851,32 @@ export interface GatewayConfigBase<TContext extends Record<string, any>> {
   contentEncoding?: boolean | UseContentEncodingOpts;
 
   /**
-   * Enable `@defer` and `@stream` support
+   * Enable `@defer` and `@stream` support.
+   *
+   * - `true` - client-facing incremental delivery; deferred selections are
+   *   handled at the gateway (omitted from subgraph requests by default).
+   * - `{ subgraph: true }` - also forward `@defer` to every subgraph that
+   *   supports incremental delivery.
+   * - `{ subgraph: { users: true, '*': false } }` - per-subgraph forward;
+   *   `"*"` is the default fallback.
+   *
+   * Subgraph forward requires subgraphs to accept `@defer` and return
+   * multipart incremental payloads. Without `subgraph`, behavior stays
+   * gateway-owned (safe for subgraphs that do not support `@defer`).
    *
    * @experimental This feature is experimental and may change in the future.
    *
    * [Learn more](https://graphql-hive.com/docs/gateway/defer-stream)
    */
-  deferStream?: boolean;
+  deferStream?:
+    | boolean
+    | {
+        /**
+         * Forward `@defer` to subgraphs (`true` = all, or a per-name map).
+         * @default undefined (gateway-owned omit; do not forward)
+         */
+        subgraph?: boolean | Record<string, boolean>;
+      };
 
   /**
    * GraphQL Multipart Request support.
@@ -748,14 +888,38 @@ export interface GatewayConfigBase<TContext extends Record<string, any>> {
   multipart?: boolean;
 
   /**
-   * Enable execution cancellation
+   * Maximum request body size in bytes. Set to `false` to disable the limit.
+   *
+   * @default 25000000
+   */
+  maxRequestBodySize?: number | false;
+
+  /**
+   * Enable execution cancellation.
+   *
+   * When the client disconnects or aborts the request, the gateway stops
+   * executing the operation instead of continuing to resolve fields whose
+   * results would never be delivered. This frees up resources early.
+   *
+   * Set to `false` to keep executing operations even after the client went away.
+   *
+   * @default true
    *
    * [Learn more](https://graphql-hive.com/docs/gateway/other-features/performance/execution-cancellation)
    */
   executionCancellation?: boolean;
 
   /**
-   * Enable upstream cancellation
+   * Enable upstream cancellation.
+   *
+   * When the client disconnects or aborts the request, the gateway also aborts
+   * the in-flight requests it made to the upstream subgraphs, so that they
+   * can stop doing work whose results would never be used.
+   *
+   * Set to `false` to let upstream requests run to completion even after the
+   * client went away.
+   *
+   * @default true
    *
    * [Learn more](https://graphql-hive.com/docs/gateway/other-features/performance/upstream-cancellation)
    */
@@ -836,6 +1000,9 @@ export interface GatewayConfigBase<TContext extends Record<string, any>> {
   /**
    * Configure the request ID for the gateway
    *
+   * The incoming request ID header is not trusted by default. Set `trustHeader` to `true`
+   * when the gateway is reachable only through a proxy that sets the header itself.
+   *
    * @default true
    */
   requestId?: boolean | RequestIdOptions<Partial<TContext>>;
@@ -914,8 +1081,7 @@ export interface GatewayConfigBase<TContext extends Record<string, any>> {
    * @default false
    */
   inboundInflightRequestDeduplication?:
-    | boolean
-    | InboundInflightRequestDeduplicationYogaPluginOptions<TContext>;
+    boolean | InboundInflightRequestDeduplicationYogaPluginOptions<TContext>;
 }
 
 interface DisableIntrospectionOptions<TContext extends Record<string, any>> {
