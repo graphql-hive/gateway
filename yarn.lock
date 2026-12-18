@@ -4387,25 +4387,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@envelop/rate-limiter@npm:^11.0.2":
-  version: 11.0.2
-  resolution: "@envelop/rate-limiter@npm:11.0.2"
-  dependencies:
-    "@envelop/on-resolve": "npm:^8.0.2"
-    "@graphql-tools/utils": "npm:^13.0.0"
-    "@types/picomatch": "npm:^4.0.2"
-    "@whatwg-node/promise-helpers": "npm:^2.0.2"
-    lodash.get: "npm:^4.4.2"
-    ms: "npm:^2.1.3"
-    picomatch: "npm:^4.0.3"
-    tslib: "npm:^2.5.0"
-  peerDependencies:
-    "@envelop/core": ^6.0.2
-    graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/5d7824b6de639d7c8a584efb0cf66e60f4d91b85ce7b39db0a2b2ea56ec134763fc1ebeb5f5e5e44ab5e0dddc273fa22d7f4ef259dfc6d24c39d8527fc836f7b
-  languageName: node
-  linkType: hard
-
 "@envelop/response-cache@npm:^10.0.2":
   version: 10.0.2
   resolution: "@envelop/response-cache@npm:10.0.2"
@@ -5256,7 +5237,6 @@ __metadata:
   dependencies:
     "@commander-js/extra-typings": "npm:^15.1.0"
     "@envelop/core": "npm:^6.0.2"
-    "@envelop/rate-limiter": "npm:^11.0.2"
     "@escape.tech/graphql-armor-block-field-suggestions": "npm:^3.0.1"
     "@escape.tech/graphql-armor-max-depth": "npm:^2.4.2"
     "@escape.tech/graphql-armor-max-tokens": "npm:^2.5.1"
@@ -5278,6 +5258,7 @@ __metadata:
     "@graphql-mesh/plugin-jit": "npm:^0.6.1"
     "@graphql-mesh/plugin-jwt-auth": "workspace:^"
     "@graphql-mesh/plugin-prometheus": "workspace:^"
+    "@graphql-mesh/plugin-rate-limit": "npm:^0.111.0"
     "@graphql-mesh/plugin-snapshot": "npm:^0.108.1"
     "@graphql-mesh/string-interpolation": "npm:^0.6.4"
     "@graphql-mesh/transport-common": "npm:^2.0.5"
@@ -6050,6 +6031,26 @@ __metadata:
     prom-client: ^13 || ^14.0.0 || ^15.0.0
   languageName: unknown
   linkType: soft
+
+"@graphql-mesh/plugin-rate-limit@npm:^0.111.0":
+  version: 0.111.0
+  resolution: "@graphql-mesh/plugin-rate-limit@npm:0.111.0"
+  dependencies:
+    "@graphql-mesh/cross-helpers": "npm:^0.4.19"
+    "@graphql-mesh/hash-sha256": "npm:^0.0.1"
+    "@graphql-mesh/string-interpolation": "npm:^0.6.4"
+    "@graphql-mesh/types": "npm:^0.108.1"
+    "@graphql-mesh/utils": "npm:^0.108.4"
+    "@graphql-tools/utils": "npm:^13.2.3"
+    "@whatwg-node/promise-helpers": "npm:^2.0.2"
+    parse-duration: "npm:^2.1.11"
+    picomatch: "npm:^4.0.7"
+    tslib: "npm:^2.9.1"
+  peerDependencies:
+    graphql: ^16.0.0 || ^17.0.0
+  checksum: 10c0/06f0e0e48d48d8844ac3c9a8c61467de04b4fcca753d7a6d60b486df71cbdc09b0019e9b000bd54deb50e070910338d10980ad5eff0e3d42270f17a615f60f65
+  languageName: node
+  linkType: hard
 
 "@graphql-mesh/plugin-response-cache@npm:^0.108.1":
   version: 0.108.1
@@ -13037,13 +13038,6 @@ __metadata:
     pg-protocol: "npm:*"
     pg-types: "npm:^2.2.0"
   checksum: 10c0/7f93f83a4da0dc6133918f824d826fa34e78fb8cf86392d28a0e095c836c6910c014ced5d4b364d83e8485a65ce369adeb9663b14ba301241d4c0f80073007f3
-  languageName: node
-  linkType: hard
-
-"@types/picomatch@npm:^4.0.2":
-  version: 4.0.3
-  resolution: "@types/picomatch@npm:4.0.3"
-  checksum: 10c0/974107ec98ea9a8b437f36bdf6ac9c57772fd66d9d746e43f6da2a7b97f6e03bc48226e5cdf2beb0b73b7a843cf486e7336ae15ab9017e47287dcb49d78499a2
   languageName: node
   linkType: hard
 
