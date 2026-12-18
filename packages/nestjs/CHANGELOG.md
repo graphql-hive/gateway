@@ -1,5 +1,11 @@
 # @graphql-hive/nestjs
 
+## 3.0.8
+### Patch Changes
+
+- Updated dependencies [[`24e84cd`](https://github.com/graphql-hive/gateway/commit/24e84cdcaf4b53f3e55937f483d6564acf2ffc95)]:
+  - @graphql-hive/gateway@3.3.0
+
 ## 3.0.7
 ### Patch Changes
 
