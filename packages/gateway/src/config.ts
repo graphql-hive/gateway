@@ -145,9 +145,10 @@ export async function getBuiltinPluginsFromConfig(
   }
 
   if (config.jit) {
-    const { useJIT } = await import('@graphql-mesh/plugin-jit');
-    // Envelop 6 nests @envelop/types; JIT plugin types resolve to a parallel copy.
-    plugins.push(useJIT() as (typeof plugins)[number]);
+    // jit is a noop kept around so existing configs and `--jit` dont break
+    ctx.log.warn(
+      'The "jit" option is deprecated and has no effect, you can safely remove it',
+    );
   }
 
   if (config.awsSigv4) {

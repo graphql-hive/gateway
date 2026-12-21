@@ -161,9 +161,10 @@ export interface GatewayCLIBuiltinPluginConfig {
    */
   awsSigv4?: AWSSignv4PluginOptions;
   /**
-   * Enable Just-In-Time compilation of GraphQL documents.
+   * This option has no effect and is kept only for backwards compatibility.
+   * Setting it logs a deprecation warning.
    *
-   * @see https://github.com/zalando-incubator/graphql-jit?tab=readme-ov-file#benchmarks
+   * @deprecated Just-In-Time compilation of GraphQL documents is not supported, remove this option.
    */
   jit?: boolean;
   cache?:
@@ -497,10 +498,9 @@ let cli = new Command()
   )
   .option('--disable-websockets', 'Disable WebSockets support')
   .addOption(
-    new Option(
-      '--jit',
-      'Enable Just-In-Time compilation of GraphQL documents (env: JIT)',
-    ).env('JIT'),
+    new Option('--jit', 'Deprecated and has no effect (env: JIT)')
+      .env('JIT')
+      .hideHelp(),
   )
   .on('optionEnv:jit', function (this: Command) {
     // we need this because commanderjs only checks for the existence of the
