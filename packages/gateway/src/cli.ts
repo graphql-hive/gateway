@@ -498,10 +498,7 @@ let cli = new Command()
   )
   .option('--disable-websockets', 'Disable WebSockets support')
   .addOption(
-    new Option(
-      '--jit',
-      'Deprecated and has no effect (env: JIT)',
-    )
+    new Option('--jit', 'Deprecated and has no effect (env: JIT)')
       .env('JIT')
       .hideHelp(),
   )
