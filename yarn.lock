@@ -5388,7 +5388,6 @@ __metadata:
     "@graphql-mesh/cross-helpers": "npm:^0.4.19"
     "@graphql-mesh/hmac-upstream-signature": "workspace:^"
     "@graphql-mesh/plugin-http-cache": "npm:^0.109.1"
-    "@graphql-mesh/plugin-jit": "npm:^0.6.1"
     "@graphql-mesh/plugin-jwt-auth": "workspace:^"
     "@graphql-mesh/plugin-prometheus": "workspace:^"
     "@graphql-mesh/plugin-rate-limit": "npm:^0.111.0"
@@ -6085,21 +6084,6 @@ __metadata:
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
   checksum: 10c0/3d281ee7b8b5343ab57bbc8f10eaddd001c850e94218e28875ebfa169577bfd1dca65f36e617ada822d0404b50171a39376776998a5495c0001fa982927d97cf
-  languageName: node
-  linkType: hard
-
-"@graphql-mesh/plugin-jit@npm:^0.6.1":
-  version: 0.6.1
-  resolution: "@graphql-mesh/plugin-jit@npm:0.6.1"
-  dependencies:
-    "@envelop/core": "npm:^6.0.1"
-    "@graphql-mesh/utils": "npm:^0.108.3"
-    "@graphql-tools/utils": "npm:^13.2.3"
-    graphql-jit: "npm:^0.8.10"
-    tslib: "npm:^2.9.1"
-  peerDependencies:
-    graphql: ^16.0.0 || ^17.0.0
-  checksum: 10c0/3ec315d66b4610540ea781d4dc5ccfdfcc9b0be58ddc46dd0c009f74a149fc9ae7a6ba5fee77f7a4da50b6a9b1f674c90ac78b89116a7255918be53a8c060739
   languageName: node
   linkType: hard
 
@@ -17464,7 +17448,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-json-stringify@npm:^7.0.0, fast-json-stringify@npm:^7.0.1, fast-json-stringify@npm:^7.3.0":
+"fast-json-stringify@npm:^7.0.0, fast-json-stringify@npm:^7.3.0":
   version: 7.3.6
   resolution: "fast-json-stringify@npm:7.3.6"
   dependencies:
@@ -18107,15 +18091,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"generate-function@npm:^2.3.1":
-  version: 2.3.1
-  resolution: "generate-function@npm:2.3.1"
-  dependencies:
-    is-property: "npm:^1.0.2"
-  checksum: 10c0/4645cf1da90375e46a6f1dc51abc9933e5eafa4cd1a44c2f7e3909a30a4e9a1a08c14cd7d5b32da039da2dba2a085e1ed4597b580c196c3245b2d35d8bc0de5d
-  languageName: node
-  linkType: hard
-
 "generator-function@npm:^2.0.0":
   version: 2.0.1
   resolution: "generator-function@npm:2.0.1"
@@ -18475,22 +18450,6 @@ __metadata:
   version: 2.0.3
   resolution: "graphql-fields@npm:2.0.3"
   checksum: 10c0/943c6ac8dba1320c1b81873e9e847aaec073d952de988f0d77047aafe7bef60c743ebc5974cf04fe27477e33d9c067a5bd45d95c784d64c37a1e743fd3a23b0d
-  languageName: node
-  linkType: hard
-
-"graphql-jit@npm:^0.8.10":
-  version: 0.8.11
-  resolution: "graphql-jit@npm:0.8.11"
-  dependencies:
-    "@graphql-typed-document-node/core": "npm:^3.2.0"
-    fast-json-stringify: "npm:^7.0.1"
-    generate-function: "npm:^2.3.1"
-    lodash.memoize: "npm:^4.1.2"
-    lodash.merge: "npm:4.6.2"
-    lodash.mergewith: "npm:4.6.2"
-  peerDependencies:
-    graphql: ">=15"
-  checksum: 10c0/045d19799b4d0ee03002e48aaec60626d74f18bbd317df19a46270b0d421263d3215e0784828870881fc4dab4be3c840cdc4aedb46c349ed556e59500d246736
   languageName: node
   linkType: hard
 
@@ -19429,13 +19388,6 @@ __metadata:
   version: 4.0.0
   resolution: "is-promise@npm:4.0.0"
   checksum: 10c0/ebd5c672d73db781ab33ccb155fb9969d6028e37414d609b115cc534654c91ccd061821d5b987eefaa97cf4c62f0b909bb2f04db88306de26e91bfe8ddc01503
-  languageName: node
-  linkType: hard
-
-"is-property@npm:^1.0.2":
-  version: 1.0.2
-  resolution: "is-property@npm:1.0.2"
-  checksum: 10c0/33ab65a136e4ba3f74d4f7d9d2a013f1bd207082e11cedb160698e8d5394644e873c39668d112a402175ccbc58a087cef87198ed46829dbddb479115a0257283
   languageName: node
   linkType: hard
 
@@ -20886,17 +20838,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lodash.merge@npm:4.6.2, lodash.merge@npm:^4.6.2":
+"lodash.merge@npm:^4.6.2":
   version: 4.6.2
   resolution: "lodash.merge@npm:4.6.2"
   checksum: 10c0/402fa16a1edd7538de5b5903a90228aa48eb5533986ba7fa26606a49db2572bf414ff73a2c9f5d5fd36b31c46a5d5c7e1527749c07cbcf965ccff5fbdf32c506
-  languageName: node
-  linkType: hard
-
-"lodash.mergewith@npm:4.6.2":
-  version: 4.6.2
-  resolution: "lodash.mergewith@npm:4.6.2"
-  checksum: 10c0/4adbed65ff96fd65b0b3861f6899f98304f90fd71e7f1eb36c1270e05d500ee7f5ec44c02ef979b5ddbf75c0a0b9b99c35f0ad58f4011934c4d4e99e5200b3b5
   languageName: node
   linkType: hard
 

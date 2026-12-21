@@ -109,7 +109,6 @@
     "@graphql-mesh/cross-helpers": "^0.4.19",
     "@graphql-mesh/hmac-upstream-signature": "workspace:^",
     "@graphql-mesh/plugin-http-cache": "^0.109.1",
-    "@graphql-mesh/plugin-jit": "^0.6.1",
     "@graphql-mesh/plugin-jwt-auth": "workspace:^",
     "@graphql-mesh/plugin-prometheus": "workspace:^",
     "@graphql-mesh/plugin-rate-limit": "^0.111.0",
