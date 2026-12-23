@@ -1,5 +1,5 @@
 ---
-'@graphql-hive/gateway-runtime': patch
+'@graphql-hive/gateway-runtime': minor
 ---
 
 Keep the `GATEWAY_TIMEOUT` error code when masking upstream timeout errors
