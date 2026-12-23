@@ -1,5 +1,12 @@
 # @graphql-hive/router-runtime
 
+## 2.1.4
+### Patch Changes
+
+
+
+- [#2867](https://github.com/graphql-hive/gateway/pull/2867) [`fda4c9d`](https://github.com/graphql-hive/gateway/commit/fda4c9d780672d604e50415464e4ddfbf28228c0) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Add the missing `path` to errors of failed subgraph requests, like upstream timeouts
+
 ## 2.1.3
 ### Patch Changes
 
