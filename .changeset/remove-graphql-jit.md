@@ -1,5 +1,5 @@
 ---
-'@graphql-hive/gateway': patch
+'@graphql-hive/gateway': minor
 ---
 
 Deprecate the `jit` option and `--jit` CLI flag
