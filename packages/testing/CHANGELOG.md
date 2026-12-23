@@ -1,5 +1,11 @@
 # @graphql-hive/gateway-testing
 
+## 16.0.0
+### Patch Changes
+
+- Updated dependencies [[`fda4c9d`](https://github.com/graphql-hive/gateway/commit/fda4c9d780672d604e50415464e4ddfbf28228c0)]:
+  - @graphql-hive/gateway-runtime@3.2.0
+
 ## 15.0.2
 ### Patch Changes
 

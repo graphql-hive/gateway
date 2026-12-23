@@ -1,5 +1,16 @@
 # @graphql-hive/gateway-runtime
 
+## 3.2.0
+### Minor Changes
+
+
+
+- [#2867](https://github.com/graphql-hive/gateway/pull/2867) [`fda4c9d`](https://github.com/graphql-hive/gateway/commit/fda4c9d780672d604e50415464e4ddfbf28228c0) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Keep the `GATEWAY_TIMEOUT` error code when masking upstream timeout errors
+  
+  Clients can tell upstream timeouts apart from internal failures again. The error message and the upstream request and response details stay masked.
+  
+  Closes [#2866](https://github.com/graphql-hive/gateway/issues/2866)
+
 ## 3.1.2
 ### Patch Changes
 

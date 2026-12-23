@@ -1,5 +1,21 @@
 # @graphql-hive/gateway
 
+## 3.4.0
+### Minor Changes
+
+
+
+- [#2863](https://github.com/graphql-hive/gateway/pull/2863) [`381cf82`](https://github.com/graphql-hive/gateway/commit/381cf823ad34322743efa4b3631adf672e13d5a4) Thanks [@enisdenjo](https://github.com/enisdenjo)! - Deprecate the `jit` option and `--jit` CLI flag
+  
+  Setting them has no effect other than logging a deprecation warning. Just-In-Time compilation of GraphQL documents is not necessary in light of recent JavaScript engine improvements, so `@graphql-mesh/plugin-jit` is not a dependency of the gateway.
+
+### Patch Changes
+
+- Updated dependencies [[`fda4c9d`](https://github.com/graphql-hive/gateway/commit/fda4c9d780672d604e50415464e4ddfbf28228c0)]:
+  - @graphql-hive/gateway-runtime@3.2.0
+  - @graphql-hive/plugin-opentelemetry@2.0.6
+  - @graphql-mesh/plugin-prometheus@3.0.6
+
 ## 3.3.0
 ### Minor Changes
 
