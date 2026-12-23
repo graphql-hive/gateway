@@ -1216,6 +1216,9 @@ export function createGatewayRuntime<
     appendPlugins.push(useInboundInflightReqDedupeForYoga(opts));
   }
 
+  const maskedErrorsOpts =
+    typeof config.maskedErrors === 'object' ? config.maskedErrors : undefined;
+
   const yoga = createYoga({
     // @ts-expect-error Types???
     schema: unifiedGraph,
@@ -1262,10 +1265,9 @@ export function createGatewayRuntime<
       config.maskedErrors === false
         ? false
         : {
-            maskError: maskErrorKeepingTimeoutCode,
-            ...(typeof config.maskedErrors === 'object'
-              ? config.maskedErrors
-              : {}),
+            ...maskedErrorsOpts,
+            maskError:
+              maskedErrorsOpts?.maskError ?? maskErrorKeepingTimeoutCode,
           },
     healthCheckEndpoint: config.healthCheckEndpoint || '/healthcheck',
     landingPage: landingPageRenderer,
