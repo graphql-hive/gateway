@@ -125,7 +125,7 @@ describe('Upstream Timeout', () => {
           errors: [
             {
               message: 'Unexpected error.',
-              extensions: { code: 'INTERNAL_SERVER_ERROR' },
+              extensions: { code: 'GATEWAY_TIMEOUT' },
             },
           ],
         });
@@ -149,6 +149,47 @@ describe('Upstream Timeout', () => {
       }
     },
   );
+
+  it('keeps the timeout code when masking subgraph errors with a custom message', async () => {
+    await using gateway = createGatewayTester({
+      subgraphs: [
+        {
+          name: 'upstream',
+          schema: {
+            typeDefs: /* GraphQL */ `
+              type Query {
+                hello: String
+              }
+            `,
+            resolvers: {
+              Query: {
+                hello: () => new Promise(() => {}),
+              },
+            },
+          },
+        },
+      ],
+      maskedErrors: { errorMessage: 'Something went wrong.' },
+      upstreamTimeout: 100,
+    });
+    const response = await gateway.fetch('http://gateway/graphql', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query: '{ hello }' }),
+    });
+    expect(response.status).toBe(504);
+    await expect(response.json()).resolves.toEqual({
+      data: { hello: null },
+      errors: [
+        {
+          message: 'Something went wrong.',
+          locations: [{ line: 1, column: 3 }],
+          path: ['hello'],
+          extensions: { code: 'GATEWAY_TIMEOUT' },
+        },
+      ],
+    });
+  });
 
   it('settles the timeout when the executor returns synchronously', async () => {
     const plugin = useUpstreamTimeout(10);

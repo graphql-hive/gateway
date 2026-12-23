@@ -75,6 +75,7 @@ import {
   buildASTSchema,
   buildSchema,
   DocumentNode,
+  GraphQLError,
   GraphQLSchema,
   isSchema,
   parse,
@@ -85,12 +86,14 @@ import {
   createYoga,
   FetchAPI,
   isAsyncIterable,
+  maskError,
   useConfigInServerContext,
   useExecutionCancellation,
   useReadinessCheck,
   Plugin as YogaPlugin,
   type GraphiQLOptionsOrFactory,
   type LandingPageRenderer,
+  type MaskError,
   type YogaServerInstance,
 } from 'graphql-yoga';
 import { createDevFetcher } from './fetchers/dev';
@@ -1255,7 +1258,15 @@ export function createGatewayRuntime<
     renderGraphiQL: config.renderGraphiQL,
     batching: config.batching,
     graphqlEndpoint: config.graphqlEndpoint,
-    maskedErrors: config.maskedErrors,
+    maskedErrors:
+      config.maskedErrors === false
+        ? false
+        : {
+            maskError: maskErrorKeepingTimeoutCode,
+            ...(typeof config.maskedErrors === 'object'
+              ? config.maskedErrors
+              : {}),
+          },
     healthCheckEndpoint: config.healthCheckEndpoint || '/healthcheck',
     landingPage: landingPageRenderer,
     disposeOnProcessTerminate: true,
@@ -1285,6 +1296,20 @@ export function createGatewayRuntime<
 
   return yoga as GatewayRuntime<TContext>;
 }
+
+const maskErrorKeepingTimeoutCode: MaskError = (error, message, isDev) => {
+  const maskedError = maskError(error, message, isDev);
+  // the code says nothing about the upstream, but clients need it to tell timeouts from internal failures
+  if (
+    maskedError !== error &&
+    maskedError instanceof GraphQLError &&
+    error instanceof GraphQLError &&
+    error.extensions['code'] === 'GATEWAY_TIMEOUT'
+  ) {
+    maskedError.extensions['code'] = 'GATEWAY_TIMEOUT';
+  }
+  return maskedError;
+};
 
 function getGraphVersion(
   artifact: Record<string, unknown> | undefined,

@@ -771,6 +771,8 @@ export interface GatewayConfigBase<TContext extends Record<string, any>> {
    *
    * Throwing `EnvelopError` or `GraphQLError`s within your GraphQL resolvers exposes the full error to the client through a well-formatted GraphQL response.
    *
+   * Upstream timeouts are masked too, but keep the `GATEWAY_TIMEOUT` code so that clients can tell them apart from internal failures.
+   *
    * @see https://the-guild.dev/graphql/yoga-server/docs/features/error-masking
    *
    * @default true
