@@ -2503,7 +2503,8 @@ function handleSubgraphExecutionError(
 ) {
   let graphQLError: GraphQLError;
   if (error instanceof GraphQLError) {
-    graphQLError = error;
+    graphQLError =
+      error.path || !path?.length ? error : relocatedError(error, path);
   } else {
     graphQLError = new GraphQLError(error.message, {
       originalError: error,

@@ -377,3 +377,40 @@ it('propagates null from an unresolved entity to the nearest nullable parent', a
     },
   ]);
 });
+
+it('should point an upstream timeout to the field that timed out', async () => {
+  await using gw = createGatewayTester({
+    unifiedGraphHandler,
+    subgraphs: [
+      {
+        name: 'slow',
+        schema: {
+          typeDefs: /* GraphQL */ `
+            type Query {
+              slow: String
+            }
+          `,
+          resolvers: {
+            Query: {
+              slow: () => new Promise(() => {}),
+            },
+          },
+        },
+      },
+    ],
+    maskedErrors: true,
+    upstreamTimeout: 100,
+  });
+
+  const result = await gw.execute({ query: '{ slow }' });
+
+  assertSingleExecutionValue(result);
+  expect(result.data).toEqual({ slow: null });
+  expect(result.errors?.map((e) => e.toJSON())).toEqual([
+    {
+      message: 'Unexpected error.',
+      path: ['slow'],
+      extensions: { code: 'GATEWAY_TIMEOUT' },
+    },
+  ]);
+});
