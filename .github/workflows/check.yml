@@ -69,6 +69,19 @@ jobs:
       - name: Check
         run: yarn check:missing-peer-deps
 
+  npm-ranges:
+    name: npm ranges
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up env
+        uses: the-guild-org/shared-config/setup@v1
+        with:
+          node-version-file: .node-version
+      - name: Check
+        run: yarn check:npm-ranges
+
   build: # making sure build works so it doesn't fail on us during release
     name: Build
     runs-on: ubuntu-latest
