@@ -1,6 +1,6 @@
 ---
 '@graphql-hive/gateway': minor
-'@graphql-hive/gateway-runtime': patch
+'@graphql-hive/gateway-runtime': minor
 '@graphql-hive/gateway-testing': patch
 '@graphql-hive/nestjs': patch
 '@graphql-hive/plugin-aws-sigv4': patch
