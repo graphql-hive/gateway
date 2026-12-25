@@ -47,10 +47,10 @@
   "dependencies": {
     "@graphql-hive/gateway": "workspace:^",
     "@graphql-hive/logger": "workspace:^",
-    "@graphql-mesh/types": "^0.108.1",
-    "@graphql-tools/utils": "^13.2.2",
+    "@graphql-mesh/types": "^0.108.3",
+    "@graphql-tools/utils": "^13.2.4",
     "@whatwg-node/promise-helpers": "^2.0.2",
-    "@whatwg-node/server": "^0.13.3",
+    "@whatwg-node/server": "^0.13.4",
     "tslib": "^2.9.1"
   },
   "devDependencies": {
