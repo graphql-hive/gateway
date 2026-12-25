@@ -200,4 +200,122 @@ describe('Upstream Retry', () => {
     expect(diffBetweenRetries).toBeDefined();
     expect(Math.floor(diffBetweenRetries! / 1000)).toBeGreaterThanOrEqual(1);
   });
+  it('does not wait after the last try', async () => {
+    let attempts = 0;
+    await using gateway = createGatewayRuntime({
+      logging: false,
+      supergraph: getUnifiedGraphGracefully([
+        {
+          name: 'upstream',
+          schema: createSchema({
+            typeDefs: /* GraphQL */ `
+              type Query {
+                hello: String
+              }
+            `,
+          }),
+          url: 'http://localhost:4001/graphql',
+        },
+      ]),
+      plugins() {
+        return [
+          useCustomFetch(() => {
+            attempts++;
+            return Response.json(
+              { errors: [{ message: `Error in attempt ${attempts}` }] },
+              {
+                status: 503,
+                // only the last try asks for a long wait
+                headers: attempts === 2 ? { 'Retry-After': '60' } : undefined,
+              },
+            );
+          }),
+        ];
+      },
+      upstreamRetry: { maxRetries: 1, retryDelay: 10 },
+    });
+    const start = Date.now();
+    const res = await gateway.fetch('http://localhost:4000/graphql', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ query: '{ hello }' }),
+    });
+    await expect(res.json()).resolves.toMatchObject({
+      errors: [{ message: 'Error in attempt 2' }],
+    });
+    expect(attempts).toBe(2);
+    expect(Date.now() - start).toBeLessThan(5_000);
+  });
+  it.each(['subgraph call', 'retry delay'])(
+    'stops retrying when the client cancels during the %s',
+    async (cancelDuring) => {
+      let attempts = 0;
+      const client = new AbortController();
+      const released = Promise.withResolvers<void>();
+      await using gateway = createGatewayRuntime({
+        logging: false,
+        supergraph: getUnifiedGraphGracefully([
+          {
+            name: 'upstream',
+            schema: createSchema({
+              typeDefs: /* GraphQL */ `
+                type Query {
+                  hello: String
+                }
+              `,
+            }),
+            url: 'http://localhost:4001/graphql',
+          },
+        ]),
+        plugins() {
+          return [
+            useCustomFetch((_url, options) => {
+              attempts++;
+              setTimeout(() => client.abort(), 100);
+              if (cancelDuring === 'retry delay') {
+                return Response.json(
+                  { errors: [{ message: 'Unavailable' }] },
+                  { status: 503 },
+                );
+              }
+              return new Promise<never>((_resolve, reject) => {
+                options?.signal?.addEventListener('abort', () =>
+                  reject(options.signal?.reason),
+                );
+              });
+            }),
+            {
+              // wraps the retrying executor, so it settles once all the retries are over
+              onSubgraphExecute({ executor, setExecutor }) {
+                setExecutor(async (executionRequest) => {
+                  try {
+                    return await executor(executionRequest);
+                  } finally {
+                    released.resolve();
+                  }
+                });
+              },
+            },
+          ];
+        },
+        upstreamRetry: { maxRetries: 2, retryDelay: 60_000 },
+      });
+      const start = Date.now();
+      await Promise.allSettled([
+        gateway.fetch('http://localhost:4000/graphql', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ query: '{ hello }' }),
+          signal: client.signal,
+        }),
+        released.promise,
+      ]);
+      expect(attempts).toBe(1);
+      expect(Date.now() - start).toBeLessThan(5_000);
+    },
+  );
 });

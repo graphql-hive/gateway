@@ -104,15 +104,14 @@ export function useUpstreamRetry<TContext extends Record<string, any>>(
         if (maxRetries > 0) {
           setExecutor(function (executionRequest: ExecutionRequest) {
             let attemptsLeft = maxRetries + 1;
-            let executionResult: MaybeAsyncIterable<ExecutionResult>;
             let currRetryDelay = retryDelay;
+            // the request can get cancelled at any time, so check on every use
+            const canRetry = () =>
+              attemptsLeft > 0 && !executionRequest.signal?.aborted;
             function retry(): MaybePromise<
               MaybeAsyncIterable<ExecutionResult>
             > {
               try {
-                if (attemptsLeft <= 0) {
-                  return executionResult;
-                }
                 const requestTime = Date.now();
                 attemptsLeft--;
 
@@ -124,8 +123,7 @@ export function useUpstreamRetry<TContext extends Record<string, any>>(
 
                 return handleMaybePromise(
                   () => executor(executionRequest),
-                  (currRes) => {
-                    executionResult = currRes;
+                  (executionResult) => {
                     let retryAfterSecondsFromHeader: number | undefined;
                     const response =
                       executionRequestResponseMap.get(executionRequest);
@@ -147,6 +145,7 @@ export function useUpstreamRetry<TContext extends Record<string, any>>(
                       retryAfterSecondsFromHeader ||
                       currRetryDelay * retryDelayFactor;
                     if (
+                      canRetry() &&
                       shouldRetry({
                         executionRequest,
                         executionResult,
@@ -154,24 +153,34 @@ export function useUpstreamRetry<TContext extends Record<string, any>>(
                       })
                     ) {
                       return new Promise((resolve) => {
+                        const { signal } = executionRequest;
+                        function onAbort() {
+                          clearTimeout(timeout);
+                          timeouts.delete(timeout);
+                          resolve(executionResult);
+                        }
                         const timeout = setTimeout(() => {
                           timeouts.delete(timeout);
+                          signal?.removeEventListener('abort', onAbort);
                           resolve(retry());
                         }, currRetryDelay);
                         timeouts.add(timeout);
+                        signal?.addEventListener('abort', onAbort, {
+                          once: true,
+                        });
                       });
                     }
                     return executionResult;
                   },
                   (e) => {
-                    if (attemptsLeft <= 0) {
+                    if (!canRetry()) {
                       throw e;
                     }
                     return retry();
                   },
                 );
               } catch (e) {
-                if (attemptsLeft <= 0) {
+                if (!canRetry()) {
                   throw e;
                 }
                 return retry();
