@@ -4,8 +4,8 @@
   "dependencies": {
     "@graphql-mesh/compose-cli": "^2.0.0",
     "graphql": "^17.1.0",
-    "graphql-ws": "^6.4.3",
+    "graphql-ws": "^6.5.0",
     "tslib": "^2.9.1",
-    "ws": "^8.23.0"
+    "ws": "^8.23.4"
   }
 }

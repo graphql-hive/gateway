@@ -222,25 +222,41 @@ function avoidminjs() {
  * which has only a default export, so the destructured `credentials`, `Metadata` and `status` are
  * missing. This plugin imports the bundled `@grpc/grpc-js` instead.
  *
+ * The bundle fails when no such `require` is found, because the exporters would otherwise
+ * silently drop all traces at runtime.
+ *
  * @type {import('rollup').PluginImpl}
  */
 function otelgrpcrequire() {
-  const requireCall = '__require("@grpc/grpc-js")';
+  // the require is created lazily, so the function returning it gets called first
+  const requireCall = '(/* @__PURE__ */ __require())("@grpc/grpc-js")';
+  let replaced = false;
   return {
     name: 'otelgrpcrequire',
     transform(code, id) {
       if (
-        !id.includes('@opentelemetry/otlp-grpc-exporter-base') ||
+        // module ids have backslashes on windows
+        !id
+          .replaceAll('\\', '/')
+          .includes('@opentelemetry/otlp-grpc-exporter-base') ||
         !code.includes(requireCall)
       ) {
         return null;
       }
+      replaced = true;
       return {
         code:
           "import __grpcJs from '@grpc/grpc-js';\n" +
           code.replaceAll(requireCall, '__grpcJs'),
         map: null,
       };
+    },
+    buildEnd(error) {
+      if (!error && !replaced) {
+        throw new Error(
+          `The gRPC require cannot be fixed, does "${requireCall}" exist in "@opentelemetry/otlp-grpc-exporter-base"?`,
+        );
+      }
     },
   };
 }

@@ -12,15 +12,15 @@
   },
   "devDependencies": {
     "@graphql-hive/pubsub": "workspace:*",
-    "@graphql-mesh/types": "^0.108.1",
-    "@graphql-tools/utils": "^13.2.2",
+    "@graphql-mesh/types": "^0.108.3",
+    "@graphql-tools/utils": "^13.2.4",
     "@types/node": "^26.6.6",
     "@whatwg-node/disposablestack": "^0.1.0",
     "@whatwg-node/fetch": "^0.12.1",
     "@whatwg-node/promise-helpers": "^2.0.2",
-    "@whatwg-node/server": "^0.13.3",
+    "@whatwg-node/server": "^0.13.4",
     "graphql": "^17.1.0",
     "jest-leak-detector": "30.5.1",
-    "ws": "^8.23.0"
+    "ws": "^8.23.4"
   }
 }

@@ -10,6 +10,6 @@
   },
   "devDependencies": {
     "@graphql-yoga/plugin-defer-stream": "^4.2.0",
-    "graphql-yoga": "^6.2.0"
+    "graphql-yoga": "^6.2.1"
   }
 }

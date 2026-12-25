@@ -8,9 +8,9 @@
     "canvas": "^3.2.3",
     "chart.js": "^4.6.1",
     "chartjs-plugin-trendline": "^3.3.1",
-    "parse-duration": "^2.1.11",
+    "parse-duration": "^2.2.0",
     "speedscope": "./speedscope-1.23.0-alpha.4.tgz",
-    "ws": "^8.23.0"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/k6": "^2.3.1",
