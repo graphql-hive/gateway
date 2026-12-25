@@ -235,7 +235,10 @@ function otelgrpcrequire() {
     name: 'otelgrpcrequire',
     transform(code, id) {
       if (
-        !id.includes('@opentelemetry/otlp-grpc-exporter-base') ||
+        // module ids have backslashes on windows
+        !id
+          .replaceAll('\\', '/')
+          .includes('@opentelemetry/otlp-grpc-exporter-base') ||
         !code.includes(requireCall)
       ) {
         return null;
