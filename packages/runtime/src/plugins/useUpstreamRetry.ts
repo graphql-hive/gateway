@@ -145,12 +145,12 @@ export function useUpstreamRetry<TContext extends Record<string, any>>(
                       retryAfterSecondsFromHeader ||
                       currRetryDelay * retryDelayFactor;
                     if (
-                      canRetry() &&
                       shouldRetry({
                         executionRequest,
                         executionResult,
                         response,
-                      })
+                      }) &&
+                      canRetry()
                     ) {
                       return new Promise((resolve) => {
                         const { signal } = executionRequest;

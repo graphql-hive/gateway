@@ -1,5 +1,6 @@
 import {
   createGatewayRuntime,
+  GatewayPlugin,
   useCustomFetch,
 } from '@graphql-hive/gateway-runtime';
 import { getUnifiedGraphGracefully } from '@graphql-mesh/fusion-composition';
@@ -297,7 +298,7 @@ describe('Upstream Retry', () => {
                   }
                 });
               },
-            },
+            } satisfies GatewayPlugin,
           ];
         },
         upstreamRetry: { maxRetries: 2, retryDelay: 60_000 },
