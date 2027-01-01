@@ -58,18 +58,18 @@
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-n": "18.6.0",
     "get-tsconfig": "^4.14.3",
-    "graphql": "17.1.0",
+    "graphql": "17.2.0",
     "jest": "30.5.2",
     "node-gyp": "13.2.0",
     "prettier": "3.10.3",
     "prettier-plugin-pkg": "0.22.1",
-    "prettier-plugin-sh": "0.20.2",
+    "prettier-plugin-sh": "0.21.0",
     "semver": "^7.8.6",
-    "ts-jest": "29.4.15",
+    "ts-jest": "29.4.16",
     "ts-node": "10.9.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0",
-    "vite": "8.4.5",
+    "typescript-eslint": "8.79.0",
+    "vite": "8.4.6",
     "vitest": "patch:vitest@npm%3A5.1.0#~/.yarn/patches/vitest-npm-5.1.0-717be77e8f.patch"
   },
   "resolutions": {
@@ -114,7 +114,7 @@
     "fast-xml-parser": "5.12.1",
     "fastify": "5.12.8",
     "file-type": "22.3.0",
-    "graphql": "17.1.0",
+    "graphql": "17.2.0",
     "ioredis-mock": "patch:ioredis-mock@^8.9.0#~/.yarn/patches/ioredis-mock-npm-8.9.0-530d4422b9.patch",
     "jest-circus@npm:30.5.2": "patch:jest-circus@npm%3A30.5.2#~/.yarn/patches/jest-circus-npm-30.5.2-f39ee4ffd4.patch",
     "jest-environment-node@npm:30.2.0": "patch:jest-environment-node@npm%3A^30.2.0#~/.yarn/patches/jest-environment-node-npm-30.2.0-b72db4433a.patch",
@@ -131,6 +131,6 @@
     "tmp": "0.2.7",
     "tsx": "patch:tsx@npm%3A4.20.3#~/.yarn/patches/tsx-npm-4.20.3-7de67a623f.patch",
     "undici": "7.30.2",
-    "vite": "8.4.5"
+    "vite": "8.4.6"
   }
 }

@@ -154,7 +154,7 @@
     "@types/adm-zip": "^0.6.0",
     "@types/ws": "^8.18.2",
     "@whatwg-node/fetch": "^0.12.1",
-    "adm-zip": "^0.6.1",
+    "adm-zip": "^0.7.2",
     "graphql": "^17.1.0",
     "parse-duration": "^2.2.0",
     "pkgroll": "2.29.1",
