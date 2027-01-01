@@ -3,6 +3,6 @@
   "private": true,
   "dependencies": {
     "@graphql-hive/gateway": "workspace:*",
-    "graphql": "17.1.0"
+    "graphql": "17.2.0"
   }
 }

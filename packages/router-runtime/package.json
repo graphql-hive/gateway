@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "@envelop/core": "^6.0.2",
-    "@graphql-hive/router-query-planner": "0.0.64",
+    "@graphql-hive/router-query-planner": "0.0.65",
     "@graphql-mesh/fusion-runtime": "^3.0.17",
     "@graphql-mesh/transport-common": "^2.0.7",
     "@graphql-mesh/utils": "^0.108.7",
