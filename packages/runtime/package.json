@@ -99,7 +99,7 @@
     "fets": "^0.8.14",
     "graphql": "^17.1.0",
     "graphql-sse": "^2.6.4",
-    "html-minifier-terser": "7.2.0",
+    "html-minifier-terser": "8.0.0",
     "opossum": "patch:opossum@npm%3A9.0.0#~/.yarn/patches/opossum-npm-9.0.0-a0de5b75b9.patch",
     "pkgroll": "2.29.1",
     "react": "^19.3.1",

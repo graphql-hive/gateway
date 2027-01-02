@@ -5374,7 +5374,7 @@ __metadata:
     graphql-sse: "npm:^2.6.4"
     graphql-ws: "npm:^6.5.0"
     graphql-yoga: "npm:^6.2.1"
-    html-minifier-terser: "npm:7.2.0"
+    html-minifier-terser: "npm:8.0.0"
     opossum: "patch:opossum@npm%3A9.0.0#~/.yarn/patches/opossum-npm-9.0.0-a0de5b75b9.patch"
     pkgroll: "npm:2.29.1"
     react: "npm:^19.3.1"
@@ -15743,7 +15743,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"clean-css@npm:~5.3.2":
+"clean-css@npm:~5.3.3":
   version: 5.3.3
   resolution: "clean-css@npm:5.3.3"
   dependencies:
@@ -15980,13 +15980,6 @@ __metadata:
   version: 7.2.0
   resolution: "commander@npm:7.2.0"
   checksum: 10c0/8d690ff13b0356df7e0ebbe6c59b4712f754f4b724d4f473d3cc5b3fdcf978e3a5dc3078717858a2ceb50b0f84d0660a7f22a96cdc50fb877d0c9bb31593d23a
-  languageName: node
-  linkType: hard
-
-"commander@npm:^10.0.0":
-  version: 10.0.1
-  resolution: "commander@npm:10.0.1"
-  checksum: 10c0/53f33d8927758a911094adadda4b2cbac111a5b377d8706700587650fd8f45b0bbe336de4b5c3fe47fd61f420a3d9bd452b6e0e6e5600a7e74d7bf0174f6efe3
   languageName: node
   linkType: hard
 
@@ -16755,10 +16748,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"entities@npm:^4.4.0":
-  version: 4.5.0
-  resolution: "entities@npm:4.5.0"
-  checksum: 10c0/5b039739f7621f5d1ad996715e53d964035f75ad3b9a4d38c6b3804bb226e282ffeae2443624d8fdd9c47d8e926ae9ac009c54671243f0c3294c26af7cc85250
+"entities@npm:^9.0.0":
+  version: 9.0.1
+  resolution: "entities@npm:9.0.1"
+  checksum: 10c0/bcc7443ed87ff3b16900f09a5a9841714331062748b03224a0a83d5a1925b4e3824fc01949fd60ecf1d0cdea71fe525db0a5f8fd763beadad1c9273db21ac186
   languageName: node
   linkType: hard
 
@@ -18816,20 +18809,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"html-minifier-terser@npm:7.2.0":
-  version: 7.2.0
-  resolution: "html-minifier-terser@npm:7.2.0"
+"html-minifier-terser@npm:8.0.0":
+  version: 8.0.0
+  resolution: "html-minifier-terser@npm:8.0.0"
   dependencies:
-    camel-case: "npm:^4.1.2"
-    clean-css: "npm:~5.3.2"
-    commander: "npm:^10.0.0"
-    entities: "npm:^4.4.0"
-    param-case: "npm:^3.0.4"
+    change-case: "npm:^5.4.4"
+    clean-css: "npm:~5.3.3"
+    commander: "npm:^15.1.0"
+    entities: "npm:^9.0.0"
     relateurl: "npm:^0.2.7"
-    terser: "npm:^5.15.1"
+    terser: "npm:^5.51.4"
   bin:
     html-minifier-terser: cli.js
-  checksum: 10c0/ffc97c17299d9ec30e17269781b816ea2fc411a9206fc9e768be8f2decb1ea1470892809babb23bb4e3ab1f64d606d97e1803bf526ae3af71edc0fd3070b94b9
+  checksum: 10c0/1b4485e7bbac5213459acf374faed1d105d2d3aa540f47cddd0d7fb5a74e9f24ab8fdc6fdc7778b2afc92c7de87d7b8fc8ff040962c977560cf23f3a27d001f3
   languageName: node
   linkType: hard
 
@@ -24915,7 +24907,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"terser@npm:^5.15.1":
+"terser@npm:^5.51.4":
   version: 5.51.4
   resolution: "terser@npm:5.51.4"
   dependencies:
